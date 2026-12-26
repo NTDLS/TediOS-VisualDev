@@ -11,7 +11,7 @@ IF NOT DEFINED TEDIOS_SERVER (
 	ECHO Run "fileserv" on TediOS: it displays the address. Or set TEDIOS_SERVER.
 	EXIT /B 1
 )
-IF NOT DEFINED TEDIOS_SYSTEM SET TEDIOS_SYSTEM=%~dp0..\System
+IF NOT DEFINED TEDIOS_SYSTEM SET TEDIOS_SYSTEM=%~dp0..\TediOS-System
 
 CALL "%~dp0Build.bat" || EXIT /B 1
 IF NOT EXIST "%TEDIOS_SYSTEM%\Tools\Bin\tft.exe" CALL "%TEDIOS_SYSTEM%\BuildTools.bat" || EXIT /B 1

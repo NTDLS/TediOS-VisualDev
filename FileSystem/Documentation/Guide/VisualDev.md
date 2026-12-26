@@ -280,7 +280,7 @@ that is `$name$` in the `layout`, and `_name_` on the disk.
 
 ## In the source
 
-`Source\Apps\VisualDev`, in the [repository](Building.md#the-repositories) `VisualDev`:
+`Source\Apps\VisualDev`, in the [repository](Building.md#the-repositories) `TediOS-VisualDev`:
 
 | Directory | What is in it |
 |---|---|
