@@ -1,0 +1,5 @@
+# See Tools/ApplicationBuilder/SourcesFile.cs for what can be here.
+output Apps\VisualDev\Compiler
+
+# What the IDE also uses.
+sources ..\Project

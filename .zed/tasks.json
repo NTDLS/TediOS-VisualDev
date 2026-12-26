@@ -1,0 +1,11 @@
+[
+  {
+    "label": "VisualDev: Build",
+    "command": "cmd",
+    "args": ["/c", ".\\Build.bat"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "save": "all"
+  }
+]
