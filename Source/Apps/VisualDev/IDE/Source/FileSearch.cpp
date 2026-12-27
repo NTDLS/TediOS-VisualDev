@@ -62,6 +62,10 @@ void FileSearch::SearchFile(const String &Path, String *pOut)
 	{
 		return;
 	}
+	if(strlen(Text.Text()) < Text.Length())
+	{
+		return; //A picture or something else that is no text.
+	}
 	const uint uFind = this->Find.Length();
 	const uint uBefore = this->uMatches;
 	const char *sLine = Text.Text();

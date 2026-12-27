@@ -5,7 +5,7 @@
 /*
     CodeCompletion: the list of what can be at the cursor, while the user types. It asks clangd (see CodeServer.h), and the editor displays the answer:
 
-        this->Completion.SetProject(&this->Work);
+        this->Completion.SetSolution(&this->Work);
         this->Completion.Add(pDocument);		//When it gets a tab.
         this->Completion.Show(pDocument);		//The tab is the current one, or it has another file now.
         this->Completion.Remove(pDocument);
@@ -23,11 +23,11 @@ class CodeCompletion {
 public:
 	CodeCompletion(void);
 
-	void SetProject(const Project *pProject) { this->pProject = pProject; this->Server.SetProject(pProject); }
+	void SetSolution(const Solution *pSolution) { this->pSolution = pSolution; this->Server.SetSolution(pSolution); }	//A file has the settings of its project.
 	void Add(Document *pDocument);
 	void Remove(Document *pDocument);
 	void Show(Document *pDocument);		//NULL for none. clangd reads it soon after that, so that the first list does not have to wait.
-	void Restart(void);					//The project has other settings, or is another one.
+	void Restart(void);					//A project has other settings, or the solution is another one.
 
 	void SetAutomatic(bool bOn);		//Without it, there only is a list after Ask(). Without all three, clangd does not run before that.
 	bool Automatic(void) const { return this->bAutomatic; }
@@ -138,7 +138,7 @@ private:
 	uint uFilesToRead;					//How many of them it still reads.
 	List<CodePlace> FoundPlaces;
 	String FoundName;
-	const Project *pProject;
+	const Solution *pSolution;
 	Timer Idle;							//When it gets the text, if nobody asks before that.
 };
 

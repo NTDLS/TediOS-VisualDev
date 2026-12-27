@@ -269,6 +269,7 @@ void DesignControls::Set(Control *pControl, const FormItem &Item, const PROPERTY
 	SET(TabStrip, SelectedIndex, iFirst)
 	SET(TextBox, MaxLength, iFirst)
 	SET(TextBox, PasswordChar, Value.Text()[0])
+	SET(TextBox, Placeholder, Value.Text())
 	SET(TextBox, ReadOnly, bOn)
 	SET(TextEditor, LineNumbers, bOn)
 	SET(TextEditor, ReadOnly, bOn)

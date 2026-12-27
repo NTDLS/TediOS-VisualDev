@@ -3,7 +3,7 @@
 #define _VISUALDEV_MAINFORMPROJECT_CPP_
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /*
-    MainForm, see MainForm.h: the project, and the pane with its files.
+    MainForm, see MainForm.h: the solution with its projects, and the tree with their files.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -26,10 +26,11 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #define MAX_RECENT		10
+#define EXPLORE			APPS_DIRECTORY "\\Explore\\Explore" APPLICATION_EXTENSION
 #define DEFAULT_PLACE	"Projects"	//The directory for new ones, on the disk of the current directory.
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//The projects that were open before: a path in each line of Recent.txt, next to the application, the last one first.
+//The solutions and projects that were open before: a path in each line of Recent.txt, next to the application, the last one first.
 
 static List<String> LinesOf(const String &Text)
 {
@@ -106,142 +107,246 @@ void MainForm::OnRecent(Component *pSender)
 	if(uRecent < this->Recent.Count())
 	{
 		const String Path = this->Recent[uRecent]; //A copy: opening it changes the list.
-		(void)this->OpenProject(Path);
+		(void)this->OpenSolution(Path);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//The tabs that were open, with the objects: a line for each, "12 Source\Main.cpp". The current one starts with a "*".
+//What is remembered for the user, next to the solution: Tools.vduser. A line for each thing: "tab 12 Hello\Main.cpp", the current one is "current 12 ...".
 
-String MainForm::TabsPath(void)
+String MainForm::UserPath(void)
 {
-	return this->Work.FullPath(this->Work.Intermediate) + "\\" + this->Work.Name + ".tabs";
+	return Files::WithoutExtension(this->Work.MainPath()) + PROJECT_USER_EXTENSION;
 }
 
-void MainForm::SaveTabs(void)
+static String UserLine(const char *sWhat, int iLine, const String &Text)
 {
-	String Text;
+	char sLine[48];
+	snprintf(sLine, sizeof(sLine), "%s %d ", sWhat, iLine);
+	return String(sLine) + Text + "\r\n";
+}
+
+void MainForm::SaveUser(void)
+{
+	if(!this->Work.IsOpen())
+	{
+		return;
+	}
+	String Text = String("configuration ") + this->Work.Configuration() + "\r\n";
+	if(this->Work.Startup())
+	{
+		Text += String("startup ") + this->Work.RelativePath(this->Work.Startup()->Path) + "\r\n";
+	}
+	const List<String> Open = this->Pane.OpenPaths();
+	for(uint uOpen = 0; uOpen < Open.Count(); uOpen++)
+	{
+		Text += Open[uOpen].IsEmpty() ? String() : String("open ") + this->Work.RelativePath(Open[uOpen]) + "\r\n";
+	}
 	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
 	{
 		Document *pDocument = this->Documents[uDocument];
 		if(!pDocument->Path().IsEmpty())
 		{
-			char sLine[24];
-			snprintf(sLine, sizeof(sLine), "%s%d ", (pDocument == this->Current()) ? "*" : "", pDocument->Editor.CursorLine() + 1);
-			Text += String(sLine) + this->Work.RelativePath(pDocument->Path()) + "\r\n";
+			Text += UserLine((pDocument == this->Current()) ? "current" : "tab", pDocument->Editor.CursorLine() + 1, this->Work.RelativePath(pDocument->Path()));
 		}
 	}
 	for(uint uBreakpoint = 0; uBreakpoint < this->Target.BreakpointCount(); uBreakpoint++)
 	{
 		const BREAKPOINT &Breakpoint = this->Target.BreakpointAt(uBreakpoint);
-		char sLine[24];
-		snprintf(sLine, sizeof(sLine), "!%u ", Breakpoint.uLine);
-		Text += String(sLine) + this->Work.RelativePath(Breakpoint.Path) + "\r\n";
+		Text += UserLine("breakpoint", Breakpoint.uLine, this->Work.RelativePath(Breakpoint.Path));
 	}
 	for(uint uWatch = 0; uWatch < this->Values.Watches().Count(); uWatch++)
 	{
-		Text += String("? ") + this->Values.Watches()[uWatch] + "\r\n";
+		Text += String("watch ") + this->Values.Watches()[uWatch] + "\r\n";
 	}
 	String Why;
-	(void)(FileTools::MakeDirectory(Files::Directory(this->TabsPath()), &Why) && FileTools::WriteText(this->TabsPath(), Text, &Why));
+	(void)FileTools::WriteText(this->UserPath(), Text, &Why); //On a CD it is not possible.
 }
 
-void MainForm::LoadTabs(void)
+//What a line is about, and the rest of it.
+static bool TakeLine(const String &Line, const char *sWhat, String *pRest)
+{
+	const uint uWhat = strlen(sWhat);
+	const bool bIs = strncmp(Line.Text(), sWhat, uWhat) == 0 && Line.Text()[uWhat] == ' ';
+	*pRest = bIs ? Line.From(uWhat + 1) : String();
+	return bIs;
+}
+
+//The number at the start, and *pText is what is after it.
+static int TakeNumber(String *pText)
+{
+	const int iNumber = atoi(pText->Text());
+	const int iSpace = IndexOf(pText->Text(), ' ');
+	*pText = (iSpace > 0) ? pText->From(iSpace + 1) : String();
+	return iNumber;
+}
+
+//The solution is open, but not displayed yet.
+void MainForm::LoadChoices(void)
 {
 	String Text;
 	String Why;
-	if(!FileTools::ReadText(this->TabsPath(), &Text, &Why))
+	(void)FileTools::ReadText(this->UserPath(), &Text, &Why);
+	const List<String> Lines = LinesOf(Text);
+	for(uint uLine = 0; uLine < Lines.Count(); uLine++)
 	{
-		//A new project: its first form, or else its first file.
-		String First;
-		bool bForm = false;
-		for(uint uFolder = 0; uFolder < this->Work.Folders.Count(); uFolder++)
+		String Rest;
+		if(TakeLine(Lines[uLine], "configuration", &Rest))
 		{
-			for(uint uFile = 0; uFile < this->Work.Folders[uFolder].Files.Count() && !bForm; uFile++)
-			{
-				const String &File = this->Work.Folders[uFolder].Files[uFile];
-				bForm = FormFile::IsFormFile(File);
-				First = (bForm || First.IsEmpty()) ? File : First;
-			}
+			(void)this->Work.SelectConfiguration(Rest);
 		}
-		if(!First.IsEmpty())
+		else if(TakeLine(Lines[uLine], "startup", &Rest) && this->Work.IndexOfPath(this->Work.FullPath(Rest)) >= 0)
 		{
-			(void)this->OpenDocument(this->Work.FullPath(First), true);
+			this->Work.SetStartup(this->Work.IndexOfPath(this->Work.FullPath(Rest)));
 		}
+	}
+}
+
+//The tabs, breakpoints, watches and open nodes.
+void MainForm::LoadUser(void)
+{
+	String Text;
+	String Why;
+	if(!FileTools::ReadText(this->UserPath(), &Text, &Why))
+	{
+		this->OpenFirst();
 		return;
 	}
 	const List<String> Lines = LinesOf(Text);
-	//First the breakpoints and watches: a file that is opened displays its breakpoints.
+	//First the breakpoints: a file that is opened displays its breakpoints.
 	List<String> Watches;
+	List<String> Open;
+	String Rest;
 	for(uint uLine = 0; uLine < Lines.Count(); uLine++)
 	{
-		const char *sLine = Lines[uLine].Text();
-		const int iSpace = IndexOf(sLine, ' ');
-		if(sLine[0] == '?' && iSpace == 1)
+		if(TakeLine(Lines[uLine], "watch", &Rest))
 		{
-			Watches.Add(String(sLine + 2));
+			Watches.Add(Rest);
 		}
-		else if(sLine[0] == '!' && iSpace > 0)
+		else if(TakeLine(Lines[uLine], "open", &Rest))
 		{
-			this->Target.ToggleBreakpoint(this->Work.FullPath(sLine + iSpace + 1).Text(), atoi(sLine + 1));
+			Open.Add(this->Work.FullPath(Rest));
+		}
+		else if(TakeLine(Lines[uLine], "breakpoint", &Rest))
+		{
+			const int iLine = TakeNumber(&Rest);
+			this->Target.ToggleBreakpoint(this->Work.FullPath(Rest).Text(), iLine);
 		}
 	}
 	this->Values.SetWatches(Watches);
+	this->Pane.SetOpenPaths(Open);
 	Document *pCurrent = NULL;
+	this->bFilling = true; //The tree does not follow each of them.
 	for(uint uLine = 0; uLine < Lines.Count(); uLine++)
 	{
-		const char *sLine = Lines[uLine].Text();
-		if(sLine[0] == '!' || sLine[0] == '?')
+		const bool bCurrent = TakeLine(Lines[uLine], "current", &Rest);
+		if(bCurrent || TakeLine(Lines[uLine], "tab", &Rest))
 		{
-			continue;
-		}
-		const bool bCurrent = sLine[0] == '*';
-		sLine += bCurrent ? 1 : 0;
-		const int iSpace = IndexOf(sLine, ' ');
-		Document *pDocument = (iSpace > 0) ? this->OpenDocument(this->Work.FullPath(sLine + iSpace + 1), true) : NULL;
-		if(pDocument)
-		{
-			pDocument->Editor.GoToLine(atoi(sLine) - 1);
-			pCurrent = bCurrent ? pDocument : pCurrent;
+			const int iLine = TakeNumber(&Rest);
+			Document *pDocument = this->OpenDocument(this->Work.FullPath(Rest), true);
+			if(pDocument)
+			{
+				pDocument->Editor.GoToLine(iLine - 1);
+				pCurrent = bCurrent ? pDocument : pCurrent;
+			}
 		}
 	}
+	this->bFilling = false;
 	if(pCurrent)
 	{
 		(void)this->OpenDocument(pCurrent->Path());
+		this->Follow();
+	}
+}
+
+//Of a new project: its first form, or else its first source.
+void MainForm::OpenFirst(void)
+{
+	const Project *pProject = (this->Work.Count() == 1) ? this->Work.At(0) : NULL;
+	String First;
+	for(uint uFile = 0; pProject && uFile < pProject->Files().Count(); uFile++)
+	{
+		const String &File = pProject->Files()[uFile];
+		if(FormFile::IsFormFile(File))
+		{
+			First = File;
+			break;
+		}
+		First = (First.IsEmpty() && pProject->IsCompiled(File) && !pProject->IsMade(File)) ? File : First;
+	}
+	if(!First.IsEmpty())
+	{
+		(void)this->OpenDocument(pProject->FullPath(First), true);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//Opening and closing.
 
-bool MainForm::OpenProject(const String &Path)
+Project *MainForm::ProjectOf(const String &Path)
 {
-	Project New;
+	Project *pProject = Path.IsEmpty() ? NULL : this->Work.ProjectOf(Path);
+	return (pProject && this->Work.IsAvailable(this->Work.IndexOf(pProject))) ? pProject : NULL;
+}
+
+String MainForm::ResourcesOf(const String &Path)
+{
+	const Project *pProject = this->ProjectOf(Path);
+	return pProject ? pProject->ResourcesPath(Path) : String();
+}
+
+//What "the project" is in the menus: that of the selected item while the tree has the focus, or that of the current file, or else the startup project.
+Project *MainForm::CurrentProject(void)
+{
+	const TreeItem *pItem = this->Pane.Selected();
+	Project *pSelected = (pItem && pItem->iProject >= 0 && this->Work.IsAvailable(pItem->iProject)) ? this->Work.At(pItem->iProject) : NULL;
+	Project *pDocument = this->Current() ? this->ProjectOf(this->Current()->Path()) : NULL;
+	Project *pStartup = (this->Work.Startup() && this->Work.IsAvailable(this->Work.StartupIndex())) ? this->Work.Startup() : NULL;
+	return (pSelected && (this->Pane.Focused() || !pDocument)) ? pSelected : pDocument ? pDocument : pStartup;
+}
+
+bool MainForm::OpenSolution(const String &Path)
+{
 	String Why;
-	if(!New.Load(Path.Text(), &Why))
+	{
+		Solution Test; //Before the old one is closed.
+		if(!Test.Load(Path.Text(), &Why, false))
+		{
+			this->ShowError(Why);
+			return false;
+		}
+	}
+	if(!this->CloseSolution())
+	{
+		return false;
+	}
+	if(!this->Work.Load(Path.Text(), &Why))
 	{
 		this->ShowError(Why);
 		return false;
 	}
-	if(!this->CloseProject())
-	{
-		return false;
-	}
-	this->Work = New;
-	this->iErrorLine = -1;
+	this->LoadChoices();
 	for(int iTab = 0; iTab < OUTPUT_COUNT; iTab++)
 	{
 		this->Output.ClearText((OUTPUTTAB)iTab);
 	}
-	(void)SetCurrentDirectory(this->Work.Directory().Text()); //What it runs starts there, and the dialogs too.
-	this->Pane.Fill(&this->Work);
-	this->AddRecent(this->Work.Path);
+	this->Output.Errors.ClearEntries();
+	(void)SetCurrentDirectory(this->Work.Directory().Text()); //The dialogs start there.
+	this->RememberFiles();
+	this->ShowSolution();
+	this->AddRecent(this->Work.MainPath());
 	this->MakeAllCode();
-	this->LoadTabs();
+	this->LoadUser();
+	if(!this->Current())
+	{
+		(void)this->Pane.Focus();
+	}
 	this->UpdateState();
+	this->Watch.Start();
 	return true;
 }
 
-bool MainForm::CloseProject(void)
+bool MainForm::CloseSolution(void)
 {
 	if(!this->Work.IsOpen())
 	{
@@ -274,80 +379,402 @@ bool MainForm::CloseProject(void)
 	{
 		this->ReadBreakpoints(this->Documents[uDocument]);
 	}
-	this->SaveTabs();
+	this->SaveUser();
 	(void)this->CloseAll();
+	this->Watch.Stop();
 	this->Work.Clear();
 	this->Completion.Restart();
 	this->Target.RemoveBreakpoints();
 	this->Values.SetWatches(List<String>());
-	this->Pane.Fill(&this->Work);
+	this->SearchBox.SetText("");
+	this->ShowSolution();
 	this->UpdateState();
 	return true;
 }
 
-bool MainForm::SaveProject(void)
+//The tree and the lists in the toolbar, after the projects are others.
+void MainForm::ShowSolution(void)
+{
+	this->Pane.Fill();
+	this->bFilling = true;
+	this->ConfigurationBox.Clear();
+	const List<String> Names = this->Work.ConfigurationNames();
+	for(uint uName = 0; uName < Names.Count(); uName++)
+	{
+		const int iItem = this->ConfigurationBox.Add(Names[uName].Text());
+		if(Names[uName].Is(this->Work.Configuration().Text()))
+		{
+			this->ConfigurationBox.SetSelectedIndex(iItem);
+		}
+	}
+	this->StartupBox.Clear();
+	for(uint uProject = 0; uProject < this->Work.Count(); uProject++)
+	{
+		(void)this->StartupBox.Add(this->Work.At(uProject)->Name.Text());
+	}
+	this->StartupBox.SetSelectedIndex(this->Work.Count() ? (int)this->Work.StartupIndex() : -1);
+	this->bFilling = false;
+}
+
+bool MainForm::SaveProject(Project *pProject)
 {
 	String Why;
+	const bool bOK = pProject->Save(&Why);
+	if(!bOK)
+	{
+		this->ShowError(Why);
+	}
+	(void)pProject->ReadFiles();
+	(void)this->Work.SelectConfiguration(String(this->Work.Configuration())); //It can have others now.
+	this->RememberFiles();
+	this->ShowSolution();
+	this->UpdateState();
+	return bOK;
+}
+
+//False if there was no file for it, and the user does not want one.
+bool MainForm::SaveSolution(void)
+{
+	String Why;
+	if(!this->Work.IsSaved())
+	{
+		SaveFileDialog Dialog;
+		Dialog.SetExtension(SOLUTION_EXTENSION);
+		Dialog.SetDirectory(Files::Directory(this->Work.Directory()).Text());
+		Dialog.SetFileName((this->Work.Name() + SOLUTION_EXTENSION).Text());
+		if(Dialog.ShowDialog(this) != DIALOG_OK)
+		{
+			return false;
+		}
+		const String Path(Dialog.FileName());
+		this->Work.Path = Files::Extension(Path).IsSameName(SOLUTION_EXTENSION) ? Path : Path + SOLUTION_EXTENSION;
+		this->AddRecent(this->Work.Path);
+	}
 	const bool bOK = this->Work.Save(&Why);
 	if(!bOK)
 	{
 		this->ShowError(Why);
 	}
-	this->Pane.Fill(&this->Work);
+	this->RememberFiles();
+	this->ShowSolution();
 	this->UpdateState();
 	return bOK;
 }
 
-void MainForm::OnNewProject(Component *pSender)
+void MainForm::AddToSolution(const String &Path)
 {
-	//Next to the last one.
-	String Location;
+	String Why;
+	if(this->Work.IndexOfPath(Path) >= 0)
+	{
+		this->ShowError(Path + " is in the solution already.");
+		return;
+	}
+	if(!this->Work.IsSaved() && !this->SaveSolution())
+	{
+		return;
+	}
+	if(!this->Work.Add(Path, &Why))
+	{
+		this->Work.Remove(this->Work.Count() - 1);
+		this->ShowError(Why);
+		return;
+	}
+	(void)this->Work.SelectConfiguration(String(this->Work.Configuration()));
+	(void)this->SaveSolution();
+	this->MakeAllCode();
+	(void)this->Pane.SelectPath(Path);
+}
+
+//Next to the last one.
+String MainForm::UsualLocation(void)
+{
+	if(this->Work.IsSaved())
+	{
+		return this->Work.Directory();
+	}
 	if(this->Recent.Count())
 	{
-		Location = Files::Directory(Files::Directory(this->Recent[0]));
+		return Files::Directory(Files::Directory(this->Recent[0]));
+	}
+	char sPath[APPLICATION_MAX_PATH];
+	return FullPath("\\" DEFAULT_PLACE, sPath) ? sPath : "C:\\" DEFAULT_PLACE;
+}
+
+void MainForm::MakeProject(bool bAdd)
+{
+	NewProjectForm Form(this->UsualLocation().Text(), this->Work.IsOpen(), bAdd);
+	if(Form.ShowDialog(this) != DIALOG_OK)
+	{
+		return;
+	}
+	if(Form.IsForSolution())
+	{
+		this->AddToSolution(Form.Created());
+		this->OpenFormOf(this->Work.IndexOfPath(Form.Created()));
 	}
 	else{
-		char sPath[APPLICATION_MAX_PATH];
-		Location = FullPath("\\" DEFAULT_PLACE, sPath) ? sPath : "C:\\" DEFAULT_PLACE;
+		(void)this->OpenSolution(Form.CreatedSolution());
 	}
-	NewProjectForm Form(Location.Text());
-	if(Form.ShowDialog(this) == DIALOG_OK)
+}
+
+//Of a project that was just added.
+void MainForm::OpenFormOf(int iProject)
+{
+	const Project *pProject = (iProject >= 0) ? this->Work.At(iProject) : NULL;
+	for(uint uFile = 0; pProject && uFile < pProject->Files().Count(); uFile++)
 	{
-		(void)this->OpenProject(Form.Created());
+		if(FormFile::IsFormFile(pProject->Files()[uFile]))
+		{
+			(void)this->OpenDocument(pProject->FullPath(pProject->Files()[uFile]));
+			return;
+		}
+	}
+}
+
+void MainForm::OnNewProject(Component *pSender)
+{
+	this->MakeProject(false);
+}
+
+void MainForm::OnAddNewProject(Component *pSender)
+{
+	this->MakeProject(true);
+}
+
+void MainForm::OnAddProject(Component *pSender)
+{
+	OpenFileDialog Dialog;
+	Dialog.SetExtension(PROJECT_EXTENSION);
+	Dialog.SetDirectory(this->Work.Directory().Text());
+	if(this->Work.IsOpen() && Dialog.ShowDialog(this) == DIALOG_OK)
+	{
+		this->AddToSolution(Dialog.FileName());
 	}
 }
 
 void MainForm::OnOpenProject(Component *pSender)
 {
 	OpenFileDialog Dialog;
-	Dialog.SetExtension(PROJECT_EXTENSION);
-	if(this->Recent.Count())
-	{
-		Dialog.SetDirectory(Files::Directory(Files::Directory(this->Recent[0])).Text());
-	}
+	Dialog.SetExtension(SOLUTION_EXTENSION ";" PROJECT_EXTENSION);
+	Dialog.SetDirectory((this->Work.IsOpen() ? this->Work.Directory() : this->UsualLocation()).Text());
 	if(Dialog.ShowDialog(this) == DIALOG_OK)
 	{
-		(void)this->OpenProject(Dialog.FileName());
+		(void)this->OpenSolution(Dialog.FileName());
 	}
 }
 
 void MainForm::OnCloseProject(Component *pSender)
 {
-	(void)this->CloseProject();
+	(void)this->CloseSolution();
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//What other applications change, like an assistant over MCP: the files of the solution, and its projects.
+
+static ui64 TimeOf(const String &Path)
+{
+	SYSFILEINFO Info;
+	return FileSystem::GetFileInfo(Path.Text(), &Info) ? Files::TimeNumber(&Info.Modified) : 0;
+}
+
+static String NamesIn(const String &Directory)
+{
+	String Names;
+	if(Files::DirectoryExists(Directory))
+	{
+		const List<String> Paths = Files::InDirectory(Directory);
+		for(uint uPath = 0; uPath < Paths.Count(); uPath++)
+		{
+			Names += Paths[uPath] + "\n";
+		}
+	}
+	return Names;
+}
+
+void MainForm::RememberFiles(void)
+{
+	this->ProjectTimes.Clear();
+	for(uint uProject = 0; uProject < this->Work.Count(); uProject++)
+	{
+		this->ProjectTimes.Add(TimeOf(this->Work.At(uProject)->Path));
+	}
+	this->uSolutionTime = this->Work.IsSaved() ? TimeOf(this->Work.Path) : 0;
+	this->SolutionNames = NamesIn(this->Work.Directory());
+}
+
+//The .vdsln file was changed: its projects can be others.
+void MainForm::ReloadSolution(void)
+{
+	String Why;
+	const String Path = this->Work.Path;
+	const String Configuration = this->Work.Configuration();
+	const String Startup = this->Work.Startup() ? this->Work.Startup()->Path : String();
+	{
+		Solution Test;
+		if(!Test.Load(Path.Text(), &Why, false))
+		{
+			this->ShowMessage(Why.Text()); //The one that is open stays.
+			this->RememberFiles();
+			return;
+		}
+	}
+	(void)this->Work.Load(Path.Text(), &Why);
+	(void)this->Work.SelectConfiguration(Configuration);
+	this->Work.SetStartup((this->Work.IndexOfPath(Startup) >= 0) ? this->Work.IndexOfPath(Startup) : 0);
+	this->RememberFiles();
+	this->Completion.Restart();
+	this->ShowSolution();
+	this->MakeAllCode();
+}
+
+//True if one of the projects has other settings now.
+bool MainForm::ReloadProjects(void)
+{
+	bool bAny = false;
+	for(uint uProject = 0; uProject < this->Work.Count(); uProject++)
+	{
+		if(TimeOf(this->Work.At(uProject)->Path) != this->ProjectTimes[uProject])
+		{
+			bAny = true;
+			(void)this->Work.Reload(uProject);
+		}
+	}
+	return bAny;
+}
+
+void MainForm::RefreshFiles(void)
+{
+	if(!this->Work.IsOpen())
+	{
+		return;
+	}
+	if(this->Work.IsSaved() && TimeOf(this->Work.Path) != this->uSolutionTime)
+	{
+		this->ReloadSolution();
+		return;
+	}
+	const bool bSettings = this->ReloadProjects();
+	bool bChanged = bSettings || !this->SolutionNames.Is(NamesIn(this->Work.Directory()).Text());
+	for(uint uProject = 0; uProject < this->Work.Count(); uProject++)
+	{
+		bChanged = (this->Work.IsAvailable(uProject) && this->Work.At(uProject)->ReadFiles()) || bChanged;
+	}
+	if(!bChanged)
+	{
+		return;
+	}
+	this->RememberFiles();
+	if(bSettings)
+	{
+		this->ShowSolution();
+		this->Completion.Restart();
+	}
+	else{
+		this->Pane.Fill();
+	}
+	this->MakeAllCode();
+	this->UpdateState();
+}
+
+void MainForm::OnWatch(Component *pSender)
+{
+	if(this->pBuild || this->bBusy || this->IsBusy() || !this->Work.IsOpen())
+	{
+		return;
+	}
+	const uint uNow = FileSystem::GetChanges(this->Work.Directory().Text()); //Before reading: a change meanwhile is seen the next time.
+	if(uNow != this->uDiskChanges)
+	{
+		this->uDiskChanges = uNow;
+		this->RefreshFiles();
+		this->CheckDisk(true);
+	}
+}
+
+void MainForm::OnRefresh(Component *pSender)
+{
+	this->RefreshFiles();
+	this->Pane.Fill();
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//The choices in the toolbar.
+
+void MainForm::OnConfiguration(Component *pSender)
+{
+	if(this->bFilling || this->ConfigurationBox.SelectedIndex() < 0)
+	{
+		return;
+	}
+	(void)this->Work.SelectConfiguration(this->ConfigurationBox.SelectedText());
+	this->Completion.Restart(); //Another define can change everything.
+	this->SaveUser();
+	this->UpdateState();
+	this->FocusDocument();
+}
+
+void MainForm::OnStartup(Component *pSender)
+{
+	if(!this->bFilling && this->StartupBox.SelectedIndex() >= 0)
+	{
+		this->SetStartup(this->StartupBox.SelectedIndex());
+		this->FocusDocument();
+	}
+}
+
+void MainForm::SetStartup(int iProject)
+{
+	this->Work.SetStartup(iProject);
+	this->ShowSolution();
+	this->SaveUser();
+	this->UpdateState();
+}
+
+void MainForm::OnSetStartup(Component *pSender)
+{
+	if(this->CurrentProject())
+	{
+		this->SetStartup(this->Work.IndexOf(this->CurrentProject()));
+	}
 }
 
 //The project has the new settings when OK was clicked. The next build sees what they change.
 void MainForm::OnSettings(Component *pSender)
 {
-	if(this->Work.IsOpen())
+	const TreeItem *pItem = this->Pane.Focused() ? this->Pane.Selected() : NULL;
+	if(pItem && pItem->eKind == ITEM_SOLUTION)
 	{
-		SettingsForm Form(&this->Work);
+		this->EditSolution();
+		return;
+	}
+	Project *pProject = this->CurrentProject();
+	if(pProject)
+	{
+		SettingsForm Form(pProject);
 		if(Form.ShowDialog(this) == DIALOG_OK)
 		{
-			(void)this->SaveProject();
+			(void)this->SaveProject(pProject);
 			this->Completion.Restart(); //Another define can change everything.
 		}
 	}
+}
+
+//All that a solution has besides its projects is what they do not display.
+void MainForm::EditSolution(void)
+{
+	char sIgnored[APPLICATION_MAX_PATH];
+	snprintf(sIgnored, sizeof(sIgnored), "%s", SettingsForm::JoinList(this->Work.Ignored).Text());
+	if(!InputBox::Show(this, "Solution", "Files and directories that no project displays, like *.log; Old\\:", sIgnored, sizeof(sIgnored)))
+	{
+		return;
+	}
+	this->Work.Ignored = SettingsForm::SplitList(sIgnored, true);
+	for(uint uProject = 0; uProject < this->Work.Count(); uProject++)
+	{
+		this->Work.At(uProject)->SolutionIgnored = this->Work.Ignored;
+		(void)this->Work.At(uProject)->ReadFiles();
+	}
+	(void)this->SaveSolution();
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -356,17 +783,12 @@ void MainForm::OnSettings(Component *pSender)
 //A project without them gets the file when OK is clicked: next to its sources, so that they find Resources.h.
 void MainForm::OnResources(Component *pSender)
 {
-	if(!this->Work.IsOpen())
+	const Project *pProject = this->CurrentProject();
+	if(pProject)
 	{
-		return;
+		const String Path = pProject->ResourcesPath();
+		this->EditResources(Path.IsEmpty() ? SourceDirectory(pProject) + "\\" RESOURCES_FILE : Path);
 	}
-	String Path = this->Work.ResourcesPath();
-	if(Path.IsEmpty())
-	{
-		const String Source = this->Work.Directory() + "\\Source";
-		Path = (Files::DirectoryExists(Source) ? Source : this->Work.Directory()) + "\\" RESOURCES_FILE;
-	}
-	this->EditResources(Path);
 }
 
 void MainForm::EditResources(const String &Path)
@@ -405,12 +827,8 @@ void MainForm::EditResources(const String &Path)
 	{
 		this->ShowError(Why);
 	}
-	if(!this->Work.FindFile(this->Work.RelativePath(Path)))
-	{
-		this->Work.AddFile(this->Work.RelativePath(Path));
-		(void)this->SaveProject();
-	}
 	this->MakeResources(Resources);
+	this->RefreshFiles();
 	this->UpdateState();
 }
 
@@ -421,13 +839,14 @@ void MainForm::MakeResources(const ResourceFile &Resources)
 	String After;
 	String Why;
 	uint uLine = 0;
+	const Project *pProject = this->ProjectOf(Resources.HeaderPath());
 	(void)FileTools::ReadText(Resources.HeaderPath(), &Before, &Why);
-	if(!Resources.Generate(CODEOPTIONS(), &Why, &uLine))
+	if(!Resources.Generate(pProject ? pProject->CodeOptions() : CODEOPTIONS(), &Why, &uLine))
 	{
 		this->ShowError(Why);
 		return;
 	}
-	this->CheckDisk();
+	this->CheckDisk(false);
 	(void)FileTools::ReadText(Resources.HeaderPath(), &After, &Why);
 	if(!After.Is(Before.Text()))
 	{
@@ -443,13 +862,18 @@ bool MainForm::MakeCode(const String &Path)
 	String Header;
 	uint uLine = 0;
 	bool bOK = false;
+	const Project *pProject = this->ProjectOf(Path);
+	if(!pProject)
+	{
+		return false;
+	}
 	if(ResourceFile::IsResourceFile(Path))
 	{
 		ResourceFile Resources;
 		Resources.Start(Path);
 		Header = Resources.HeaderPath();
 		(void)FileTools::ReadText(Header, &Before, &Why);
-		bOK = Resources.Load(Path, &Why, &uLine) && Resources.Generate(CODEOPTIONS(), &Why, &uLine);
+		bOK = Resources.Load(Path, &Why, &uLine) && Resources.Generate(pProject->CodeOptions(), &Why, &uLine);
 	}
 	else if(FormFile::IsFormFile(Path))
 	{
@@ -457,65 +881,185 @@ bool MainForm::MakeCode(const String &Path)
 		Form.Start(Path);
 		Header = Form.HeaderPath();
 		(void)FileTools::ReadText(Header, &Before, &Why);
-		bOK = Form.Load(Path, &Why, &uLine) && Form.Generate(this->Work.ResourcesPath(), CODEOPTIONS(), &Why, &uLine);
+		bOK = Form.Load(Path, &Why, &uLine) && Form.Generate(pProject->ResourcesPath(Path), pProject->CodeOptions(), &Why, &uLine);
 	}
 	//A mistake is one of the next build: it can still be typed.
 	return bOK && FileTools::ReadText(Header, &After, &Why) && !After.Is(Before.Text());
 }
 
+//What is not there yet, or older than what it is made from. Without it, the names are not known.
 void MainForm::MakeAllCode(void)
 {
-	for(uint uFolder = 0; uFolder < this->Work.Folders.Count(); uFolder++)
+	for(uint uProject = 0; uProject < this->Work.Count(); uProject++)
 	{
-		const List<String> &Names = this->Work.Folders[uFolder].Files;
-		for(uint uFile = 0; uFile < Names.Count(); uFile++)
+		const Project &From = *this->Work.At(uProject);
+		for(uint uFile = 0; uFile < From.Files().Count(); uFile++)
 		{
-			(void)this->MakeCode(this->Work.FullPath(Names[uFile]));
+			const String &File = From.Files()[uFile];
+			const List<String> Made = Project::MadeFrom(File);
+			if(!Made.Count())
+			{
+				continue;
+			}
+			const String Path = From.FullPath(File);
+			const ui64 uTime = TimeOf(Path);
+			if(TimeOf(From.FullPath(Made[0])) < uTime || TimeOf(From.FullPath(Made[1])) < uTime)
+			{
+				(void)this->MakeCode(Path);
+			}
 		}
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//The pane.
-
-bool MainForm::PickFolder(uint *pFolder)
-{
-	const PROJECTITEM eItem = this->Pane.Selected(pFolder);
-	return eItem == ITEM_FOLDER || eItem == ITEM_FILE || eItem == ITEM_MADE;
-}
+//The tree.
 
 String MainForm::SelectedPath(void)
 {
-	uint uFolder;
-	uint uFile;
-	const PROJECTITEM eItem = this->Pane.Selected(&uFolder, &uFile);
-	if(eItem != ITEM_FILE && eItem != ITEM_MADE)
+	const TreeItem *pItem = this->Pane.Selected();
+	const bool bFile = pItem && (pItem->eKind == ITEM_FILE || pItem->eKind == ITEM_LINK || pItem->eKind == ITEM_MADE || pItem->eKind == ITEM_SOLUTIONFILE);
+	return bFile ? pItem->Path : String();
+}
+
+//Where sources usually are.
+String MainForm::SourceDirectory(const Project *pProject)
+{
+	const String Source = pProject->Directory() + "\\Source";
+	return Files::DirectoryExists(Source) ? Source : pProject->Directory();
+}
+
+//Where a new file goes: the selected directory, or that of the selected file.
+String MainForm::PickDirectory(void)
+{
+	const TreeItem *pItem = this->Pane.Selected();
+	const Project *pProject = this->CurrentProject();
+	if(!pProject)
 	{
 		return String();
 	}
-	const String &Relative = this->Work.Folders[uFolder].Files[uFile];
-	return this->Work.FullPath((eItem == ITEM_FILE) ? Relative : this->Work.MadeFrom(Relative)[this->Pane.SelectedMade()]);
+	if(pItem && pItem->iProject >= 0 && this->Work.At(pItem->iProject) == pProject)
+	{
+		if(pItem->eKind == ITEM_DIRECTORY)
+		{
+			return pItem->Path;
+		}
+		if(pItem->eKind == ITEM_FILE || pItem->eKind == ITEM_MADE)
+		{
+			return Files::Directory(pItem->Path);
+		}
+	}
+	return SourceDirectory(pProject);
 }
 
-void MainForm::OnProjectMenu(Component *pSender)
+//The items are different for each kind of node, so they are made here.
+void MainForm::OnPaneMenu(Component *pSender)
 {
-	const PROJECTITEM eItem = this->Pane.Selected();
-	const bool bProject = this->Work.IsOpen();
-	for(MenuItem *pItem = this->PaneMenu.First(); pItem; pItem = this->PaneMenu.Next(pItem))
+	ContextMenu *pMenu = &this->PaneMenu;
+	pMenu->Clear();
+	const TreeItem *pItem = this->Pane.Selected();
+	if(!pItem)
 	{
-		pItem->SetEnabled(bProject);
+		pMenu->Add("&New project...", this, &MainForm::OnNewProject);
+		pMenu->Add("&Open project or solution...", this, &MainForm::OnOpenProject);
+		return;
 	}
-	this->OpenItemItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_MADE);
-	this->OpenAsTextItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_MADE);
-	this->RenameItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
-	this->RemoveItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
-	this->DeleteItem->SetEnabled(eItem == ITEM_FILE);
+	const bool bIdle = !this->pBuild;
+	const TREEITEMKIND eKind = pItem->eKind;
+	if(eKind == ITEM_SOLUTION)
+	{
+		pMenu->Add("&Build solution", this, &MainForm::OnBuild)->SetEnabled(bIdle);
+		pMenu->Add("&Rebuild solution", this, &MainForm::OnRebuild)->SetEnabled(bIdle);
+		pMenu->Add("&Clean solution", this, &MainForm::OnClean)->SetEnabled(bIdle);
+		pMenu->AddSeparator();
+		ContextMenu *pAdd = pMenu->AddSubMenu("A&dd");
+		pAdd->Add("&New project...", this, &MainForm::OnAddNewProject);
+		pAdd->Add("&Existing project...", this, &MainForm::OnAddProject);
+		pMenu->AddSeparator();
+		pMenu->Add("Re&name...", this, &MainForm::OnRenameItem)->SetEnabled(this->Work.IsSaved());
+		pMenu->Add("Open in E&xplore", this, &MainForm::OnExplore);
+		pMenu->Add("&Properties...", this, &MainForm::OnSettings);
+		return;
+	}
+	if(eKind == ITEM_PROJECT && !this->Work.IsAvailable(pItem->iProject))
+	{
+		pMenu->Add("Why is it &unavailable?", this, &MainForm::OnWhyUnavailable);
+		pMenu->Add("Re&load", this, &MainForm::OnReloadItem);
+		pMenu->Add("Remo&ve from the solution", this, &MainForm::OnDeleteItem);
+		return;
+	}
+	if(eKind == ITEM_PROJECT)
+	{
+		pMenu->Add("&Build", this, &MainForm::OnBuildProject)->SetEnabled(bIdle);
+		pMenu->Add("&Rebuild", this, &MainForm::OnRebuildProject)->SetEnabled(bIdle);
+		pMenu->Add("&Clean", this, &MainForm::OnCleanProject)->SetEnabled(bIdle);
+		pMenu->AddSeparator();
+		pMenu->Add("&Set as startup project", this, &MainForm::OnSetStartup)->SetEnabled(pItem->iProject != (int)this->Work.StartupIndex());
+		pMenu->AddSeparator();
+	}
+	if(eKind == ITEM_PROJECT || eKind == ITEM_DIRECTORY)
+	{
+		ContextMenu *pAdd = pMenu->AddSubMenu("A&dd");
+		pAdd->Add("&New item...", this, &MainForm::OnNewFile);
+		pAdd->Add("New f&orm...", this, &MainForm::OnNewForm);
+		pAdd->Add("&Existing item...", this, &MainForm::OnAddFile);
+		pAdd->Add("New &folder...", this, &MainForm::OnNewFolder);
+		if(eKind == ITEM_PROJECT)
+		{
+			pMenu->Add("R&esources...", this, &MainForm::OnResources);
+		}
+		pMenu->AddSeparator();
+	}
+	const String Path = this->SelectedPath();
+	if(!Path.IsEmpty())
+	{
+		pMenu->Add("&Open", this, &MainForm::OnOpenItem);
+		if(FormFile::IsFormFile(Path) || ResourceFile::IsResourceFile(Path))
+		{
+			pMenu->Add("Open as &text", this, &MainForm::OnOpenAsText);
+		}
+	}
+	const Project *pProject = (pItem->iProject >= 0) ? this->Work.At(pItem->iProject) : NULL;
+	if(eKind == ITEM_FILE || eKind == ITEM_LINK || eKind == ITEM_DIRECTORY)
+	{
+		const String Relative = pProject->RelativePath(pItem->Path);
+		const bool bCompiled = Project::IsCompiled(Project::KindOf(Relative));
+		if(eKind != ITEM_DIRECTORY && bCompiled)
+		{
+			pMenu->Add("&Compile", this, &MainForm::OnCompileItem)->SetEnabled(bIdle && !pProject->IsExcluded(Relative));
+		}
+		if(eKind == ITEM_DIRECTORY || bCompiled || FormFile::IsFormFile(Relative) || ResourceFile::IsResourceFile(Relative))
+		{
+			pMenu->Add("E&xclude from the build", this, &MainForm::OnExclude)->SetChecked(pProject->IsExcluded(Relative));
+		}
+		pMenu->AddSeparator();
+	}
+	if(eKind == ITEM_PROJECT)
+	{
+		pMenu->Add("Open the project file as &text", this, &MainForm::OnOpenProjectFile);
+		pMenu->Add("Remo&ve from the solution", this, &MainForm::OnDeleteItem)->SetEnabled(this->Work.IsSaved());
+		pMenu->Add("Rena&me...", this, &MainForm::OnRenameItem);
+	}
+	else if(eKind == ITEM_LINK)
+	{
+		pMenu->Add("Remo&ve from the project", this, &MainForm::OnDeleteItem);
+	}
+	else if(eKind != ITEM_MADE)
+	{
+		pMenu->Add("&Delete", this, &MainForm::OnDeleteItem)->SetShortcut(KEY_DELETE, 0);
+		pMenu->Add("Rena&me...", this, &MainForm::OnRenameItem)->SetShortcut(KEY_F2, 0);
+	}
+	pMenu->AddSeparator();
+	pMenu->Add("Copy full pat&h", this, &MainForm::OnCopyPath);
+	pMenu->Add("Open in Exp&lore", this, &MainForm::OnExplore);
+	if(eKind == ITEM_PROJECT)
+	{
+		pMenu->Add("&Properties...", this, &MainForm::OnSettings);
+	}
 }
 
 void MainForm::OnItemActivated(Component *pSender)
 {
-	const PROJECTITEM eItem = this->Pane.Selected();
-	if(eItem == ITEM_FILE || eItem == ITEM_MADE)
+	if(!this->SelectedPath().IsEmpty())
 	{
 		this->OnOpenItem(pSender);
 	}
@@ -528,30 +1072,114 @@ void MainForm::OnItemActivated(Component *pSender)
 void MainForm::OnOpenItem(Component *pSender)
 {
 	const String Path = this->SelectedPath();
-	if(!Path.IsEmpty())
+	if(ResourceFile::IsResourceFile(Path))
 	{
-		if(ResourceFile::IsResourceFile(Path))
-		{
-			this->EditResources(Path);
-		}
-		else{
-			(void)this->OpenDocument(Path);
-		}
+		this->EditResources(Path);
+	}
+	else if(!Path.IsEmpty())
+	{
+		(void)this->OpenDocument(Path);
 	}
 }
 
 void MainForm::OnOpenAsText(Component *pSender)
 {
 	const String Path = this->SelectedPath();
-	if(!Path.IsEmpty())
+	Document *pDocument = Path.IsEmpty() ? NULL : this->OpenDocument(Path);
+	if(pDocument && pDocument->IsDesigned())
 	{
-		Document *pDocument = this->OpenDocument(Path);
-		if(pDocument && pDocument->IsDesigned())
+		(void)this->ShowDesign(pDocument, false);
+	}
+}
+
+void MainForm::OnOpenProjectFile(Component *pSender)
+{
+	if(this->CurrentProject())
+	{
+		(void)this->OpenDocument(this->CurrentProject()->Path);
+	}
+}
+
+void MainForm::OnWhyUnavailable(Component *pSender)
+{
+	const TreeItem *pItem = this->Pane.Selected();
+	if(pItem && pItem->iProject >= 0)
+	{
+		this->ShowError(this->Work.Reason(pItem->iProject));
+	}
+}
+
+void MainForm::OnReloadItem(Component *pSender)
+{
+	const TreeItem *pItem = this->Pane.Selected();
+	if(pItem && pItem->iProject >= 0)
+	{
+		const int iProject = pItem->iProject;
+		const bool bOK = this->Work.Reload(iProject);
+		this->RememberFiles();
+		this->ShowSolution();
+		this->MakeAllCode();
+		if(!bOK)
 		{
-			(void)this->ShowDesign(pDocument, false);
+			this->ShowError(this->Work.Reason(iProject));
 		}
 	}
 }
+
+void MainForm::OnCopyPath(Component *pSender)
+{
+	const TreeItem *pItem = this->Pane.Selected();
+	if(pItem)
+	{
+		(void)Clipboard::SetText(pItem->Path.Text(), pItem->Path.Length());
+	}
+}
+
+void MainForm::OnExplore(Component *pSender)
+{
+	const TreeItem *pItem = this->Pane.Selected();
+	char sExplore[APPLICATION_MAX_PATH];
+	if(pItem && FindSystemFile(EXPLORE, sExplore))
+	{
+		const String Directory = (pItem->eKind == ITEM_DIRECTORY) ? pItem->Path : pItem->Path.IsEmpty() ? this->Work.Directory() : Files::Directory(pItem->Path);
+		char sWord[PATH_ARGUMENT_SIZE] = "";
+		uint uId;
+		(void)AddArgument(sWord, sizeof(sWord), Directory.Text());
+		(void)StartApplication(sExplore, sWord, &uId);
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//The search box above it.
+
+void MainForm::OnSearch(Component *pSender)
+{
+	this->Pane.SetFilter(this->SearchBox.Text());
+}
+
+void MainForm::OnSearchKey(Component *pSender)
+{
+	this->bPane = true;
+	this->PlaceControls();
+	this->SearchBox.SelectAll();
+	(void)this->SearchBox.Focus();
+}
+
+//The item of the current file.
+void MainForm::OnSync(Component *pSender)
+{
+	if(this->Current() && !this->Current()->Path().IsEmpty())
+	{
+		this->SearchBox.SetText("");
+		this->bPane = true;
+		this->PlaceControls();
+		(void)this->Pane.SelectPath(this->Current()->Path());
+		(void)this->Pane.Focus();
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//New files.
 
 //The text of a new header or source. sInside is for a header.
 static String NewText(const String &Name, const String &Inside = String("\r\n\r\n\r\n"))
@@ -573,36 +1201,37 @@ static String NewText(const String &Name, const String &Inside = String("\r\n\r\
 
 void MainForm::OnNewFile(Component *pSender)
 {
+	const String Directory = this->PickDirectory();
 	char sName[APPLICATION_MAX_PATH] = "";
-	if(!this->Work.IsOpen() || !InputBox::Show(this, "New file", "Name, like Source\\Tools.cpp:", sName, sizeof(sName)) || !sName[0])
+	if(Directory.IsEmpty() || !InputBox::Show(this, "Add new item", (String("Name of the file in ") + this->Work.RelativePath(Directory)
+		+ ", like Tools.cpp:").Text(), sName, sizeof(sName)) || !sName[0])
 	{
 		return;
 	}
-	const String Path = this->Work.FullPath(sName);
+	char sPath[APPLICATION_MAX_PATH];
 	SYSFILEINFO Info;
-	if(Path.IsEmpty() || FileSystem::GetFileInfo(Path.Text(), &Info))
+	if(!FullPath((Directory + "\\" + sName).Text(), sPath) || FileSystem::GetFileInfo(sPath, &Info))
 	{
-		this->ShowError(Path + (Path.IsEmpty() ? "The name is too long." : " exists already. Use \"Add file\" for it."));
+		this->ShowError(String(sName) + " exists already, or its path is too long.");
 		return;
 	}
 	String Why;
-	if(!FileTools::MakeDirectory(Files::Directory(Path), &Why) || !FileTools::WriteText(Path, NewText(Files::Name(Path)), &Why))
+	if(!FileTools::MakeDirectory(Files::Directory(sPath), &Why) || !FileTools::WriteText(sPath, NewText(Files::Name(sPath)), &Why))
 	{
 		this->ShowError(Why);
 		return;
 	}
-	uint uFolder;
-	const bool bFolder = this->PickFolder(&uFolder);
-	this->Work.AddFile(this->Work.RelativePath(Path), bFolder ? this->Work.Folders[uFolder].Name.Text() : NULL);
-	(void)this->SaveProject();
-	(void)this->OpenDocument(Path);
+	this->RefreshFiles();
+	(void)this->OpenDocument(sPath);
+	(void)this->Pane.SelectPath(sPath);
 }
 
 //The three files of a form: what is on it, and the class of the application with its code.
 void MainForm::OnNewForm(Component *pSender)
 {
+	const String Directory = this->PickDirectory();
 	char sName[APPLICATION_MAX_PATH] = "";
-	if(!this->Work.IsOpen() || !InputBox::Show(this, "New form", "Name of the class, like SettingsForm:", sName, sizeof(sName)) || !sName[0])
+	if(Directory.IsEmpty() || !InputBox::Show(this, "Add new form", "Name of the class, like SettingsForm:", sName, sizeof(sName)) || !sName[0])
 	{
 		return;
 	}
@@ -611,8 +1240,7 @@ void MainForm::OnNewForm(Component *pSender)
 		this->ShowError(String("\"") + sName + "\" can not be the name of a form. Use letters, digits and _, like SettingsForm.");
 		return;
 	}
-	const String Source = this->Work.Directory() + "\\Source";
-	const String Base = (Files::DirectoryExists(Source) ? Source : this->Work.Directory()) + "\\" + sName;
+	const String Base = Directory + "\\" + sName;
 	static const char * const gExtensions[] = { FORM_EXTENSION, ".h", ".cpp" };
 	for(uint uExtension = 0; uExtension < 3; uExtension++)
 	{
@@ -625,7 +1253,9 @@ void MainForm::OnNewForm(Component *pSender)
 	const String Class(sName);
 	const String Inside = String("\r\n#include \"") + Class + FORM_DESIGN ".h\"\r\n\r\n" CODEFILE_LINE "\r\nclass " + Class + " : public " + Class + FORM_DESIGN
 		+ " {\r\npublic:\r\n\t" + Class + "(void);\r\n};\r\n\r\n";
-	const String Body = NewText(Class + ".cpp") + "#include \"" + Class + ".h\"\r\n\r\n" CODEFILE_LINE "\r\n" + Class + "::" + Class
+	const Project *pProject = this->CurrentProject();
+	const String First = (pProject && pProject->bSystem) ? "#include \"Common/STDLib.H\"\r\n#include \"Common/String.H\"\r\n\r\n" : "";
+	const String Body = NewText(Class + ".cpp") + First + "#include \"" + Class + ".h\"\r\n\r\n" CODEFILE_LINE "\r\n" + Class + "::" + Class
 		+ "(void)\r\n{\r\n}\r\n\r\n" CODEFILE_LINE;
 	FormFile Form;
 	String Why;
@@ -638,150 +1268,282 @@ void MainForm::OnNewForm(Component *pSender)
 		this->ShowError(Why);
 		return;
 	}
-	this->Work.AddFile(this->Work.RelativePath(Base + FORM_EXTENSION), FOLDER_SOURCES);
-	this->Work.AddFile(this->Work.RelativePath(Base + ".cpp"));
-	this->Work.AddFile(this->Work.RelativePath(Base + ".h"));
 	(void)this->MakeCode(Form.Path);
-	(void)this->SaveProject();
+	this->RefreshFiles();
 	this->Completion.Restart();
 	(void)this->OpenDocument(Form.Path);
+	(void)this->Pane.SelectPath(Form.Path);
 }
 
+//A file of another place is copied, or stays there with a link to it.
 void MainForm::OnAddFile(Component *pSender)
 {
-	if(!this->Work.IsOpen())
-	{
-		return;
-	}
+	Project *pProject = this->CurrentProject();
+	const String Directory = this->PickDirectory();
 	OpenFileDialog Dialog;
-	Dialog.SetDirectory(this->Work.Directory().Text());
-	if(Dialog.ShowDialog(this) != DIALOG_OK)
+	Dialog.SetDirectory(Directory.Text());
+	if(!pProject || Dialog.ShowDialog(this) != DIALOG_OK)
 	{
 		return;
 	}
-	const String Relative = this->Work.RelativePath(Dialog.FileName());
-	if(this->Work.FindFile(Relative))
+	const String Path(Dialog.FileName());
+	if(pProject->FindFile(pProject->RelativePath(Path)))
 	{
-		this->ShowError(Relative + " is in the project already.");
+		this->ShowError(Files::Name(Path) + " is in the project already.");
 		return;
 	}
-	uint uFolder;
-	const bool bFolder = this->PickFolder(&uFolder);
-	this->Work.AddFile(Relative, bFolder ? this->Work.Folders[uFolder].Name.Text() : NULL);
-	(void)this->SaveProject();
+	const String To = Directory + "\\" + Files::Name(Path);
+	const int iAnswer = MessageBox::Show(this, (String("Copy ") + Files::Name(Path) + " to " + Directory
+		+ "?\n\nWith \"No\" it stays where it is, and the project gets a link to it.").Text(), TOS_APP_NAME, MB_YESNOCANCEL, ICON_QUESTION);
+	String Why;
+	if(iAnswer == DIALOG_YES)
+	{
+		if(Files::Exists(To) || !FileTools::CopyFile(Path, To, &Why))
+		{
+			this->ShowError(Why.IsEmpty() ? To + " exists already." : Why);
+			return;
+		}
+		this->RefreshFiles();
+		(void)this->Pane.SelectPath(To);
+	}
+	else if(iAnswer == DIALOG_NO)
+	{
+		pProject->Links.Add(pProject->RelativePath(Path));
+		(void)this->SaveProject(pProject);
+		(void)this->Pane.SelectPath(Path);
+	}
 }
 
 void MainForm::OnNewFolder(Component *pSender)
 {
-	char sName[64] = "";
-	if(this->Work.IsOpen() && InputBox::Show(this, "New folder", "Name of the folder in the project:", sName, sizeof(sName)) && sName[0])
-	{
-		(void)this->Work.FindFolder(sName, true);
-		(void)this->SaveProject();
-	}
-}
-
-//A file also on the disk.
-void MainForm::OnRenameItem(Component *pSender)
-{
-	uint uFolder;
-	uint uFile;
-	const PROJECTITEM eItem = this->Pane.Selected(&uFolder, &uFile);
-	if(eItem != ITEM_FILE && eItem != ITEM_FOLDER)
+	const String Directory = this->PickDirectory();
+	char sName[FILE_MAX_NAME] = "";
+	String Why;
+	if(Directory.IsEmpty() || !InputBox::Show(this, "New folder", (String("Name of the folder in ") + this->Work.RelativePath(Directory) + ":").Text(), sName,
+		sizeof(sName)) || !sName[0])
 	{
 		return;
 	}
-	ProjectFolder *pFolder = &this->Work.Folders[uFolder];
-	const String Old = (eItem == ITEM_FOLDER) ? pFolder->Name : Files::Name(pFolder->Files[uFile]);
+	const String Path = Directory + "\\" + sName;
+	if(!FileTools::MakeDirectory(Path, &Why))
+	{
+		this->ShowError(Why);
+		return;
+	}
+	this->RefreshFiles();
+	(void)this->Pane.SelectPath(Path);
+}
+
+void MainForm::OnExclude(Component *pSender)
+{
+	const TreeItem *pItem = this->Pane.Selected();
+	if(pItem && (pItem->eKind == ITEM_FILE || pItem->eKind == ITEM_LINK || pItem->eKind == ITEM_DIRECTORY))
+	{
+		const String Path = pItem->Path;
+		Project *pProject = this->Work.At(pItem->iProject);
+		const String Relative = pProject->RelativePath(Path);
+		const bool bWas = pProject->IsExcluded(Relative);
+		pProject->SetExcluded(Relative, !bWas);
+		if(bWas && pProject->IsExcluded(Relative))
+		{
+			this->ShowError(Relative + " is excluded by its directory, or by a pattern in the properties of the project.");
+		}
+		(void)this->SaveProject(pProject);
+		(void)this->Pane.SelectPath(Path);
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//Changes on the disk.
+
+//The same path, or something in that directory.
+static bool IsIn(const String &Path, const String &Directory)
+{
+	return Path.IsSameName(Directory.Text()) || (Path.Length() > Directory.Length() && Path.Text()[Directory.Length()] == '\\'
+		&& Path.Start(Directory.Length()).IsSameName(Directory.Text()));
+}
+
+//What was made from a form that gets another name, or goes away. Without the form it would be compiled as a source of its own.
+void MainForm::DeleteMade(const String &Path)
+{
+	const List<String> Made = Project::MadeFrom(Path);
+	for(uint uMade = 0; uMade < Made.Count(); uMade++)
+	{
+		const int iTab = this->IndexOfPath(Made[uMade]);
+		if(iTab >= 0)
+		{
+			this->RemoveDocument(iTab);
+		}
+		(void)FileSystem::DeleteFile(Made[uMade].Text());
+	}
+}
+
+//A file or directory gets another path. Tabs stay as they are, with what was not saved, and so do breakpoints and what the project knows about it.
+bool MainForm::MovePath(const String &From, const String &To)
+{
+	SYSFILEINFO Info;
+	FILEOPERATION Operation;
+	memset(&Operation, 0, sizeof(Operation));
+	if(!From.IsSameName(To.Text()) && FileSystem::GetFileInfo(To.Text(), &Info))
+	{
+		this->ShowError(To + " exists already.");
+		return false;
+	}
+	const bool bSameDirectory = Files::Directory(From).IsSameName(Files::Directory(To).Text());
+	if(!(bSameDirectory ? FileSystem::Rename(From.Text(), To.Text()) : FileSystem::Move(From.Text(), To.Text(), &Operation)))
+	{
+		this->ShowError(From + " could not be moved: " + (bSameDirectory ? FileSystem::LastErrorText() : FileSystem::ErrorText(Operation.uError)) + ".");
+		return false;
+	}
+	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
+	{
+		Document *pDocument = this->Documents[uDocument];
+		if(IsIn(pDocument->Path(), From))
+		{
+			this->ReadBreakpoints(pDocument);
+			pDocument->SetPath(To + pDocument->Path().From(From.Length()));
+			this->ShowTabText(uDocument);
+		}
+	}
+	List<String> Paths;
+	for(uint uBreakpoint = 0; uBreakpoint < this->Target.BreakpointCount(); uBreakpoint++)
+	{
+		const String &Path = this->Target.BreakpointAt(uBreakpoint).Path;
+		if(IsIn(Path, From) && !(Paths.Count() && Paths[Paths.Count() - 1].IsSameName(Path.Text())))
+		{
+			Paths.Add(Path);
+		}
+	}
+	for(uint uPath = 0; uPath < Paths.Count(); uPath++)
+	{
+		this->MoveBreakpoints(Paths[uPath], To + Paths[uPath].From(From.Length()));
+	}
+	this->DeleteMade(From);
+	Project *pFrom = this->ProjectOf(From);
+	Project *pTo = this->ProjectOf(To);
+	if(pFrom)
+	{
+		//In another project it is compiled again.
+		const uint uExcluded = pFrom->Excluded.Count();
+		const String Before = SettingsForm::JoinList(pFrom->Excluded);
+		pFrom->HasMoved(pFrom->RelativePath(From), (pFrom == pTo) ? pFrom->RelativePath(To) : String());
+		if(uExcluded && !Before.Is(SettingsForm::JoinList(pFrom->Excluded).Text()))
+		{
+			(void)this->SaveProject(pFrom);
+		}
+	}
+	(void)this->MakeCode(To);
+	this->RefreshFiles();
+	(void)this->Pane.SelectPath(To);
+	this->UpdateState();
+	return true;
+}
+
+//The file of a project or solution, and its name.
+void MainForm::RenameSolutionItem(const TreeItem &Item, const String &Name)
+{
+	const String Path = Item.Path;
+	const String To = Files::Directory(Path) + "\\" + Name + Files::Extension(Path);
+	const int iProject = Item.iProject;
+	const bool bSolution = Item.eKind == ITEM_SOLUTION;
+	if(!Path.Is(To.Text()) && ((!Path.IsSameName(To.Text()) && Files::Exists(To)) || !FileSystem::Rename(Path.Text(), To.Text())))
+	{
+		this->ShowError(To + " is not possible: it exists already, or it is not a valid name.");
+		return;
+	}
+	const String OldUser = this->UserPath();
+	if(bSolution)
+	{
+		this->Work.Path = To;
+	}
+	else{
+		Project *pProject = this->Work.At(iProject);
+		pProject->Path = To;
+		pProject->Name = Name;
+		(void)this->SaveProject(pProject);
+	}
+	(void)FileSystem::Rename(OldUser.Text(), this->UserPath().Text()); //Only when it is another one, and there.
+	if(this->Work.IsSaved())
+	{
+		(void)this->SaveSolution();
+	}
+	this->AddRecent(this->Work.MainPath());
+	(void)this->Pane.SelectPath(To);
+}
+
+void MainForm::OnRenameItem(Component *pSender)
+{
+	const TreeItem *pSelected = this->Pane.Selected();
+	if(!pSelected || pSelected->eKind == ITEM_MADE || pSelected->eKind == ITEM_LINK || pSelected->Path.IsEmpty())
+	{
+		return;
+	}
+	const TreeItem Item = *pSelected; //A copy: the tree can be made again while the dialog is open.
+	const bool bNoExtension = Item.eKind == ITEM_SOLUTION || Item.eKind == ITEM_PROJECT;
+	const String Old = (Item.eKind == ITEM_PROJECT) ? this->Work.At(Item.iProject)->Name : bNoExtension ? this->Work.Name() : Files::Name(Item.Path);
 	char sName[FILE_MAX_NAME];
 	snprintf(sName, sizeof(sName), "%s", Old.Text());
 	if(!InputBox::Show(this, "Rename", "New name:", sName, sizeof(sName)) || !sName[0] || Old.Is(sName))
 	{
 		return;
 	}
-	if(eItem == ITEM_FOLDER)
+	if(IndexOf(sName, '\\') >= 0 || IndexOf(sName, '/') >= 0)
 	{
-		if(!Old.IsSameName(sName) && this->Work.FindFolder(sName, false))
-		{
-			this->ShowError(String(sName) + " exists already.");
-			return;
-		}
-		pFolder->Name = sName;
-		(void)this->SaveProject();
-		this->Pane.SelectFolder(uFolder);
-		return;
+		this->ShowError("A name has no \"\\\". Drag it to put it in another directory.");
 	}
-
-	const String From = this->Work.FullPath(pFolder->Files[uFile]);
-	const String To = Files::Directory(From) + "\\" + sName;
-	SYSFILEINFO Info;
-	if(IndexOf(sName, '\\') >= 0 || IndexOf(sName, '/') >= 0 || (!Old.IsSameName(sName) && FileSystem::GetFileInfo(To.Text(), &Info)))
+	else if(bNoExtension)
 	{
-		this->ShowError(To + " is not possible: it exists already, or it is in another directory.");
-		return;
+		this->RenameSolutionItem(Item, sName);
 	}
-	if(!FileSystem::Rename(From.Text(), To.Text()))
-	{
-		this->ShowError(From + " could not be renamed: " + FileSystem::LastErrorText() + ".");
-		return;
+	else{
+		(void)this->MovePath(Item.Path, Files::Directory(Item.Path) + "\\" + sName);
 	}
-	//Its tab stays as it is, with what was not saved.
-	const int iTab = this->IndexOfPath(From);
-	if(iTab >= 0)
-	{
-		this->ReadBreakpoints(this->Documents[iTab]);
-		this->Documents[iTab]->SetPath(To);
-		this->ShowTabText(iTab);
-	}
-	this->MoveBreakpoints(From, To);
-	pFolder->Files[uFile] = this->Work.RelativePath(To);
-	(void)this->MakeCode(To);
-	(void)this->SaveProject();
-	this->Pane.SelectFile(uFolder, uFile);
 }
 
-//Only from the project: the files stay on the disk.
-void MainForm::OnRemoveItem(Component *pSender)
-{
-	uint uFolder;
-	uint uFile;
-	const PROJECTITEM eItem = this->Pane.Selected(&uFolder, &uFile);
-	if(eItem == ITEM_FOLDER)
-	{
-		if(this->Work.Folders[uFolder].Files.Count() && MessageBox::Show(this, (String("Remove ") + this->Work.Folders[uFolder].Name
-			+ " and its files from the project?\n\nThe files stay on the disk.").Text(), TOS_APP_NAME, MB_YESNO, ICON_QUESTION) != DIALOG_YES)
-		{
-			return;
-		}
-	}
-	else if(eItem != ITEM_FILE)
-	{
-		return;
-	}
-	this->RemoveFromProject(eItem, uFolder, uFile);
-}
-
-//To the Trash Bin, and from the project. Without the Trash Bin it asks first.
+//A project only leaves the solution, and a link the project. Everything else goes to the Trash Bin.
 void MainForm::OnDeleteItem(Component *pSender)
 {
-	uint uFolder;
-	uint uFile;
-	if(this->Pane.Selected(&uFolder, &uFile) != ITEM_FILE)
+	const TreeItem *pSelected = this->Pane.Selected();
+	if(!pSelected)
 	{
 		return;
 	}
-	const String Path = this->Work.FullPath(this->Work.Folders[uFolder].Files[uFile]);
-	const String Name = Files::Name(Path);
-	int iTab = this->IndexOfPath(Path);
-	const bool bTrash = TrashBin::CanPut(Path.Text());
-	String Question;
-	if(iTab >= 0 && this->Documents[iTab]->IsModified())
+	const TreeItem Item = *pSelected;
+	if(Item.eKind == ITEM_PROJECT && this->Work.IsSaved())
 	{
-		Question = Name + " has changes that are not saved. ";
+		if(MessageBox::Show(this, (this->Work.At(Item.iProject)->Name + " will be removed from the solution. Its files stay on the disk.").Text(), TOS_APP_NAME,
+			MB_OKCANCEL, ICON_QUESTION) == DIALOG_OK)
+		{
+			this->Work.Remove(Item.iProject);
+			(void)this->SaveSolution();
+			this->Completion.Restart();
+		}
 	}
-	Question += bTrash ? "" : "This can not go to the Trash Bin. ";
-	if(!Question.IsEmpty() && MessageBox::Show(this, (Question + "Delete it" + (bTrash ? "?" : " for good?")).Text(), TOS_APP_NAME, MB_YESNO,
-		ICON_WARNING) != DIALOG_YES)
+	else if(Item.eKind == ITEM_LINK)
+	{
+		Project *pProject = this->Work.At(Item.iProject);
+		(void)this->Pane.SelectNext();
+		pProject->HasMoved(pProject->RelativePath(Item.Path), String());
+		(void)this->SaveProject(pProject);
+	}
+	else if(Item.eKind == ITEM_FILE || Item.eKind == ITEM_DIRECTORY || Item.eKind == ITEM_SOLUTIONFILE)
+	{
+		this->DeletePath(Item.Path);
+	}
+}
+
+void MainForm::DeletePath(const String &Path)
+{
+	const String Name = Files::Name(Path);
+	const bool bTrash = TrashBin::CanPut(Path.Text());
+	bool bModified = false;
+	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
+	{
+		bModified = bModified || (IsIn(this->Documents[uDocument]->Path(), Path) && this->Documents[uDocument]->IsModified());
+	}
+	const String Question = Name + (bTrash ? " goes to the Trash Bin." : " will be deleted for good: this can not go to the Trash Bin.")
+		+ (bModified ? "\n\nIt has changes that are not saved." : "");
+	if(MessageBox::Show(this, Question.Text(), TOS_APP_NAME, MB_OKCANCEL, ICON_WARNING) != DIALOG_OK)
 	{
 		return;
 	}
@@ -790,47 +1552,51 @@ void MainForm::OnDeleteItem(Component *pSender)
 	const bool bDeleted = bTrash ? TrashBin::Put(Path.Text(), &Operation) : FileSystem::DeleteTree(Path.Text(), &Operation);
 	if(!bDeleted && Operation.uError != SFSERROR_NOT_FOUND && Operation.uError != SFSERROR_PATH_NOT_FOUND)
 	{
-		MessageBox::Show(this, (String(Operation.sFailed) + " " + Operation.sPath + ":\n" + FileSystem::ErrorText(Operation.uError) + ".").Text(),
-			TOS_APP_NAME, MB_OK, ICON_ERROR);
+		this->ShowError(String(Operation.sFailed) + " " + Operation.sPath + ":\n" + FileSystem::ErrorText(Operation.uError) + ".");
 		return;
 	}
-	iTab = this->IndexOfPath(Path);
-	if(iTab >= 0)
+	for(uint uDocument = this->Documents.Count(); uDocument > 0; uDocument--)
 	{
-		this->RemoveDocument(iTab);
+		if(IsIn(this->Documents[uDocument - 1]->Path(), Path))
+		{
+			this->RemoveDocument(uDocument - 1);
+		}
 	}
+	this->DeleteMade(Path);
 	this->Target.SetBreakpoints(Path.Text(), List<uint>());
-	this->RemoveFromProject(ITEM_FILE, uFolder, uFile);
-	this->Status.SetText((Name + ((bDeleted && bTrash) ? " is in the Trash Bin now." : " was deleted.")).Text());
+	(void)this->Pane.SelectNext(); //So that Del can go on.
+	Project *pProject = this->ProjectOf(Path);
+	if(pProject && pProject->Excluded.Count())
+	{
+		pProject->HasMoved(pProject->RelativePath(Path), String());
+		(void)this->SaveProject(pProject);
+	}
+	this->RefreshFiles();
+	this->ShowMessage((Name + ((bDeleted && bTrash) ? " is in the Trash Bin now." : " was deleted.")).Text());
 }
 
-void MainForm::RemoveFromProject(PROJECTITEM eItem, uint uFolder, uint uFile)
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//Files and directories can be dragged to another directory, also of another project.
+
+//Where what is dragged goes, empty if it can not.
+String MainForm::DropPath(void)
 {
-	uint uNext = 0;
-	const bool bNext = this->Pane.FileNextTo(&uNext);
-	if(eItem == ITEM_FILE)
+	const TreeItem *pTo = this->Pane.DropItem();
+	const TreeItem *pFrom = this->Pane.Selected();
+	if(!pTo || !pFrom || (pFrom->eKind != ITEM_FILE && pFrom->eKind != ITEM_DIRECTORY && pFrom->eKind != ITEM_SOLUTIONFILE))
 	{
-		this->Work.RemoveFile(uFolder, uFile);
+		return String();
 	}
-	else{
-		this->Work.RemoveFolder(uFolder);
-	}
-	(void)this->SaveProject();
-	//What was next to it, so that Del can go on.
-	if(bNext)
-	{
-		this->Pane.SelectFile(uFolder, (uNext > uFile) ? uNext - 1 : uNext);
-	}
-	else if(this->Work.Folders.Count())
-	{
-		this->Pane.SelectFolder((uFolder < this->Work.Folders.Count()) ? uFolder : this->Work.Folders.Count() - 1);
-	}
+	const String Directory = (pTo->eKind == ITEM_DIRECTORY) ? pTo->Path
+		: ((pTo->eKind == ITEM_PROJECT && this->Work.IsAvailable(pTo->iProject)) || pTo->eKind == ITEM_FILE) ? Files::Directory(pTo->Path) : String();
+	const bool bPossible = !Directory.IsEmpty() && !Directory.IsSameName(Files::Directory(pFrom->Path).Text()) && !IsIn(Directory, pFrom->Path);
+	return bPossible ? Directory + "\\" + Files::Name(pFrom->Path) : String();
 }
 
-//A file can be dragged to another folder.
 void MainForm::OnDragItem(Component *pSender)
 {
-	if(this->Pane.Selected() == ITEM_FILE)
+	const TreeItem *pItem = this->Pane.Selected();
+	if(pItem && (pItem->eKind == ITEM_FILE || pItem->eKind == ITEM_DIRECTORY || pItem->eKind == ITEM_SOLUTIONFILE))
 	{
 		this->DoDragDrop(&this->Pane);
 	}
@@ -838,24 +1604,18 @@ void MainForm::OnDragItem(Component *pSender)
 
 void MainForm::OnItemOver(Component *pSender)
 {
-	uint uTo;
-	uint uFrom;
-	const bool bPossible = this->Pane.DropFolder(&uTo) && this->Pane.Selected(&uFrom) == ITEM_FILE && uTo != uFrom;
-	this->SetDragEffect(bPossible ? DRAG_MOVE : DRAG_NONE);
+	const String To = this->DropPath();
+	this->SetDragEffect(To.IsEmpty() ? DRAG_NONE : DRAG_MOVE);
+	this->SetDragText((String("Move to ") + Files::Name(Files::Directory(To))).Text());
 }
 
 void MainForm::OnDrop(Component *pSender)
 {
-	uint uTo;
-	uint uFrom;
-	uint uFile;
-	if(this->Pane.DropFolder(&uTo) && this->Pane.Selected(&uFrom, &uFile) == ITEM_FILE && uTo != uFrom)
+	const String To = this->DropPath();
+	if(!To.IsEmpty())
 	{
-		const String File = this->Work.Folders[uFrom].Files[uFile];
-		this->Work.RemoveFile(uFrom, uFile);
-		this->Work.Folders[uTo].Files.Add(File);
-		(void)this->SaveProject();
-		this->Pane.SelectFile(uTo, this->Work.Folders[uTo].Files.Count() - 1);
+		const String From = this->Pane.Selected()->Path; //A copy: the tree is made again.
+		(void)this->MovePath(From, To);
 	}
 }
 

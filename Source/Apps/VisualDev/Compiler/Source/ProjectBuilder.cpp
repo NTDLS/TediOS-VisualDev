@@ -3,8 +3,8 @@
 #define _VDBUILD_PROJECTBUILDER_CPP_
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /*
-    ProjectBuilder, see ProjectBuilder.h. What it prints is what Visual C++ prints, and the messages of the compiler are as they are. The IDE finds the
-        places of the errors in them.
+    ProjectBuilder, see ProjectBuilder.h. The messages of the compiler are as they are, except that paths in them are complete: the IDE finds the places
+        of the errors in them, and does not have to know which project a line is of.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -14,7 +14,6 @@
 #include "Common/Application/API.h"
 
 #include "Common/BuildTools/Files.h"
-#include "Common/BuildTools/ObjectState.h"
 #include "ProjectBuilder.h"
 #include "Common/FormFiles/ResourceFile.h"
 #include "Common/FormFiles/FormFile.h"
@@ -23,9 +22,16 @@
 
 #define SDK_OPTIONS			"Development\\SDK.rsp"
 #define LIBRARIES_DIRECTORY	"System\\Libraries"
-#define MEMORY_FOR_JOB		((ui64)256 * 1024 * 1024)	//What g++ needs for a file with the C++ library, about.
+#define START_OBJECTS		"Development\\Libraries"
+
+//For the source of TediOS, besides those of the project: what Source\Common\Toolchain.bat has. It only optimizes the functions that say so, which need
+//	-finline.
+#define SYSTEM_OPTIONS		" -finline -Wno-write-strings -Wformat"
+//Without a C library. gcc adds nothing for TediOS then, so what it usually adds is here. Libraries have -fPIC in place of -fpie.
+#define FREE_OPTIONS		" -fno-exceptions -ffreestanding -fno-builtin -fno-plt -mno-direct-extern-access -fno-asynchronous-unwind-tables"
 
 static Mutex OutputMutex;	//The messages of two do not mix. Also for the counts.
+static Mutex CopyMutex;		//Two projects can need the same library in the same place.
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -65,16 +71,52 @@ static String Quoted(const String &Text)
 	return Out + "\"";
 }
 
-ProjectBuilder::ProjectBuilder(const Project *pProject)
+//gcc links these itself: a project only names them for ApplicationBuilder.
+static bool IsStandardLibrary(const String &Name)
+{
+	return Name.IsSameName("Newlib") || Name.IsSameName("LibStdCxx");
+}
+
+static bool UsesStandardLibrary(const Project *pProject)
+{
+	for(uint uLibrary = 0; uLibrary < pProject->Libraries.Count(); uLibrary++)
+	{
+		if(IsStandardLibrary(pProject->Libraries[uLibrary]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+//The source of TediOS, which a project with "system" includes headers from.
+static bool HasSystemHeaders(const Project *pProject)
+{
+	const List<String> Headers = pProject->AllHeaders();
+	for(uint uDirectory = 0; uDirectory < Headers.Count(); uDirectory++)
+	{
+		if(Files::Exists(pProject->FullPath(Headers[uDirectory]) + "\\Common\\Application\\API.h"))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+ProjectBuilder::ProjectBuilder(const Project *pProject, uint uNumber)
 {
 	this->pProject = pProject;
+	this->uNumber = uNumber;
 	this->Directory = pProject->Directory();
-	this->ObjectsDirectory = pProject->FullPath(pProject->Intermediate);
+	this->ObjectsDirectory = pProject->ObjectsPath();
 	this->Output = pProject->OutputPath();
 	this->LinkStatePath = this->ObjectsDirectory + "\\" + Files::Name(this->Output) + ".link";
 	this->bCpp = false;
+	this->bStarted = false;
+	this->bWorked = false;
 	this->uErrors = 0;
 	this->uWarnings = 0;
+	this->eResult = BUILDRESULT_WAITING;
 }
 
 ProjectBuilder::~ProjectBuilder(void)
@@ -85,9 +127,123 @@ ProjectBuilder::~ProjectBuilder(void)
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+void ProjectBuilder::Use(const Project *pOther, const ProjectBuilder *pBuilder)
+{
+	this->Used.Add(pOther);
+	this->UsedBuilders.Add(pBuilder);
+}
 
-//"Source\Hello.cpp" is "Obj\Source\Hello.cpp.o", so Hello.c next to it is another one. A file that is not below the project has "__" for "..".
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//What it prints.
+
+void ProjectBuilder::Start(void)
+{
+	if(!this->bStarted)
+	{
+		this->bStarted = true;
+		this->Print(String("------ Build started: Project: ") + this->pProject->Name + ", Configuration: " + this->pProject->Configuration().Name + " ------");
+	}
+}
+
+//The place of the ":" after a path that a line starts with, when a number or a space follows. -1 if there is none.
+static int EndOfPath(const char *sText)
+{
+	int iEnd = (sText[0] && sText[1] == ':') ? 2 : 0; //Not the one of a disk.
+	while(sText[iEnd] && sText[iEnd] != ':')
+	{
+		iEnd++;
+	}
+	return (sText[iEnd] && iEnd > 0) ? iEnd : -1;
+}
+
+//"Source\Main.cpp:3:5: error: ..." and "In file included from Main.cpp:3," and what the linker says: "C:\Apps\Utility\Ld.bxe: Main.cpp:12: undefined ..."
+String ProjectBuilder::WithFullPath(const String &Line) const
+{
+	static const char * const gBefore[] = { "In file included from ", "from " };
+	uint uStart = 0;
+	while(Line.Text()[uStart] == ' ')
+	{
+		uStart++;
+	}
+	for(uint uBefore = 0; uBefore < 2; uBefore++)
+	{
+		uStart += (strncmp(Line.Text() + uStart, gBefore[uBefore], strlen(gBefore[uBefore])) == 0) ? strlen(gBefore[uBefore]) : 0;
+	}
+	for(int iPart = 0; iPart < 2; iPart++)
+	{
+		const char *sText = Line.Text() + uStart;
+		const int iEnd = EndOfPath(sText);
+		if(iEnd < 0)
+		{
+			break;
+		}
+		if(sText[iEnd + 1] >= '0' && sText[iEnd + 1] <= '9')
+		{
+			const String Full = this->pProject->FullPath(String(sText, iEnd));
+			return Full.IsEmpty() ? Line : Line.Start(uStart) + Full + (sText + iEnd);
+		}
+		uStart += iEnd + 1;
+		while(Line.Text()[uStart] == ' ')
+		{
+			uStart++;
+		}
+	}
+	return Line;
+}
+
+void ProjectBuilder::Print(const String &Text)
+{
+	static const char * const gErrors[] = { ": error: ", ": fatal error: ", ": error in ", ": undefined reference to ", ": multiple definition of ", ": cannot find " };
+	char sNumber[16] = "";
+	if(this->uNumber)
+	{
+		snprintf(sNumber, sizeof(sNumber), "%u>", this->uNumber);
+	}
+	String Out;
+	uint uErrors = 0;
+	uint uWarnings = 0;
+	const char *sLine = Text.Text();
+	while(*sLine)
+	{
+		const int iLength = IndexOf(sLine, '\n');
+		const String Line = (iLength >= 0) ? String(sLine, iLength) : String(sLine);
+		sLine += Line.Length() + ((iLength >= 0) ? 1 : 0);
+		bool bError = strncmp(Line.Text(), "error: ", 7) == 0;
+		for(uint uError = 0; uError < sizeof(gErrors) / sizeof(gErrors[0]) && !bError; uError++)
+		{
+			bError = Contains(Line, gErrors[uError]);
+		}
+		uErrors += bError ? 1 : 0;
+		uWarnings += (!bError && Contains(Line, ": warning: ")) ? 1 : 0;
+		Out += String(sNumber) + this->WithFullPath(Line) + "\n";
+	}
+	OutputMutex.Lock();
+	printf("%s", Out.Text());
+	this->uErrors += uErrors;
+	this->uWarnings += uWarnings;
+	OutputMutex.Unlock();
+}
+
+//eResult: SUCCEEDED becomes CURRENT when nothing was done, and a mistake in a form makes it FAILED.
+void ProjectBuilder::Finish(BUILDRESULT eResult)
+{
+	this->eResult = (eResult != BUILDRESULT_SUCCEEDED) ? eResult : this->uErrors ? BUILDRESULT_FAILED : this->bWorked ? eResult : BUILDRESULT_CURRENT;
+	if(this->eResult == BUILDRESULT_CURRENT && this->uNumber)
+	{
+		return; //In a solution, only what happens is of interest.
+	}
+	char sCounts[64];
+	snprintf(sCounts, sizeof(sCounts), " - %u error(s), %u warning(s)", this->uErrors, this->uWarnings);
+	const uint uErrorsBefore = this->uErrors;
+	this->Print((this->eResult == BUILDRESULT_FAILED) ? this->pProject->Name + sCounts : this->pProject->Name + " -> " + this->Output
+		+ (this->uWarnings ? sCounts : ""));
+	this->uErrors = uErrorsBefore;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//The commands.
+
+//"Source\Hello.cpp" is "Obj\Debug\Source\Hello.cpp.o", so Hello.c next to it is another one. A file that is not below the project has "__" for "..".
 String ProjectBuilder::ObjectPath(const String &Source) const
 {
 	String Name;
@@ -108,16 +264,17 @@ String ProjectBuilder::ObjectPath(const String &Source) const
 String ProjectBuilder::CompilerOptions(FILEKIND eKind) const
 {
 	const Project *pFrom = this->pProject;
+	const ProjectConfiguration &How = pFrom->Configuration();
 	String Options;
 	if(eKind == FILEKIND_NASM)
 	{
-		Options = pFrom->bDebug ? " -f elf64 -g -F dwarf" : " -f elf64";
+		Options = How.bDebug ? " -f elf64 -g -F dwarf" : " -f elf64";
 	}
 	else{
 		static const char * const gOptimizeOptions[OPTIMIZE_COUNT] = { " -O0", " -O2", " -Os" };
-		Options = gOptimizeOptions[pFrom->eOptimize];
+		Options = gOptimizeOptions[How.eOptimize];
 		Options += pFrom->bWarnings ? " -Wall" : "";
-		Options += pFrom->bDebug ? " -g" : "";
+		Options += How.bDebug ? " -g" : "";
 		Options += pFrom->IsLibrary() ? " -fPIC" : "";
 		Options += " -fdiagnostics-column-unit=byte";	//A tab is one character for the editor, not 8.
 	}
@@ -127,19 +284,29 @@ String ProjectBuilder::CompilerOptions(FILEKIND eKind) const
 		Options += pFrom->Standard.IsEmpty() ? String() : String(" -std=") + pFrom->Standard;
 		Options += " -fno-rtti";
 		//Otherwise the debugger does not know what is in a class of a library, like Form.
-		Options += pFrom->bDebug ? " -femit-class-debug-always" : "";
+		Options += How.bDebug ? " -femit-class-debug-always" : "";
 	}
-	for(uint uDefine = 0; uDefine < pFrom->Defines.Count(); uDefine++)
+	if(pFrom->bSystem && eKind == FILEKIND_CPP)
 	{
-		Options += Quoted(String("-D") + pFrom->Defines[uDefine]);
+		const bool bFree = !UsesStandardLibrary(pFrom);
+		Options += SYSTEM_OPTIONS;
+		Options += bFree ? FREE_OPTIONS : "";
+		Options += (bFree && !pFrom->IsLibrary()) ? " -fpie" : "";
 	}
-	for(uint uHeaders = 0; uHeaders < pFrom->Headers.Count(); uHeaders++)
+	const List<String> Defines = pFrom->AllDefines();
+	for(uint uDefine = 0; uDefine < Defines.Count(); uDefine++)
 	{
-		Options += Quoted(String("-I") + pFrom->Headers[uHeaders]);
+		Options += Quoted(String("-D") + Defines[uDefine]);
 	}
-	if(eKind != FILEKIND_NASM && !pFrom->CompilerOptions.IsEmpty())
+	const List<String> Headers = pFrom->AllHeaders();
+	for(uint uHeaders = 0; uHeaders < Headers.Count(); uHeaders++)
 	{
-		Options += String(" ") + pFrom->CompilerOptions;
+		Options += Quoted(String("-I") + Headers[uHeaders]);
+	}
+	const String More = pFrom->AllCompilerOptions();
+	if(eKind != FILEKIND_NASM && !More.IsEmpty())
+	{
+		Options += String(" ") + More;
 	}
 	return Options;
 }
@@ -166,168 +333,170 @@ void ProjectBuilder::AddJob(const String &Source, FILEKIND eKind)
 	this->Jobs.Add(pJob);
 }
 
-//The project has only Resources.yaml. The source that is made from it is compiled like one of the project.
-bool ProjectBuilder::AddResources(const String &Relative, bool bGenerate)
+//Resources.yaml and MainForm.form: the source that is made from them is compiled like one of the project.
+bool ProjectBuilder::AddMade(const String &Relative, bool bGenerate)
 {
-	ResourceFile Resources;
+	const String Path = this->pProject->FullPath(Relative);
+	const CODEOPTIONS Options = this->pProject->CodeOptions();
 	String Why;
 	uint uLine = 0;
-	Resources.Start(this->pProject->FullPath(Relative));
-	const bool bOK = !bGenerate || (Resources.Load(Resources.Path, &Why, &uLine) && Resources.Generate(CODEOPTIONS(), &Why, &uLine));
-	return this->AddMade(Relative, Resources.SourcePath(), bOK, Why, uLine);
-}
-
-//The same for MainForm.form.
-bool ProjectBuilder::AddForm(const String &Relative, bool bGenerate)
-{
-	FormFile Form;
-	String Why;
-	uint uLine = 0;
-	Form.Start(this->pProject->FullPath(Relative));
-	const bool bOK = !bGenerate || (Form.Load(Form.Path, &Why, &uLine) && Form.Generate(this->pProject->ResourcesPath(), CODEOPTIONS(), &Why, &uLine));
-	return this->AddMade(Relative, Form.SourcePath(), bOK, Why, uLine);
-}
-
-bool ProjectBuilder::AddMade(const String &Relative, const String &Source, bool bOK, const String &Why, uint uLine)
-{
-	const String Name = this->pProject->RelativePath(Source);
+	bool bOK = true;
+	if(ResourceFile::IsResourceFile(Relative))
+	{
+		ResourceFile Resources;
+		Resources.Start(Path);
+		bOK = !bGenerate || (Resources.Load(Path, &Why, &uLine) && Resources.Generate(Options, &Why, &uLine));
+	}
+	else{
+		FormFile Form;
+		Form.Start(Path);
+		bOK = !bGenerate || (Form.Load(Path, &Why, &uLine) && Form.Generate(this->pProject->ResourcesPath(Relative), Options, &Why, &uLine));
+	}
 	if(!bOK)
 	{
-		printf("%s:%u: error: %s\n", Relative.Text(), uLine ? uLine : 1, Why.Text());
-		this->uErrors++;
+		char sPlace[32];
+		snprintf(sPlace, sizeof(sPlace), ":%u: error: ", uLine ? uLine : 1);
+		this->Start();
+		this->Print(Relative + sPlace + Why);
+		return false;
 	}
-	else if(!this->pProject->FindFile(Name))
-	{
-		this->AddJob(Name, FILEKIND_CPP);
-	}
-	return bOK;
+	this->AddJob(Project::MadeFrom(Relative)[1], FILEKIND_CPP);
+	return true;
 }
 
 bool ProjectBuilder::AddJobs(bool bGenerate)
 {
 	bool bAll = true;
-	for(uint uFolder = 0; uFolder < this->pProject->Folders.Count(); uFolder++)
+	const List<String> &Sources = this->pProject->Files();
+	for(uint uFile = 0; uFile < Sources.Count(); uFile++)
 	{
-		const List<String> &Sources = this->pProject->Folders[uFolder].Files;
-		for(uint uFile = 0; uFile < Sources.Count(); uFile++)
+		const String &Source = Sources[uFile];
+		if(this->pProject->IsExcluded(Source))
 		{
-			const FILEKIND eKind = Project::KindOf(Sources[uFile]);
-			const bool bResources = ResourceFile::IsResourceFile(Sources[uFile]);
-			const bool bForm = FormFile::IsFormFile(Sources[uFile]);
-			if(!bResources && !bForm && !Project::IsCompiled(eKind))
-			{
-				continue;
-			}
-			if(!Files::Exists(this->pProject->FullPath(Sources[uFile])))
-			{
-				printf("%s:1: error: this file of the project does not exist\n", Sources[uFile].Text());
-				this->uErrors++;
-				bAll = false;
-				continue;
-			}
-			if(bResources)
-			{
-				bAll = this->AddResources(Sources[uFile], bGenerate) && bAll;
-			}
-			else if(bForm)
-			{
-				bAll = this->AddForm(Sources[uFile], bGenerate) && bAll;
-			}
-			else{
-				this->AddJob(Sources[uFile], eKind);
-			}
+			continue;
+		}
+		if(ResourceFile::IsResourceFile(Source) || FormFile::IsFormFile(Source))
+		{
+			bAll = this->AddMade(Source, bGenerate) && bAll;
+		}
+		else if(this->pProject->IsCompiled(Source) && !this->pProject->IsMade(Source))
+		{
+			this->AddJob(Source, Project::KindOf(Source));
 		}
 	}
 	return bAll;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//Compiling.
 
-void ProjectBuilder::Count(const String &Text)
+List<Job *> ProjectBuilder::Prepare(ObjectState *pState)
 {
-	static const char * const gErrors[] = { ": error: ", ": fatal error: ", ": error in ", ": undefined reference to ", ": multiple definition of ", ": cannot find " };
-	const char *sLine = Text.Text();
-	while(*sLine)
+	if(!this->uNumber)
 	{
-		const int iLength = IndexOf(sLine, '\n');
-		const String Line = (iLength >= 0) ? String(sLine, iLength) : String(sLine);
-		sLine += Line.Length() + ((iLength >= 0) ? 1 : 0);
-		bool bError = false;
-		for(uint uError = 0; uError < sizeof(gErrors) / sizeof(gErrors[0]) && !bError; uError++)
-		{
-			bError = Contains(Line, gErrors[uError]);
-		}
-		this->uErrors += bError ? 1 : 0;
-		this->uWarnings += (!bError && Contains(Line, ": warning: ")) ? 1 : 0;
+		this->Start();
 	}
+	if(this->pProject->bSystem && !HasSystemHeaders(this->pProject))
+	{
+		this->Start();
+		this->Print("error: the project is built like a part of TediOS (\"system\"), but there is no directory TediOS-System next to its repository. The variable TEDIOS_SYSTEM can say where it is.");
+		return List<Job *>();
+	}
+	const bool bAll = this->AddJobs(true);
+	if(bAll && !this->Jobs.Count())
+	{
+		this->Start();
+		this->Print("error: the project has no files that can be compiled");
+	}
+	List<Job *> Changed;
+	for(uint uJob = 0; uJob < this->Jobs.Count(); uJob++)
+	{
+		if(!pState->IsCurrent(this->Jobs[uJob]))
+		{
+			Changed.Add(this->Jobs[uJob]);
+			Files::MakeDirectory(Files::Directory(this->Jobs[uJob]->Output));
+			ObjectState::Remove(this->Jobs[uJob]);
+		}
+	}
+	if(Changed.Count())
+	{
+		this->Start();
+		Files::Delete(this->LinkStatePath);
+	}
+	return Changed;
 }
 
-//How many compilers can run at the same time without using all of the memory.
-uint ProjectBuilder::MostJobs(void)
+//Several threads are in here.
+void ProjectBuilder::Compile(Job *pJob)
 {
-	SYSMEMORYINFO Info;
-	GetMemoryInfo(&Info);
-	const ui64 uJobs = Info.Status.uBytesFree / MEMORY_FOR_JOB;
-	return uJobs ? (uint)uJobs : 1;
-}
-
-typedef struct _tag_Compile_Work {
-	ProjectBuilder *pBuilder;
-	const List<Job *> *pJobs;
-	volatile uint uFailed;
-} COMPILEWORK;
-
-//Of RunParallel().
-void ProjectBuilder::CompileOne(void *pContext, uint uIndex)
-{
-	COMPILEWORK *pWork = (COMPILEWORK *)pContext;
-	Job *pJob = (*pWork->pJobs)[uIndex];
 	String Text;
 	const bool bOK = pJob->Run(&Text);
 	if(bOK)
 	{
 		ObjectState::Save(pJob, true);
 	}
-	OutputMutex.Lock();
-	printf("%s\n", pJob->Name.Text());
-	if(!Text.IsEmpty())
+	Text = pJob->Name + "\n" + Text;
+	if(!bOK && !Contains(Text, "error: "))
 	{
-		printf("%s\n", Text.Text());
+		Text += String("\n") + pJob->Name + ":1: error: the compiler has failed";
 	}
-	const uint uBefore = pWork->pBuilder->uErrors;
-	pWork->pBuilder->Count(Text);
-	if(!bOK && pWork->pBuilder->uErrors == uBefore)
-	{
-		printf("%s:1: error: the compiler has failed\n", pJob->Name.Text());
-		pWork->pBuilder->uErrors++;
-	}
-	OutputMutex.Unlock();
-	if(!bOK)
-	{
-		(void)AtomicAdd(&pWork->uFailed, 1);
-	}
+	this->bWorked = true;
+	this->Print(Text);
 }
 
-//All of them, also after an error: so all errors are known at once.
-bool ProjectBuilder::Compile(const List<Job *> &Jobs)
+bool ProjectBuilder::CompileFile(const String &Relative)
 {
-	if(!Jobs.Count())
+	(void)this->AddJobs(true);
+	this->uErrors = 0; //Those in other files do not matter for this one.
+	this->Start();
+	for(uint uJob = 0; uJob < this->Jobs.Count(); uJob++)
 	{
-		return true;
+		if(this->Jobs[uJob]->Name.IsSameName(Relative.Text()))
+		{
+			Files::MakeDirectory(Files::Directory(this->Jobs[uJob]->Output));
+			ObjectState::Remove(this->Jobs[uJob]);
+			this->Compile(this->Jobs[uJob]);
+			char sCounts[64];
+			snprintf(sCounts, sizeof(sCounts), " - %u error(s), %u warning(s)\n", this->uErrors, this->uWarnings);
+			printf("%s%s", Files::Name(Relative).Text(), sCounts);
+			return this->uErrors == 0;
+		}
 	}
-	printf("Compiling...\n");
-	Files::Delete(this->LinkStatePath);
-	for(uint uJob = 0; uJob < Jobs.Count(); uJob++)
-	{
-		Files::MakeDirectory(Files::Directory(Jobs[uJob]->Output));
-		ObjectState::Remove(Jobs[uJob]);
-	}
-	COMPILEWORK Work = { this, &Jobs, 0 };
-	RunParallel(Jobs.Count(), CompileOne, &Work, MostJobs());
-	return Work.uFailed == 0;
+	this->Print(String("error: ") + Relative + " is not a file of the project that is compiled");
+	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//Linking.
+
+bool ProjectBuilder::IsReady(void)
+{
+	if(this->eResult != BUILDRESULT_WAITING)
+	{
+		return false;
+	}
+	if(this->uErrors)
+	{
+		this->Finish(BUILDRESULT_FAILED);
+		return false;
+	}
+	for(uint uUsed = 0; uUsed < this->UsedBuilders.Count(); uUsed++)
+	{
+		const ProjectBuilder *pOther = this->UsedBuilders[uUsed];
+		if(pOther && (pOther->eResult == BUILDRESULT_FAILED || pOther->eResult == BUILDRESULT_SKIPPED))
+		{
+			this->Start();
+			this->Print(String("Skipped: ") + pOther->pProject->Name + ", which it uses, was not built.");
+			this->eResult = BUILDRESULT_SKIPPED;
+			return false;
+		}
+		if(pOther && pOther->eResult == BUILDRESULT_WAITING)
+		{
+			return false;
+		}
+	}
+	return true;
+}
 
 static void AddStamp(String *pState, const String &Path)
 {
@@ -348,6 +517,10 @@ String ProjectBuilder::LinkState(const Job *pLink) const
 	}
 	AddStamp(&State, SystemFile(SDK_OPTIONS));
 	List<String> Libraries = Files::InDirectory(SystemFile(LIBRARIES_DIRECTORY));
+	for(uint uUsed = 0; uUsed < this->Used.Count(); uUsed++)
+	{
+		AddStamp(&State, this->Used[uUsed]->OutputPath());
+	}
 	for(uint uDirectory = 0; uDirectory < this->pProject->LibraryDirectories.Count(); uDirectory++)
 	{
 		const String Path = this->pProject->FullPath(this->pProject->LibraryDirectories[uDirectory]);
@@ -373,19 +546,14 @@ bool ProjectBuilder::ReplaceOutput(void)
 	{
 		return true;
 	}
-	if(FileSystem::LastError() == SFSERROR_IN_USE)
-	{
-		printf("error: %s is still running. Close it, and build again.\n", Files::Name(this->Output).Text());
-	}
-	else{
-		printf("error: %s can not be replaced: %s.\n", this->Output.Text(), FileSystem::LastErrorText());
-	}
-	this->uErrors++;
+	this->Start();
+	this->Print((FileSystem::LastError() == SFSERROR_IN_USE) ? String("error: ") + Files::Name(this->Output) + " is still running. Close it, and build again."
+		: String("error: ") + this->Output + " can not be replaced: " + FileSystem::LastErrorText() + ".");
 	return false;
 }
 
 //The libraries come after the objects: the linker only takes one that something before it uses.
-bool ProjectBuilder::Link(void)
+bool ProjectBuilder::RunLinker(void)
 {
 	Job Link;
 	Link.Name = Files::Name(this->Output);
@@ -394,9 +562,20 @@ bool ProjectBuilder::Link(void)
 	Link.Output = this->Output;
 	Link.Arguments = this->pProject->IsLibrary() ? " -shared -fPIC" : "";
 	Link.Arguments += String(" -o") + Quoted(this->Output);
+	const bool bFree = this->pProject->bSystem && !UsesStandardLibrary(this->pProject);
+	if(bFree && !this->pProject->IsLibrary())
+	{
+		//It has an ApplicationMain(). What gcc starts an application with has one that calls main().
+		const String Objects = SystemFile(START_OBJECTS);
+		Link.Arguments += Quoted(Objects + "\\Note.o") + Quoted(Objects + "\\start.obj");
+	}
 	for(uint uJob = 0; uJob < this->Jobs.Count(); uJob++)
 	{
 		Link.Arguments += Quoted(this->Jobs[uJob]->Output);
+	}
+	for(uint uUsed = 0; uUsed < this->Used.Count(); uUsed++)
+	{
+		Link.Arguments += Quoted(String("-L") + Files::Directory(this->Used[uUsed]->OutputPath()));
 	}
 	for(uint uDirectory = 0; uDirectory < this->pProject->LibraryDirectories.Count(); uDirectory++)
 	{
@@ -404,122 +583,88 @@ bool ProjectBuilder::Link(void)
 	}
 	for(uint uLibrary = 0; uLibrary < this->pProject->Libraries.Count(); uLibrary++)
 	{
-		Link.Arguments += Quoted(String("-l") + this->pProject->Libraries[uLibrary]);
+		if(!IsStandardLibrary(this->pProject->Libraries[uLibrary]))
+		{
+			Link.Arguments += Quoted(String("-l") + this->pProject->Libraries[uLibrary]);
+		}
 	}
 	Link.Arguments += Quoted(String("@") + SystemFile(SDK_OPTIONS));
-	Link.Arguments += this->pProject->LinkerOptions.IsEmpty() ? String() : String(" ") + this->pProject->LinkerOptions;
+	//Not the libraries of C and C++: "new" is in that of TediOS too.
+	Link.Arguments += bFree ? " -nostdlib -l:TEDIOS.BXL -lgcc" : "";
+	const String More = this->pProject->AllLinkerOptions();
+	Link.Arguments += More.IsEmpty() ? String() : String(" ") + More;
 
 	const String State = this->LinkState(&Link);
 	if(Files::Exists(this->Output) && Files::Exists(this->LinkStatePath) && Files::ReadText(this->LinkStatePath).Is(State.Text()))
 	{
 		return true;
 	}
-	printf("Linking...\n");
 	Files::Delete(this->LinkStatePath);
 	if(!this->ReplaceOutput())
 	{
 		return false;
 	}
+	this->Start();
+	this->bWorked = true;
 	Files::MakeDirectory(Files::Directory(this->Output));
 	String Text;
 	const bool bOK = Link.Run(&Text);
-	if(!Text.IsEmpty())
-	{
-		printf("%s\n", Text.Text());
-	}
 	const uint uBefore = this->uErrors;
-	this->Count(Text);
+	this->Print(Text);
 	if(bOK)
 	{
 		Files::WriteText(this->LinkStatePath, State);
 	}
 	else if(this->uErrors == uBefore)
 	{
-		printf("error: the linker has failed\n");
-		this->uErrors++;
+		this->Print("error: the linker has failed");
 	}
 	return bOK;
 }
 
+void ProjectBuilder::CopyLibraries(void)
+{
+	CopyMutex.Lock();
+	for(uint uUsed = 0; uUsed < this->Used.Count(); uUsed++)
+	{
+		const String From = this->Used[uUsed]->OutputPath();
+		const String To = Files::Directory(this->Output) + "\\" + Files::Name(From);
+		if(!To.IsSameName(From.Text()) && Files::Exists(From))
+		{
+			Files::CopyIfChanged(From, To);
+		}
+	}
+	CopyMutex.Unlock();
+}
+
+void ProjectBuilder::Link(void)
+{
+	const bool bOK = this->RunLinker();
+	if(bOK)
+	{
+		this->CopyLibraries();
+	}
+	this->Finish(bOK ? BUILDRESULT_SUCCEEDED : BUILDRESULT_FAILED);
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-//Only what this project makes: other files in these directories are not touched.
-void ProjectBuilder::Clean(void)
+//Other files in these directories are not touched.
+void ProjectBuilder::Clean(bool bOnly)
 {
+	(void)this->AddJobs(false);
 	for(uint uJob = 0; uJob < this->Jobs.Count(); uJob++)
 	{
 		ObjectState::Remove(this->Jobs[uJob]);
 		Files::Delete(ObjectState::ListPath(this->Jobs[uJob]->Output));
+		delete this->Jobs[uJob];
 	}
+	this->Jobs.Clear();
 	Files::Delete(this->LinkStatePath);
-}
-
-bool ProjectBuilder::Finish(const String &Name)
-{
-	printf("\n%s - %u error(s), %u warning(s)\n", Name.Text(), this->uErrors, this->uWarnings);
-	return this->uErrors == 0;
-}
-
-bool ProjectBuilder::Run(BUILDACTION eAction, const char *sFile)
-{
-	static const char * const gTitles[] = { "Build", "Rebuild All", "Clean", "Compile" };
-	printf("--------------------%s: %s--------------------\n", gTitles[eAction], this->pProject->Name.Text());
-	const String Name = Files::Name(this->Output);
-	const bool bAll = this->AddJobs(eAction != BUILD_CLEAN);
-
-	if(eAction == BUILD_ONE)
+	if(bOnly)
 	{
-		const String Wanted = this->pProject->RelativePath(Files::Full(sFile));
-		List<Job *> One;
-		for(uint uJob = 0; uJob < this->Jobs.Count(); uJob++)
-		{
-			if(this->Jobs[uJob]->Name.IsSameName(Wanted.Text()))
-			{
-				One.Add(this->Jobs[uJob]);
-			}
-		}
-		this->uErrors = 0; //Files that are not there do not matter for this one.
-		if(!One.Count())
-		{
-			printf("error: %s is not a file of the project that can be compiled\n", Wanted.Text());
-			this->uErrors++;
-			return this->Finish(Wanted);
-		}
-		(void)this->Compile(One);
-		return this->Finish(Files::Name(One[0]->Output));
+		this->eResult = this->ReplaceOutput() ? BUILDRESULT_SUCCEEDED : BUILDRESULT_FAILED;
 	}
-
-	if(eAction == BUILD_ALL || eAction == BUILD_CLEAN)
-	{
-		this->Clean();
-	}
-	if(eAction == BUILD_CLEAN)
-	{
-		this->uErrors = 0;
-		(void)this->ReplaceOutput();
-		return this->Finish(Name);
-	}
-	if(bAll && !this->Jobs.Count())
-	{
-		printf("error: the project has no files that can be compiled\n");
-		this->uErrors++;
-		return this->Finish(Name);
-	}
-
-	ObjectState State;
-	List<Job *> Changed;
-	for(uint uJob = 0; uJob < this->Jobs.Count(); uJob++)
-	{
-		if(!State.IsCurrent(this->Jobs[uJob]))
-		{
-			Changed.Add(this->Jobs[uJob]);
-		}
-	}
-	if(this->Compile(Changed) && bAll)
-	{
-		(void)this->Link();
-	}
-	return this->Finish(Name);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

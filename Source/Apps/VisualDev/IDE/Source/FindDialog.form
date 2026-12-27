@@ -43,6 +43,12 @@ Controls:
     Text: Up
     Location: [230, 118]
     Anchor: [Left, Bottom]
+  ScopeBox:
+    Type: ComboBox
+    Location: [230, 114]
+    Size: [218, 24]
+    Anchor: [Left, Bottom]
+    Items: [Entire solution, Current project, Current file, Open files]
   SystemBox:
     Type: CheckBox
     Text: Also in the SDK headers

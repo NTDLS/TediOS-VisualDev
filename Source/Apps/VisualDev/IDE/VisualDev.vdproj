@@ -1,0 +1,25 @@
+{
+  "name": "VisualDev",
+  "system": true,
+  "compiler": {
+    "standard": "gnu++98",
+    "warnings": false
+  },
+  "linker": {
+    "libraries": ["Forms", "Imaging", "Text", "Scintilla", "BuildTools", "FormFiles", "Trash", "Debugger", "CodeTools"]
+  },
+  "configurations": [
+    {
+      "name": "Debug",
+      "output": "Bin/Debug/VisualDev.bxe",
+      "optimize": "none",
+      "debug": true
+    },
+    {
+      "name": "Release",
+      "output": "../../../../FileSystem/Apps/VisualDev/VisualDev.bxe",
+      "optimize": "speed",
+      "debug": false
+    }
+  ]
+}

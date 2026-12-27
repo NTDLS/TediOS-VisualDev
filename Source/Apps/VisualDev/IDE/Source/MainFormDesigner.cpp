@@ -72,7 +72,7 @@ bool MainForm::ShowDesign(Document *pDocument, bool bDesign)
 	}
 	if(bDesign)
 	{
-		pDesigner->SetResources(this->Work.ResourcesPath());
+		pDesigner->SetResources(this->ResourcesOf(pDocument->Path()));
 	}
 	String Why;
 	uint uLine = 0;
@@ -221,7 +221,8 @@ void MainForm::OnHandlerWanted(Component *pSender)
 	String Why;
 	uint uLine = 0;
 	(void)FileTools::ReadText(Form.HeaderPath(), &Before, &Why);
-	if(this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Form.Path)) && Form.Generate(this->Work.ResourcesPath(), CODEOPTIONS(), &Why, &uLine))
+	const Project *pProject = this->ProjectOf(Form.Path);
+	if(pProject && Form.Generate(this->ResourcesOf(Form.Path), pProject->CodeOptions(), &Why, &uLine))
 	{
 		(void)FileTools::ReadText(Form.HeaderPath(), &After, &Why);
 	}

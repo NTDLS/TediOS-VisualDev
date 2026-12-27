@@ -3,35 +3,23 @@
   "order": 1,
   "description": "A form with a button, made with the Forms library of TediOS. C++.",
   "name": "$name$",
-  "output": "Bin/$name$.bxe",
-  "intermediate": "Obj",
-  "headers": [],
   "compiler": {
-    "optimize": "none",
     "standard": "gnu++17"
   },
-  "layout": [
+  "configurations": [
     {
-      "folder": "Source Files",
-      "files": [
-        "Source/Main.cpp",
-        "Source/MainForm.form",
-        "Source/MainForm.cpp"
-      ]
+      "name": "Debug",
+      "output": "Bin/Debug/$name$.bxe",
+      "optimize": "none",
+      "debug": true,
+      "defines": ["DEBUG"]
     },
     {
-      "folder": "Header Files",
-      "files": [
-        "Source/MainForm.h"
-      ]
-    },
-    {
-      "folder": "Other Files",
-      "files": [
-        "Source/Resources.yaml",
-        "Source/Icons/Application_16.png",
-        "Source/Icons/Application_32.png"
-      ]
+      "name": "Release",
+      "output": "Bin/Release/$name$.bxe",
+      "optimize": "speed",
+      "debug": false,
+      "defines": ["NDEBUG"]
     }
   ]
 }

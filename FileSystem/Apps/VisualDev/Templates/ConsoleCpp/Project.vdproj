@@ -3,27 +3,23 @@
   "order": 2,
   "description": "Text in a console, with the C++ library.",
   "name": "$name$",
-  "output": "Bin/$name$.bxe",
-  "intermediate": "Obj",
-  "headers": [],
   "compiler": {
-    "optimize": "none",
     "standard": "gnu++17"
   },
-  "layout": [
+  "configurations": [
     {
-      "folder": "Source Files",
-      "files": [
-        "Source/Main.cpp"
-      ]
+      "name": "Debug",
+      "output": "Bin/Debug/$name$.bxe",
+      "optimize": "none",
+      "debug": true,
+      "defines": ["DEBUG"]
     },
     {
-      "folder": "Header Files",
-      "files": []
-    },
-    {
-      "folder": "Other Files",
-      "files": []
+      "name": "Release",
+      "output": "Bin/Release/$name$.bxe",
+      "optimize": "speed",
+      "debug": false,
+      "defines": ["NDEBUG"]
     }
   ]
 }

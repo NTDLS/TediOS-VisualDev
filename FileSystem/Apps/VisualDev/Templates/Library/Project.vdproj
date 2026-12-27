@@ -3,31 +3,24 @@
   "order": 4,
   "description": "Functions for other applications, a .bxl that is loaded when they start. C++.",
   "name": "$name$",
-  "output": "Bin/$name$.bxl",
-  "intermediate": "Obj",
-  "headers": [
-    "Include"
-  ],
+  "headers": ["Include"],
   "compiler": {
-    "optimize": "none",
     "standard": "gnu++17"
   },
-  "layout": [
+  "configurations": [
     {
-      "folder": "Source Files",
-      "files": [
-        "Source/$name$.cpp"
-      ]
+      "name": "Debug",
+      "output": "Bin/Debug/$name$.bxl",
+      "optimize": "none",
+      "debug": true,
+      "defines": ["DEBUG"]
     },
     {
-      "folder": "Header Files",
-      "files": [
-        "Include/$name$.h"
-      ]
-    },
-    {
-      "folder": "Other Files",
-      "files": []
+      "name": "Release",
+      "output": "Bin/Release/$name$.bxl",
+      "optimize": "speed",
+      "debug": false,
+      "defines": ["NDEBUG"]
     }
   ]
 }

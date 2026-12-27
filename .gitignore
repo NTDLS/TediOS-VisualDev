@@ -35,4 +35,9 @@ Emulators/VirtualBox/*
 
 /Obj/
 
+# Projects of Visual Dev: what they build, and what it remembers for one person.
+/Source/**/Obj/
+/Source/**/Bin/
+*.vduser
+
 /FileSystem/Development/

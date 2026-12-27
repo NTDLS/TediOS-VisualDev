@@ -21,11 +21,18 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-NewProjectForm::NewProjectForm(const char *sLocation)
+NewProjectForm::NewProjectForm(const char *sLocation, bool bOpen, bool bAdd)
 {
+	this->bOpen = bOpen;
+	this->bForSolution = false;
+	this->bOwnName = false;
+	this->bFilling = false;
+	this->ForBox.SetSelectedIndex((bOpen && bAdd) ? 1 : 0);
+	this->SameBox.SetChecked(true);
 	this->LocationBox.SetText(sLocation);
 	this->LoadTemplates();
 	this->Templates.SetSelectedIndex(0);
+	this->OnFor(this);
 	(void)this->NameBox.Focus();
 }
 
@@ -59,12 +66,45 @@ void NewProjectForm::LoadTemplates(void)
 	{
 		(void)this->Templates.Add(this->Found[uTemplate].Title.Text(), NULL, ICON_APPLICATION);
 	}
+	(void)this->Templates.Add("Blank solution", NULL, ICON_APPLICATION);
+}
+
+bool NewProjectForm::IsBlank(void)
+{
+	return this->Templates.SelectedIndex() == (int)this->Found.Count();
 }
 
 void NewProjectForm::OnTemplate(Component *pSender)
 {
 	const int iTemplate = this->Templates.SelectedIndex();
-	this->Description.SetText((iTemplate >= 0) ? this->Found[iTemplate].Description.Text() : "");
+	this->Description.SetText(this->IsBlank() ? "Only a solution. Projects can be added to it later." : (iTemplate >= 0) ? this->Found[iTemplate].Description.Text() : "");
+	this->OnFor(pSender);
+}
+
+//The solution has the name of the project until another one is typed.
+void NewProjectForm::OnName(Component *pSender)
+{
+	if(!this->bOwnName)
+	{
+		this->bFilling = true;
+		this->SolutionBox.SetText(this->NameBox.Text());
+		this->bFilling = false;
+	}
+}
+
+void NewProjectForm::OnSolutionName(Component *pSender)
+{
+	this->bOwnName = this->bFilling ? this->bOwnName : this->SolutionBox.Text()[0] != '\0';
+}
+
+//What can be chosen.
+void NewProjectForm::OnFor(Component *pSender)
+{
+	const bool bBlank = this->IsBlank();
+	const bool bNew = this->ForBox.SelectedIndex() == 0;
+	this->ForBox.SetEnabled(this->bOpen && !bBlank);
+	this->SameBox.SetEnabled(bNew && !bBlank);
+	this->SolutionBox.SetEnabled(bNew && !bBlank);
 }
 
 //What every file of a template can have in its text: $name$. In the names of files that is _name_, because "$" is not valid on a CD.
@@ -111,37 +151,48 @@ bool NewProjectForm::Create(const String &Template, const String &Directory, con
 		return false;
 	}
 	Project New;
-	Project Old;		//Of the template, which still has the "$name$" in the names of files.
-	if(!New.Load(Path.Text(), pWhy) || !Old.Load((Template + "\\Project" PROJECT_EXTENSION).Text(), pWhy))
-	{
-		return false;
-	}
-	for(uint uFolder = 0; uFolder < Old.Folders.Count(); uFolder++)
-	{
-		const List<String> &Names = Old.Folders[uFolder].Files;
-		for(uint uFile = 0; uFile < Names.Count(); uFile++)
-		{
-			const String To = New.FullPath(Fill(Names[uFile], "$name$", Name));
-			if(!this->CopyFile(Template + "\\" + Fill(Names[uFile], "$name$", "_name_"), To, Name, pWhy))
-			{
-				return false;
-			}
-		}
-	}
 	this->Result = Path;
-	return New.Save(pWhy); //Without what only a template has.
+	return New.Load(Path.Text(), pWhy, false) && New.Save(pWhy)	//Without what only a template has.
+		&& this->CopyTree(Template, Directory, Name, pWhy);
 }
 
-void NewProjectForm::OnOk(Component *pSender)
+//All files of the template, except its project.
+bool NewProjectForm::CopyTree(const String &From, const String &To, const String &Name, String *pWhy)
 {
-	const String Name(this->NameBox.Text());
-	const int iTemplate = this->Templates.SelectedIndex();
-	if(iTemplate < 0)
+	List<String> Names;
+	FileTools::ListDirectory(From, false, &Names);
+	for(uint uName = 0; uName < Names.Count(); uName++)
 	{
-		this->Warn("There are no templates, they are in the directory " TEMPLATES_DIRECTORY " of Visual Dev.");
-		return;
+		if(!Files::Extension(Names[uName]).IsSameName(PROJECT_EXTENSION)
+			&& !this->CopyFile(From + "\\" + Names[uName], To + "\\" + Fill(Names[uName], "_name_", Name), Name, pWhy))
+		{
+			return false;
+		}
 	}
-	//It is also in the names of files, and in the text of the source.
+	Names.Clear();
+	FileTools::ListDirectory(From, true, &Names);
+	for(uint uName = 0; uName < Names.Count(); uName++)
+	{
+		if(!this->CopyTree(From + "\\" + Names[uName], To + "\\" + Names[uName], Name, pWhy))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool NewProjectForm::CreateSolution(const String &Path, const String &First, String *pWhy)
+{
+	Solution New;
+	New.Path = Path;
+	this->NewSolution = Path;
+	return FileTools::MakeDirectory(Files::Directory(Path), pWhy) && (First.IsEmpty() || New.Add(First, pWhy, false)) && New.Save(pWhy);
+}
+
+//It is also in the names of files, and in the text of the source.
+bool NewProjectForm::CheckName(TextBox *pBox)
+{
+	const String Name(pBox->Text());
 	bool bValid = !Name.IsEmpty() && Name.Text()[0] != ' ' && Name.Last() != ' ';
 	for(const char *sText = Name.Text(); *sText; sText++)
 	{
@@ -149,14 +200,28 @@ void NewProjectForm::OnOk(Component *pSender)
 	}
 	if(!bValid)
 	{
-		this->Warn("Type a name for the project, with letters, digits, spaces, \"-\" and \"_\".");
-		this->NameBox.Focus();
+		this->Warn("Type a name, with letters, digits, spaces, \"-\" and \"_\".");
+		(void)pBox->Focus();
+	}
+	return bValid;
+}
+
+void NewProjectForm::OnOk(Component *pSender)
+{
+	const String Name(this->NameBox.Text());
+	const int iTemplate = this->Templates.SelectedIndex();
+	const bool bBlank = this->IsBlank();
+	const bool bNew = bBlank || this->ForBox.SelectedIndex() == 0;
+	const bool bOwn = bNew && !bBlank && !this->SameBox.Checked();	//The solution has a directory, and the project another one in it.
+	if(iTemplate < 0 || !this->CheckName(&this->NameBox) || (bNew && !bBlank && !this->CheckName(&this->SolutionBox)))
+	{
 		return;
 	}
+	const String SolutionName = bBlank ? Name : String(this->SolutionBox.Text());
 	char sDirectory[APPLICATION_MAX_PATH];
-	if(!this->LocationBox.Text()[0] || !FullPath((String(this->LocationBox.Text()) + "\\" + Name).Text(), sDirectory))
+	if(!this->LocationBox.Text()[0] || !FullPath((String(this->LocationBox.Text()) + "\\" + (bOwn ? SolutionName : Name)).Text(), sDirectory))
 	{
-		this->Warn("Type where the project goes, like C:\\Projects.");
+		this->Warn("Type where it goes, like C:\\Projects.");
 		this->LocationBox.Focus();
 		return;
 	}
@@ -164,11 +229,14 @@ void NewProjectForm::OnOk(Component *pSender)
 	if(FileSystem::GetFileInfo(sDirectory, &Info))
 	{
 		this->Warn((String(sDirectory) + " exists already. Use another name.").Text());
-		this->NameBox.Focus();
+		(void)(bOwn ? this->SolutionBox : this->NameBox).Focus();
 		return;
 	}
+	const String Top(sDirectory);
 	String Why;
-	if(!this->Create(this->Found[iTemplate].Path, sDirectory, Name, &Why))
+	this->bForSolution = !bNew;
+	if((!bBlank && !this->Create(this->Found[iTemplate].Path, bOwn ? Top + "\\" + Name : Top, Name, &Why))
+		|| (bNew && !this->CreateSolution(Top + "\\" + SolutionName + SOLUTION_EXTENSION, this->Result, &Why)))
 	{
 		this->Warn(Why.Text());
 		return;

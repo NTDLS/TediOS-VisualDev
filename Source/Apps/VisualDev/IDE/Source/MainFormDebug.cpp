@@ -32,7 +32,7 @@ void MainForm::Debug(AFTERBUILD eStart, DEBUGOPERATION eOperation)
 {
 	if(this->Target.State() == DEBUG_NONE)
 	{
-		(void)this->Build("", eStart);
+		(void)this->BuildStartup(eStart);
 		return;
 	}
 	if(this->Target.State() != DEBUG_STOPPED)
@@ -71,10 +71,15 @@ bool MainForm::PrepareDebugger(const String &Path, AFTERBUILD eStart)
 	{
 		(void)this->Target.RunTo(this->Current()->Path().Text(), this->Current()->Editor.CursorLine() + 1);
 	}
-	if(this->Work.eOptimize != OPTIMIZE_NONE)
+	const ProjectConfiguration &How = this->Work.Startup()->Configuration();
+	if(!How.bDebug)
 	{
-		this->Output.Append(OUTPUT_DEBUG, "The project is optimized: steps can jump, and some variables have no value. For debugging, set \"Optimize\" to \"none\" in "
-			"the project settings.\n");
+		this->Output.Append(OUTPUT_DEBUG, (String("The configuration ") + How.Name + " has no information for the debugger: breakpoints and steps do not work. "
+			"Choose Debug in the toolbar, or change that in the properties of the project.\n").Text());
+	}
+	else if(How.eOptimize != OPTIMIZE_NONE)
+	{
+		this->Output.Append(OUTPUT_DEBUG, (String("The configuration ") + How.Name + " is optimized: steps can jump, and some variables have no value.\n").Text());
 	}
 	this->bDebugged = true;
 	return true;
@@ -119,7 +124,7 @@ void MainForm::ShowDebugState(void)
 		{
 			this->bBusy = true;
 			MessageBox::Show(this, (this->Target.Reason() + "\n\nThe line with the arrow did that. When it continues, it is terminated.").Text(),
-				Files::Name(this->Work.Output).Text(), MB_OK, ICON_ERROR);
+				this->RunningName.Text(), MB_OK, ICON_ERROR);
 			this->bBusy = false;
 		}
 		return;
@@ -350,7 +355,7 @@ void MainForm::OnRestart(Component *pSender)
 {
 	if(this->StopApplication(false))
 	{
-		(void)this->Build("", AFTER_GO);
+		(void)this->BuildStartup(AFTER_GO);
 	}
 }
 

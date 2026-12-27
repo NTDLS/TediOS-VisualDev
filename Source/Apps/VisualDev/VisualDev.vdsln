@@ -1,0 +1,6 @@
+{
+  "projects": [
+    "IDE/VisualDev.vdproj",
+    "Compiler/VdBuild.vdproj"
+  ]
+}

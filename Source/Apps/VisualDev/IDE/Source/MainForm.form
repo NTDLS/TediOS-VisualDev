@@ -27,14 +27,14 @@ Controls:
             Shortcut: Ctrl+Shift+N
             Click: OnNewProject
           OpenProjectItem:
-            Text: Open pro&ject...
+            Text: Open pro&ject or solution...
             Shortcut: Ctrl+Shift+O
             Click: OnOpenProject
           CloseProjectItem:
-            Text: Close projec&t
+            Text: Close solu&tion
             Click: OnCloseProject
           RecentProjectsItem:
-            Text: "&Recent projects"
+            Text: "&Recent projects and solutions"
           Separator2:
             Type: Separator
           SaveItem:
@@ -98,7 +98,7 @@ Controls:
             Shortcut: Ctrl+H
             Click: OnReplace
           FindInFilesItem:
-            Text: Find &in Files...
+            Text: Find &in files...
             Shortcut: Ctrl+Shift+F
             Click: OnFindInFiles
           GoToLineItem:
@@ -165,6 +165,24 @@ Controls:
                 Text: "&Delete line"
                 Shortcut: Ctrl+Shift+L
                 Click: OnDeleteLine
+              DuplicateItem:
+                Text: Du&plicate line
+                Shortcut: Ctrl+D
+                Click: OnDuplicate
+              MoveUpItem:
+                Text: "&Move lines up"
+                Shortcut: Alt+Up
+                Click: OnMoveUp
+              MoveDownItem:
+                Text: Move li&nes down
+                Shortcut: Alt+Down
+                Click: OnMoveDown
+              CommentItem:
+                Text: "&Comment lines (Ctrl+K, Ctrl+C)"
+                Click: OnComment
+              UncommentItem:
+                Text: U&ncomment lines (Ctrl+K, Ctrl+U)
+                Click: OnUncomment
               LowerCaseItem:
                 Text: "&Lower case"
                 Shortcut: Ctrl+U
@@ -182,13 +200,19 @@ Controls:
         Opening: OnViewMenu
         Items:
           PaneItem:
-            Text: "&Workspace"
-            Shortcut: Alt+0
+            Text: Solution Ex&plorer
+            Shortcut: Ctrl+Alt+L
             Click: OnShowProject
+          ErrorsItem:
+            Text: Error L&ist
+            Click: OnShowErrors
           OutputItem:
             Text: "&Output"
-            Shortcut: Alt+2
+            Shortcut: Ctrl+Alt+O
             Click: OnShowOutput
+          SyncItem:
+            Text: "&Find the current file in the Solution Explorer"
+            Click: OnSync
           DesignItem:
             Text: "&Designer"
             Shortcut: Shift+F7
@@ -211,24 +235,40 @@ Controls:
         Text: "&Project"
         Items:
           NewFileItem:
-            Text: Add &new file...
+            Text: Add &new item...
+            Shortcut: Ctrl+Shift+A
             Click: OnNewFile
           NewFormItem:
             Text: Add new f&orm...
             Click: OnNewForm
           AddFileItem:
-            Text: "&Add file..."
+            Text: "&Add existing item..."
+            Shortcut: Shift+Alt+A
             Click: OnAddFile
           NewFolderItem:
             Text: New &folder...
             Click: OnNewFolder
           Separator8:
             Type: Separator
+          AddNewProjectItem:
+            Text: Add new &project...
+            Click: OnAddNewProject
+          AddProjectItem:
+            Text: Add e&xisting project...
+            Click: OnAddProject
+          Separator24:
+            Type: Separator
+          StartupItem:
+            Text: Set as s&tartup project
+            Click: OnSetStartup
+          RefreshItem:
+            Text: Read the f&iles again
+            Click: OnRefresh
           ResourcesItem:
             Text: "&Resources..."
             Click: OnResources
           SettingsItem:
-            Text: "&Settings..."
+            Text: Propertie&s...
             Shortcut: Alt+F7
             Click: OnSettings
       BuildMenu:
@@ -240,49 +280,61 @@ Controls:
             Shortcut: Ctrl+F7
             Click: OnCompile
           BuildItem:
-            Text: "&Build"
-            Shortcut: F7
+            Text: "&Build solution"
+            Shortcut: Ctrl+Shift+B
             Click: OnBuild
           RebuildItem:
-            Text: "&Rebuild all"
+            Text: "&Rebuild solution"
             Click: OnRebuild
           CleanItem:
-            Text: C&lean
+            Text: C&lean solution
             Click: OnClean
+          Separator25:
+            Type: Separator
+          BuildProjectItem:
+            Text: B&uild the project
+            Shortcut: Ctrl+B
+            Click: OnBuildProject
+          RebuildProjectItem:
+            Text: Rebuil&d the project
+            Click: OnRebuildProject
+          CleanProjectItem:
+            Text: Cle&an the project
+            Click: OnCleanProject
+          Separator26:
+            Type: Separator
           StopBuildItem:
             Text: "&Stop build"
             Shortcut: Ctrl+Break
             Click: OnStopBuild
-          Separator9:
-            Type: Separator
-          ExecuteItem:
-            Text: "&Execute, without the debugger"
-            Shortcut: Ctrl+F5
-            Click: OnExecute
           Separator10:
             Type: Separator
           NextErrorItem:
             Text: "&Next error"
-            Shortcut: F4
+            Shortcut: F8
             Click: OnNextError
           PreviousErrorItem:
             Text: "&Previous error"
-            Shortcut: Shift+F4
+            Shortcut: Shift+F8
             Click: OnPreviousError
       DebugMenu:
         Text: "&Debug"
         Opening: OnBuildMenu
         Items:
           GoItem:
-            Text: "&Go"
+            Text: "&Start debugging"
             Shortcut: F5
             Click: OnGo
+          ExecuteItem:
+            Text: Start &without debugging
+            Shortcut: Ctrl+F5
+            Click: OnExecute
           RestartItem:
             Text: "&Restart"
             Shortcut: Ctrl+Shift+F5
             Click: OnRestart
           StopItem:
-            Text: "&Stop the application"
+            Text: Stop d&ebugging
             Shortcut: Shift+F5
             Click: OnStop
           BreakItem:
@@ -400,38 +452,37 @@ Controls:
         Icon: Icons/Search_16.png
         Hint: Find in Files (Ctrl+Shift+F)
         Click: OnFindInFiles
-      Separator21:
-        Type: Separator
-      CompileButton:
-        Icon: Icons/CodeFile_16.png
-        Hint: Compile this file (Ctrl+F7)
-        Click: OnCompile
-      BuildButton:
-        Icon: Icons/Packager_16.png
-        Hint: Build (F7)
-        Click: OnBuild
-      StopBuildButton:
-        Icon: Icons/Abort_16.png
-        Hint: Stop build (Ctrl+Break)
-        Click: OnStopBuild
-      Separator22:
-        Type: Separator
-      ExecuteButton:
-        Icon: Icons/Launch_16.png
-        Hint: Execute, without the debugger (Ctrl+F5)
-        Click: OnExecute
+  # Between the two toolbars, as in Visual Studio.
+  ConfigurationBox:
+    Type: ComboBox
+    TabStop: false
+    SelectedIndexChanged: OnConfiguration
+  StartupBox:
+    Type: ComboBox
+    TabStop: false
+    SelectedIndexChanged: OnStartup
+  RunTools:
+    Type: ToolBar
+    HintChanged: OnRunHint
+    Buttons:
       GoButton:
         Icon: Icons/ButtonPlay_16.png
-        Hint: Go (F5)
+        Hint: Start debugging, or continue (F5)
         Click: OnGo
+      ExecuteButton:
+        Icon: Icons/Launch_16.png
+        Hint: Start without debugging (Ctrl+F5)
+        Click: OnExecute
       BreakButton:
         Icon: Icons/ButtonPause_16.png
         Hint: Break (Ctrl+Break)
         Click: OnBreak
       StopButton:
         Icon: Icons/Stop_16.png
-        Hint: Stop the application (Shift+F5)
+        Hint: Stop debugging (Shift+F5)
         Click: OnStop
+      Separator22:
+        Type: Separator
       StepIntoButton:
         Icon: Icons/ArrowDown_16.png
         Hint: Step into (F11)
@@ -452,15 +503,38 @@ Controls:
         Icon: Icons/ButtonCircleRed_16.png
         Hint: Toggle breakpoint (F9)
         Click: OnBreakpoint
+      Separator21:
+        Type: Separator
+      CompileButton:
+        Icon: Icons/CodeFile_16.png
+        Hint: Compile this file (Ctrl+F7)
+        Click: OnCompile
+      BuildButton:
+        Icon: Icons/Packager_16.png
+        Hint: Build solution (Ctrl+Shift+B)
+        Click: OnBuild
+      StopBuildButton:
+        Icon: Icons/Abort_16.png
+        Hint: Stop build (Ctrl+Break)
+        Click: OnStopBuild
       Separator23:
         Type: Separator
       SettingsButton:
         Icon: Icons/Setting_16.png
-        Hint: Project settings (Alt+F7)
+        Hint: Project properties (Alt+F7)
         Click: OnSettings
+  PaneTitle:
+    Type: Label
+    Text: Solution Explorer
+    AutoSize: false
+  SearchBox:
+    Type: TextBox
+    Placeholder: Search the Solution Explorer (Ctrl+;)
+    MaxLength: 200
+    TextChanged: OnSearch
   Pane:
-    Type: ProjectPane
-    Include: ProjectPane.h
+    Type: SolutionTree
+    Include: SolutionTree.h
     AllowDrop: true
     ContextMenu: PaneMenu
     ItemDrag: OnDragItem
@@ -494,53 +568,10 @@ Controls:
   Values:
     Type: DebugPane
     Include: DebugPane.h
+  # Its items are made when it opens: they are different for each kind of node.
   PaneMenu:
     Type: ContextMenu
-    Opening: OnProjectMenu
-    Items:
-      OpenItemItem:
-        Text: "&Open"
-        Click: OnOpenItem
-      OpenAsTextItem:
-        Text: Open as &text
-        Click: OnOpenAsText
-      Separator15:
-        Type: Separator
-      NewFileItem2:
-        Text: Add &new file...
-        Click: OnNewFile
-      NewFormItem2:
-        Text: Add new f&orm...
-        Click: OnNewForm
-      AddFileItem2:
-        Text: "&Add file..."
-        Click: OnAddFile
-      NewFolderItem2:
-        Text: New &folder...
-        Click: OnNewFolder
-      Separator16:
-        Type: Separator
-      RenameItem:
-        Text: "&Rename..."
-        Click: OnRenameItem
-      RemoveItem:
-        Text: Remo&ve from the project
-        Shortcut: Del
-        Click: OnRemoveItem
-      DeleteItem:
-        Text: "&Delete the file"
-        Click: OnDeleteItem
-      Separator17:
-        Type: Separator
-      BuildItem2:
-        Text: "&Build"
-        Click: OnBuild
-      ResourcesItem2:
-        Text: Re&sources...
-        Click: OnResources
-      SettingsItem2:
-        Text: "&Settings..."
-        Click: OnSettings
+    Opening: OnPaneMenu
   TabMenu:
     Type: ContextMenu
     Items:
@@ -550,9 +581,20 @@ Controls:
       CloseItem2:
         Text: "&Close"
         Click: OnClose
+      CloseOthersItem:
+        Text: Close all &others
+        Click: OnCloseOthers
       CloseAllItem2:
         Text: Close &all
         Click: OnCloseAll
+      Separator27:
+        Type: Separator
+      CopyPathItem:
+        Text: Copy full &path
+        Click: OnCopyTabPath
+      SyncItem2:
+        Text: "&Find in the Solution Explorer"
+        Click: OnSync
   CodeMenu:
     Type: ContextMenu
     Opening: OnCodeMenu
@@ -596,6 +638,18 @@ Controls:
   MoreKeys:
     Type: ContextMenu
     Items:
+      BuildItem3:
+        Shortcut: F7
+        Click: OnBuild
+      NextErrorItem2:
+        Shortcut: F4
+        Click: OnNextError
+      PreviousErrorItem2:
+        Shortcut: Shift+F4
+        Click: OnPreviousError
+      SettingsItem3:
+        Shortcut: Alt+Enter
+        Click: OnSettings
       NextTabItem2:
         Shortcut: Ctrl+Tab
         Click: OnNextTab
@@ -615,3 +669,8 @@ Controls:
     Type: Timer
     Interval: 30
     Tick: OnTimer
+  # What other applications change in the solution.
+  Watch:
+    Type: Timer
+    Interval: 1000
+    Tick: OnWatch

@@ -159,7 +159,7 @@ All controls have `Text`, `Location`, `Size`, `Anchor`, `BackColor`, `ForeColor`
 | [`Splitter`](../Controls/Splitter.md) | `Vertical`, `Limits` | `Moved` |
 | [`StatusBar`](../Controls/StatusBar.md) | [`Panels`](#menus-and-bars) | - |
 | [`TabStrip`](../Controls/TabStrip.md) | `CloseButtons`, `Items`, `SelectedIndex` | `SelectedIndexChanged`, `CloseClicked` |
-| [`TextBox`](../Controls/TextBox.md) | `MaxLength`, `PasswordChar`, `ReadOnly` | - |
+| [`TextBox`](../Controls/TextBox.md) | `MaxLength`, `PasswordChar`, `Placeholder`, `ReadOnly` | - |
 | [`TextEditor`](../Controls/TextEditor.md) | `LineNumbers`, `ReadOnly` | `CursorMoved`, `Changed` |
 | [`Timer`](../Controls/Timer.md) | `Interval`, `Enabled` | `Tick` |
 | [`ToolBar`](../Controls/ToolBar.md) | [`Buttons`](#menus-and-bars) | `HintChanged` |

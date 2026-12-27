@@ -1,0 +1,25 @@
+{
+  "name": "VdBuild",
+  "system": true,
+  "compiler": {
+    "standard": "gnu++98",
+    "warnings": false
+  },
+  "linker": {
+    "libraries": ["Text", "BuildTools", "FormFiles", "CodeTools"]
+  },
+  "configurations": [
+    {
+      "name": "Debug",
+      "output": "Bin/Debug/VdBuild.bxe",
+      "optimize": "none",
+      "debug": true
+    },
+    {
+      "name": "Release",
+      "output": "../../../../FileSystem/Apps/Utility/VdBuild.bxe",
+      "optimize": "speed",
+      "debug": false
+    }
+  ]
+}

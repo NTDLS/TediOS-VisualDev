@@ -33,7 +33,7 @@ static String Quoted(const String &Path)
 	return String(sWord);
 }
 
-bool MainForm::Build(const char *sOption, AFTERBUILD eAfter)
+bool MainForm::Build(const Project *pOnly, const String &Option, AFTERBUILD eAfter)
 {
 	if(!this->Work.IsOpen() || this->pBuild)
 	{
@@ -53,7 +53,9 @@ bool MainForm::Build(const char *sOption, AFTERBUILD eAfter)
 	this->PlaceControls();
 	this->Output.Show(OUTPUT_BUILD);
 	this->Output.ClearText(OUTPUT_BUILD);
-	this->iErrorLine = -1;
+	this->Output.Errors.ClearEntries();
+	this->BuildLine = String();
+	this->BuildNames.Clear();
 	this->eAfterBuild = eAfter;
 	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
 	{
@@ -61,7 +63,9 @@ bool MainForm::Build(const char *sOption, AFTERBUILD eAfter)
 	}
 
 	this->pBuild = new PipedProcess();
-	const uint uResult = this->pBuild->Start(sBuilder, (Quoted(this->Work.Path) + sOption).Text());
+	String Command = Quoted(this->Work.MainPath()) + " /configuration " + Quoted(this->Work.Configuration());
+	Command += pOnly ? String(" /project ") + Quoted(pOnly->Path) : String();
+	const uint uResult = this->pBuild->Start(sBuilder, (Command + Option).Text());
 	if(uResult != PROCESS_EXITED)
 	{
 		delete this->pBuild;
@@ -73,6 +77,66 @@ bool MainForm::Build(const char *sOption, AFTERBUILD eAfter)
 	this->Poll.Start();
 	this->UpdateState();
 	return true;
+}
+
+//The startup project, and those whose libraries it uses.
+bool MainForm::BuildStartup(AFTERBUILD eAfter)
+{
+	Project *pStartup = this->Work.Startup();
+	if(!pStartup || !this->Work.IsAvailable(this->Work.StartupIndex()))
+	{
+		this->ShowMessage("There is no startup project.");
+		return false;
+	}
+	if(pStartup->IsLibrary())
+	{
+		this->ShowError(pStartup->Name + " is a library, which can not run by itself. Choose another startup project in the toolbar.");
+		return false;
+	}
+	return this->Build(pStartup, String(), eAfter);
+}
+
+//Of what was printed, only whole lines.
+void MainForm::ReadErrors(const char *sText)
+{
+	for(; *sText; sText++)
+	{
+		if(*sText == '\n')
+		{
+			this->ReadErrorLine(this->BuildLine);
+			this->BuildLine = String();
+		}
+		else if(*sText != '\r')
+		{
+			this->BuildLine += *sText;
+		}
+	}
+	this->Output.Errors.ShowEntries();
+}
+
+void MainForm::ReadErrorLine(const String &Line)
+{
+	static const char gStarted[] = "Build started: Project: ";
+	const char *sText = Line.Text();
+	const uint uNumber = OutputPane::ReadNumberOf(&sText);
+	const int iStarted = InStr(gStarted, sText);
+	if(iStarted >= 0 && *sText == '-')
+	{
+		sText += iStarted + strlen(gStarted);
+		const int iEnd = InStr(", Configuration: ", sText);
+		while(this->BuildNames.Count() <= uNumber)
+		{
+			this->BuildNames.Add(String());
+		}
+		this->BuildNames[uNumber] = String(sText, (iEnd >= 0) ? iEnd : strlen(sText));
+		return;
+	}
+	ERRORENTRY New;
+	if(OutputPane::ReadError(Line, &New))
+	{
+		New.Project = (uNumber < this->BuildNames.Count()) ? this->BuildNames[uNumber] : String();
+		this->Output.Errors.AddEntry(New);
+	}
 }
 
 void MainForm::ReadBuild(void)
@@ -96,11 +160,13 @@ void MainForm::ReadBuild(void)
 		}
 		sText[uBytes] = '\0';
 		this->Output.Append(OUTPUT_BUILD, sText);
+		this->ReadErrors(sText);
 	}
 }
 
 void MainForm::EndBuild(int iExitCode)
 {
+	this->ReadErrors("\n");
 	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
 	{
 		this->MarkErrors(this->Documents[uDocument]);
@@ -111,9 +177,19 @@ void MainForm::EndBuild(int iExitCode)
 	{
 		Last = this->Output.Line(OUTPUT_BUILD, iLine);
 	}
-	this->ShowMessage(Last.Text());
+	const char *sLast = Last.Text();
+	while(*sLast == '=' || *sLast == ' ')
+	{
+		sLast++;
+	}
+	const int iEnd = InStr(" ====", sLast);
+	this->ShowMessage(String(sLast, (iEnd >= 0) ? iEnd : strlen(sLast)).Text());
 	const AFTERBUILD eAfter = this->eAfterBuild;
 	this->eAfterBuild = AFTER_NOTHING;
+	if(this->Output.Errors.ErrorCount())
+	{
+		this->Output.Show(OUTPUT_ERRORS);
+	}
 	this->UpdateState();
 	if(iExitCode == 0 && eAfter != AFTER_NOTHING)
 	{
@@ -150,12 +226,14 @@ bool MainForm::IsRunning(void)
 //	which stays until a key is pressed.
 void MainForm::Run(AFTERBUILD eHow)
 {
-	const String Path = this->Work.OutputPath();
-	if(this->Work.IsLibrary())
+	const Project *pStartup = this->Work.Startup();
+	if(!pStartup)
 	{
-		this->ShowMessage("A library can not run by itself.");
 		return;
 	}
+	const String Path = pStartup->OutputPath();
+	const String Arguments = pStartup->Arguments;
+	const String Name = Files::Name(Path);
 	const bool bDebug = eHow != AFTER_EXECUTE;
 	this->bDebugged = false;
 	if(bDebug && !this->PrepareDebugger(Path, eHow))
@@ -163,17 +241,21 @@ void MainForm::Run(AFTERBUILD eHow)
 		return;
 	}
 	uint uResult;
+	this->RunningName = Name;
+	//It starts in the directory of its project. The dialogs go on in that of the solution.
+	(void)SetCurrentDirectory(pStartup->Directory().Text());
 	if(!IsFormApplication(Path.Text()))
 	{
 		char sConsole[APPLICATION_MAX_PATH];
 		if(!FindSystemFile(CONSOLE, sConsole))
 		{
+			(void)SetCurrentDirectory(this->Work.Directory().Text());
 			this->StopDebugger();
 			this->ShowError("\\" CONSOLE " was not found. It comes with TediOS.");
 			return;
 		}
 		String Command = Quoted(Path);
-		Command += this->Work.Arguments.IsEmpty() ? String() : String(" ") + this->Work.Arguments;
+		Command += Arguments.IsEmpty() ? String() : String(" ") + Arguments;
 		uint uId = 0;
 		uResult = StartApplication(sConsole, Command.Text(), &uId);
 		this->uConsoleId = (uResult == PROCESS_EXITED) ? uId : 0;
@@ -181,24 +263,25 @@ void MainForm::Run(AFTERBUILD eHow)
 	else if(!bDebug)
 	{
 		uint uId;
-		uResult = StartApplication(Path.Text(), this->Work.Arguments.Text(), &uId);
+		uResult = StartApplication(Path.Text(), Arguments.Text(), &uId);
 	}
 	else{
 		this->pApplication = new PipedProcess();
-		uResult = this->pApplication->Start(Path.Text(), this->Work.Arguments.Text());
+		uResult = this->pApplication->Start(Path.Text(), Arguments.Text());
 		if(uResult == PROCESS_EXITED)
 		{
-			this->Output.Append(OUTPUT_DEBUG, (Files::Name(Path) + " has started.\n").Text());
+			this->Output.Append(OUTPUT_DEBUG, (Name + " has started.\n").Text());
 		}
 		else{
 			delete this->pApplication;
 			this->pApplication = NULL;
 		}
 	}
+	(void)SetCurrentDirectory(this->Work.Directory().Text());
 	if(uResult != PROCESS_EXITED)
 	{
 		this->StopDebugger();
-		this->ShowError(Files::Name(Path) + " " + StartErrorText(uResult) + ".");
+		this->ShowError(Name + " " + StartErrorText(uResult) + ".");
 	}
 	else if(bDebug)
 	{
@@ -231,10 +314,10 @@ void MainForm::ReadApplication(void)
 			}
 			else if(uResult == PROCESS_EXITED)
 			{
-				snprintf(sText, sizeof(sText), "%s has exited with code %d.\n", Files::Name(this->Work.Output).Text(), iExitCode);
+				snprintf(sText, sizeof(sText), "%s has exited with code %d.\n", this->RunningName.Text(), iExitCode);
 			}
 			else{
-				snprintf(sText, sizeof(sText), "%s %s.\n", Files::Name(this->Work.Output).Text(), (uResult == PROCESS_CRASHED) ? "has crashed" : "was terminated");
+				snprintf(sText, sizeof(sText), "%s %s.\n", this->RunningName.Text(), (uResult == PROCESS_CRASHED) ? "has crashed" : "was terminated");
 			}
 			this->Output.Append(OUTPUT_DEBUG, sText);
 			this->UpdateState();
@@ -258,7 +341,7 @@ bool MainForm::StopApplication(bool bAsk)
 	}
 	//After debugging, only the form of its console is still there.
 	const bool bFinished = this->bDebugged && this->uConsoleId && this->Target.State() == DEBUG_NONE;
-	if(bAsk && !bFinished && MessageBox::Show(this, (Files::Name(this->Work.Output) + " is still running.\n\nStop it?").Text(), TOS_APP_NAME, MB_YESNO,
+	if(bAsk && !bFinished && MessageBox::Show(this, (this->RunningName + " is still running.\n\nStop it?").Text(), TOS_APP_NAME, MB_YESNO,
 		ICON_QUESTION) != DIALOG_YES)
 	{
 		return false;
@@ -268,7 +351,7 @@ bool MainForm::StopApplication(bool bAsk)
 	{
 		delete this->pApplication; //Ends it.
 		this->pApplication = NULL;
-		this->Output.Append(OUTPUT_DEBUG, (Files::Name(this->Work.Output) + " was stopped.\n").Text());
+		this->Output.Append(OUTPUT_DEBUG, (this->RunningName + " was stopped.\n").Text());
 	}
 	if(this->IsRunning())
 	{
@@ -325,32 +408,71 @@ void MainForm::OnBuildMenu(Component *pSender)
 	this->UpdateState();
 }
 
+//Only this source, without the linker.
+void MainForm::CompileFile(const String &Path)
+{
+	const Project *pProject = this->ProjectOf(Path);
+	if(pProject)
+	{
+		(void)this->Build(pProject, String(" /compile ") + Quoted(Path), AFTER_NOTHING);
+	}
+}
+
 void MainForm::OnCompile(Component *pSender)
 {
 	if(this->Current())
 	{
-		(void)this->Build((String(" /compile ") + Quoted(this->Current()->Path())).Text(), AFTER_NOTHING);
+		this->CompileFile(this->Current()->Path());
 	}
+}
+
+void MainForm::OnCompileItem(Component *pSender)
+{
+	this->CompileFile(this->SelectedPath());
 }
 
 void MainForm::OnBuild(Component *pSender)
 {
-	(void)this->Build("", AFTER_NOTHING);
+	(void)this->Build(NULL, String(), AFTER_NOTHING);
 }
 
 void MainForm::OnRebuild(Component *pSender)
 {
-	(void)this->Build(" /rebuild", AFTER_NOTHING);
+	(void)this->Build(NULL, " /rebuild", AFTER_NOTHING);
 }
 
 void MainForm::OnClean(Component *pSender)
 {
-	(void)this->Build(" /clean", AFTER_NOTHING);
+	(void)this->Build(NULL, " /clean", AFTER_NOTHING);
+}
+
+void MainForm::OnBuildProject(Component *pSender)
+{
+	if(this->CurrentProject())
+	{
+		(void)this->Build(this->CurrentProject(), String(), AFTER_NOTHING);
+	}
+}
+
+void MainForm::OnRebuildProject(Component *pSender)
+{
+	if(this->CurrentProject())
+	{
+		(void)this->Build(this->CurrentProject(), " /rebuild", AFTER_NOTHING);
+	}
+}
+
+void MainForm::OnCleanProject(Component *pSender)
+{
+	if(this->CurrentProject())
+	{
+		(void)this->Build(this->CurrentProject(), " /clean", AFTER_NOTHING);
+	}
 }
 
 void MainForm::OnExecute(Component *pSender)
 {
-	(void)this->Build("", AFTER_EXECUTE);
+	(void)this->BuildStartup(AFTER_EXECUTE);
 }
 
 void MainForm::OnStop(Component *pSender)
@@ -364,42 +486,65 @@ void MainForm::OnStop(Component *pSender)
 void MainForm::MarkErrors(Document *pDocument)
 {
 	pDocument->Editor.ClearMarks(LINEMARK_ERROR | LINEMARK_WARNING);
-	if(!this->Work.IsOpen() || pDocument->Path().IsEmpty())
+	const List<ERRORENTRY> &Entries = this->Output.Errors.Entries();
+	for(uint uEntry = 0; uEntry < Entries.Count() && !pDocument->Path().IsEmpty(); uEntry++)
 	{
-		return;
-	}
-	for(int iLine = 0; iLine < this->Output.LineCount(OUTPUT_BUILD); iLine++)
-	{
-		OUTPUTPLACE Place;
-		if(OutputPane::FindPlace(this->Output.Line(OUTPUT_BUILD, iLine), &Place) && (Place.bError || Place.bWarning)
-			&& Place.iLine <= pDocument->Editor.LineCount() && this->Work.FullPath(Place.Path).IsSameName(pDocument->Path().Text()))
+		const ERRORENTRY &Entry = Entries[uEntry];
+		if(Entry.iLine > 0 && Entry.iLine <= pDocument->Editor.LineCount() && Entry.Path.IsSameName(pDocument->Path().Text()))
 		{
-			pDocument->Editor.SetMark(Place.iLine - 1, pDocument->Editor.Mark(Place.iLine - 1) | (Place.bError ? LINEMARK_ERROR : LINEMARK_WARNING));
+			pDocument->Editor.SetMark(Entry.iLine - 1, pDocument->Editor.Mark(Entry.iLine - 1) | (Entry.bError ? LINEMARK_ERROR : LINEMARK_WARNING));
 		}
 	}
 }
 
-//In the output that is displayed: errors and warnings of the build, or the lines that were found.
+void MainForm::GoToEntry(const ERRORENTRY *pEntry)
+{
+	if(pEntry)
+	{
+		this->ShowMessage(pEntry->Text.Text());
+		if(pEntry->iLine > 0)
+		{
+			this->GoTo(pEntry->Path, pEntry->iLine, pEntry->iColumn);
+		}
+	}
+}
+
+void MainForm::OnErrorEntry(Component *pSender)
+{
+	this->GoToEntry(this->Output.Errors.SelectedEntry());
+}
+
+//In the Error List, or in the lines that were found while those are displayed.
 bool MainForm::GoToError(int iStep)
 {
-	const OUTPUTTAB eTab = (this->Output.Current() == OUTPUT_FIND) ? OUTPUT_FIND : OUTPUT_BUILD;
-	const int iCount = this->Output.LineCount(eTab);
+	if(this->Output.Current() != OUTPUT_FIND)
+	{
+		const ERRORENTRY *pEntry = this->Output.Errors.Step(iStep);
+		if(!pEntry)
+		{
+			this->ShowMessage("There are no errors.");
+			return false;
+		}
+		this->Output.Show(OUTPUT_ERRORS);
+		this->GoToEntry(pEntry);
+		return true;
+	}
+	const int iCount = this->Output.LineCount(OUTPUT_FIND);
 	int iLine = this->iErrorLine;
 	for(int iLook = 0; iLook < iCount; iLook++)
 	{
 		iLine = (iLine < 0 && iStep < 0) ? iCount - 1 : (iLine + iStep + iCount) % iCount;
 		OUTPUTPLACE Place;
-		if(OutputPane::FindPlace(this->Output.Line(eTab, iLine), &Place) && (eTab == OUTPUT_FIND || Place.bError || Place.bWarning))
+		if(OutputPane::FindPlace(this->Output.Line(OUTPUT_FIND, iLine), &Place))
 		{
 			this->iErrorLine = iLine;
-			this->Output.Show(eTab);
-			this->Output.SelectLine(eTab, iLine);
-			this->ShowMessage(this->Output.Line(eTab, iLine).Text());
-			this->GoTo(this->Work.IsOpen() ? this->Work.FullPath(Place.Path) : Place.Path, Place.iLine, Place.iColumn);
+			this->Output.SelectLine(OUTPUT_FIND, iLine);
+			this->ShowMessage(this->Output.Line(OUTPUT_FIND, iLine).Text());
+			this->GoTo(Place.Path, Place.iLine, Place.iColumn);
 			return true;
 		}
 	}
-	this->ShowMessage("There are no errors.");
+	this->ShowMessage("There are no more places.");
 	return false;
 }
 
@@ -420,9 +565,9 @@ void MainForm::OnOutputLine(Component *pSender)
 	OUTPUTPLACE Place;
 	if(OutputPane::FindPlace(this->Output.Line(eTab, iLine), &Place))
 	{
-		this->iErrorLine = iLine;
+		this->iErrorLine = (eTab == OUTPUT_FIND) ? iLine : this->iErrorLine;
 		this->Output.SelectLine(eTab, iLine);
-		this->GoTo(this->Work.IsOpen() ? this->Work.FullPath(Place.Path) : Place.Path, Place.iLine, Place.iColumn);
+		this->GoTo(Place.Path, Place.iLine, Place.iColumn);
 	}
 }
 

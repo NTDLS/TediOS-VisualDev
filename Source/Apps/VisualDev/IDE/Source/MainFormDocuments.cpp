@@ -28,9 +28,9 @@ Document *MainForm::Current(void)
 
 ScintillaEditor *MainForm::FocusedEditor(void)
 {
-	OutputView *pView = this->Output.View(this->Output.Current());
+	OutputView *pView = (this->Output.Current() == OUTPUT_ERRORS) ? NULL : this->Output.View(this->Output.Current());
 	Document *pDocument = this->Current();
-	return pView->Focused() ? (ScintillaEditor *)pView : (pDocument && !pDocument->IsDesigned()) ? (ScintillaEditor *)&pDocument->Editor : NULL;
+	return (pView && pView->Focused()) ? (ScintillaEditor *)pView : (pDocument && !pDocument->IsDesigned()) ? (ScintillaEditor *)&pDocument->Editor : NULL;
 }
 
 int MainForm::IndexOfPath(const String &Path)
@@ -115,12 +115,26 @@ Document *MainForm::OpenDocument(const String &Path, bool bQuiet)
 	this->ShowTabText(this->Documents.Count() - 1);
 	this->OnCursor(this);
 	this->UpdateState();
-	if(this->Work.IsOpen() && this->Work.IsMade(this->Work.RelativePath(Path)))
+	this->Follow();
+	const Project *pProject = this->ProjectOf(Path);
+	if(pProject && pProject->IsMade(pProject->RelativePath(Path)))
 	{
 		pDocument->Editor.SetReadOnly(true); //It would be written again.
 		this->ShowMade();
 	}
 	return pDocument;
+}
+
+void MainForm::Follow(void)
+{
+	Document *pCurrent = this->Current();
+	const String Path = pCurrent ? pCurrent->Path() : String();
+	const Project *pProject = this->ProjectOf(Path);
+	this->Output.Errors.SetCurrent(pProject ? pProject->Name : String(), Path);
+	if(pProject && !this->bFilling && !this->Pane.Focused())
+	{
+		(void)this->Pane.SelectPath(Path);
+	}
 }
 
 void MainForm::ShowTabText(uint uDocument)
@@ -157,11 +171,12 @@ void MainForm::OnTab(Component *pSender)
 		pCurrent->SetShown(true);
 		if(pCurrent->IsDesigned())
 		{
-			pCurrent->Designer()->SetResources(this->Work.ResourcesPath()); //There can be other images now.
+			pCurrent->Designer()->SetResources(this->ResourcesOf(pCurrent->Path())); //There can be other images now.
 		}
 		pCurrent->Focus();
 	}
 	this->Completion.Show(pCurrent);
+	this->Follow();
 	this->OnCursor(this);
 	this->UpdateState();
 }
@@ -233,13 +248,17 @@ bool MainForm::SaveDocument(Document *pDocument, bool bAsk)
 	{
 		this->ShowTabText(uDocument);
 	}
-	if(this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Path)))
+	if(this->ProjectOf(Path))
 	{
 		if(this->MakeCode(Path))
 		{
 			this->Completion.Restart();
 		}
-		this->CheckDisk(); //What is made from it can be open too.
+		this->CheckDisk(false); //What is made from it can be open too.
+	}
+	if(this->Work.IsOpen())
+	{
+		this->RefreshFiles(); //It can be a new one, or that of a project.
 	}
 	this->UpdateState();
 	return true;
@@ -362,9 +381,9 @@ void MainForm::OnOpen(Component *pSender)
 	if(Dialog.ShowDialog(this) == DIALOG_OK)
 	{
 		const String Path(Dialog.FileName());
-		if(Files::Extension(Path).IsSameName(PROJECT_EXTENSION))
+		if(Solution::IsSolutionFile(Path))
 		{
-			(void)this->OpenProject(Path);
+			(void)this->OpenSolution(Path);
 		}
 		else{
 			(void)this->OpenDocument(Path);
@@ -406,6 +425,26 @@ void MainForm::OnCloseAll(Component *pSender)
 	(void)this->CloseAll();
 }
 
+void MainForm::OnCloseOthers(Component *pSender)
+{
+	const Document *pKeep = this->Current();
+	for(uint uDocument = this->Documents.Count(); uDocument > 0; uDocument--)
+	{
+		if(this->Documents[uDocument - 1] != pKeep && !this->CloseDocument(uDocument - 1))
+		{
+			return;
+		}
+	}
+}
+
+void MainForm::OnCopyTabPath(Component *pSender)
+{
+	if(this->Current() && !this->Current()->Path().IsEmpty())
+	{
+		(void)Clipboard::SetText(this->Current()->Path().Text(), this->Current()->Path().Length());
+	}
+}
+
 void MainForm::OnNextTab(Component *pSender)
 {
 	if(this->Documents.Count())
@@ -439,7 +478,7 @@ void MainForm::OnPickDocument(Component *pSender)
 }
 
 //Without changes it is read again at once, otherwise the user decides.
-void MainForm::CheckDisk(void)
+void MainForm::CheckDisk(bool bQuiet)
 {
 	if(this->bBusy)
 	{
@@ -450,7 +489,7 @@ void MainForm::CheckDisk(void)
 	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
 	{
 		Document *pDocument = this->Documents[uDocument];
-		if(!pDocument->ChangedOnDisk())
+		if(!pDocument->ChangedOnDisk() || (bQuiet && pDocument->IsModified()))
 		{
 			continue;
 		}
@@ -571,6 +610,111 @@ void MainForm::OnDeleteLine(Component *pSender)
 	{
 		this->Current()->Editor.DeleteLine();
 	}
+}
+
+void MainForm::OnDuplicate(Component *pSender)
+{
+	if(this->Current())
+	{
+		this->Current()->Editor.Send(SCI_SELECTIONDUPLICATE); //The line, if nothing is selected.
+	}
+}
+
+void MainForm::OnMoveUp(Component *pSender)
+{
+	if(this->Current())
+	{
+		this->Current()->Editor.Send(SCI_MOVESELECTEDLINESUP);
+	}
+}
+
+void MainForm::OnMoveDown(Component *pSender)
+{
+	if(this->Current())
+	{
+		this->Current()->Editor.Send(SCI_MOVESELECTEDLINESDOWN);
+	}
+}
+
+//What starts a comment up to the end of the line in this file. NULL if there is no such thing.
+static const char *CommentStart(const String &Path)
+{
+	static const struct {
+		const char *sExtension;
+		const char *sStart;
+	} gStarts[] = {
+		{ ".asm", ";" }, { ".s", "#" }, { ".yaml", "#" }, { ".form", "#" }, { ".py", "#" }, { ".mak", "#" }, { ".bat", "REM " }, { ".sql", "--" },
+		{ ".json", NULL }, { PROJECT_EXTENSION, NULL }, { SOLUTION_EXTENSION, NULL }, { ".md", NULL }, { ".txt", NULL }, { ".html", NULL }
+	};
+	const String Extension = Files::Extension(Path);
+	for(uint uStart = 0; uStart < sizeof(gStarts) / sizeof(gStarts[0]); uStart++)
+	{
+		if(Extension.IsSameName(gStarts[uStart].sExtension))
+		{
+			return gStarts[uStart].sStart;
+		}
+	}
+	return "//";
+}
+
+//The lines of the selection. They become comments at the smallest indent of them, as one step to undo.
+void MainForm::CommentLines(bool bComment)
+{
+	Document *pDocument = this->Current();
+	const char *sStart = pDocument ? CommentStart(pDocument->Path()) : NULL;
+	if(!sStart || pDocument->IsDesigned() || pDocument->Editor.ReadOnly())
+	{
+		this->ShowMessage("This file has no comments of one line, or can not be changed.");
+		return;
+	}
+	CodeEditor *pEditor = &pDocument->Editor;
+	const long iStart = pEditor->Send(SCI_GETSELECTIONSTART);
+	const long iEnd = pEditor->Send(SCI_GETSELECTIONEND);
+	const int iFirst = (int)pEditor->Send(SCI_LINEFROMPOSITION, iStart);
+	int iLast = (int)pEditor->Send(SCI_LINEFROMPOSITION, iEnd);
+	iLast -= (iLast > iFirst && pEditor->Send(SCI_POSITIONFROMLINE, iLast) == iEnd) ? 1 : 0; //Nothing of that line is selected.
+	const uint uStart = strlen(sStart);
+	uint uIndent = ~0U;
+	for(int iLine = iFirst; iLine <= iLast; iLine++)
+	{
+		const String Line = CodeEditor::LineText(pEditor, iLine);
+		uint uSpaces = 0;
+		while(Line.Text()[uSpaces] == ' ' || Line.Text()[uSpaces] == '\t')
+		{
+			uSpaces++;
+		}
+		uIndent = (Line.Text()[uSpaces] && uSpaces < uIndent) ? uSpaces : uIndent;
+	}
+	pEditor->Send(SCI_BEGINUNDOACTION);
+	for(int iLine = iFirst; iLine <= iLast; iLine++)
+	{
+		const String Line = CodeEditor::LineText(pEditor, iLine);
+		const long iLineStart = pEditor->Send(SCI_POSITIONFROMLINE, iLine);
+		uint uSpaces = 0;
+		while(Line.Text()[uSpaces] == ' ' || Line.Text()[uSpaces] == '\t')
+		{
+			uSpaces++;
+		}
+		if(bComment && Line.Text()[uSpaces])
+		{
+			pEditor->Send(SCI_INSERTTEXT, iLineStart + uIndent, sStart);
+		}
+		else if(!bComment && strnicmp(Line.Text() + uSpaces, sStart, uStart) == 0)
+		{
+			pEditor->Send(SCI_DELETERANGE, iLineStart + uSpaces, (long)uStart);
+		}
+	}
+	pEditor->Send(SCI_ENDUNDOACTION);
+}
+
+void MainForm::OnComment(Component *pSender)
+{
+	this->CommentLines(true);
+}
+
+void MainForm::OnUncomment(Component *pSender)
+{
+	this->CommentLines(false);
 }
 
 void MainForm::OnUpperCase(Component *pSender)
@@ -766,7 +910,7 @@ void MainForm::OnReplace(Component *pSender)
 	}
 }
 
-//The files of the project, or those that are open when there is none. It reads them from the disk, so they are saved first.
+//The files of the solution, or those that are open when there is none. It reads them from the disk, so they are saved first.
 void MainForm::OnFindInFiles(Component *pSender)
 {
 	const String Word = this->Current() ? this->Current()->Editor.WordAtCursor() : String();
@@ -777,17 +921,25 @@ void MainForm::OnFindInFiles(Component *pSender)
 		return;
 	}
 	this->Search.Start(this->FindWhat.Find, this->FindWhat.uFlags);
-	for(uint uFolder = 0; uFolder < this->Work.Folders.Count(); uFolder++)
+	const FINDSCOPE eScope = this->FindWhat.eScope;
+	const Project *pCurrent = this->CurrentProject();
+	for(uint uProject = 0; uProject < this->Work.Count(); uProject++)
 	{
-		for(uint uFile = 0; uFile < this->Work.Folders[uFolder].Files.Count(); uFile++)
+		const Project *pProject = this->Work.At(uProject);
+		if(eScope == FINDSCOPE_SOLUTION || (eScope == FINDSCOPE_PROJECT && pProject == pCurrent))
 		{
-			this->Search.AddFile(this->Work.FullPath(this->Work.Folders[uFolder].Files[uFile]));
+			for(uint uFile = 0; uFile < pProject->Files().Count(); uFile++)
+			{
+				this->Search.AddFile(pProject->FullPath(pProject->Files()[uFile]));
+			}
 		}
 	}
 	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
 	{
-		const String &Path = this->Documents[uDocument]->Path();
-		if(!Path.IsEmpty() && !(this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Path))))
+		Document *pDocument = this->Documents[uDocument];
+		const String &Path = pDocument->Path();
+		if(!Path.IsEmpty() && (eScope == FINDSCOPE_OPEN || (eScope == FINDSCOPE_DOCUMENT && pDocument == this->Current())
+			|| (eScope == FINDSCOPE_SOLUTION && !this->ProjectOf(Path))))
 		{
 			this->Search.AddFile(Path);
 		}
@@ -798,6 +950,7 @@ void MainForm::OnFindInFiles(Component *pSender)
 		this->Search.AddTree(sHeaders);
 	}
 	this->bOutput = true;
+	this->iErrorLine = -1;
 	this->PlaceControls();
 	this->Output.Show(OUTPUT_FIND);
 	this->Output.ClearText(OUTPUT_FIND);
@@ -842,7 +995,7 @@ void MainForm::OnPlacesFound(Component *pSender)
 	this->ShowMessage("");
 	if(Places.Count() > 1)
 	{
-		//All of them, like what Find in Files finds: F4 goes to the next one.
+		//All of them, like what Find in Files finds: F8 goes to the next one.
 		String Lines;
 		for(uint uPlace = 0; uPlace < Places.Count(); uPlace++)
 		{
@@ -940,9 +1093,11 @@ String MainForm::FindHeader(const String &Name, bool bSystem)
 	{
 		Places.Add(Files::Directory(this->Current()->Path()));
 	}
-	for(uint uHeaders = 0; uHeaders < this->Work.Headers.Count() && this->Work.IsOpen(); uHeaders++)
+	const Project *pProject = this->ProjectOf(this->Current()->Path());
+	const List<String> Headers = pProject ? pProject->AllHeaders() : List<String>();
+	for(uint uHeaders = 0; uHeaders < Headers.Count(); uHeaders++)
 	{
-		Places.Add(this->Work.FullPath(this->Work.Headers[uHeaders]));
+		Places.Add(pProject->FullPath(Headers[uHeaders]));
 	}
 	for(uint uSystem = 0; uSystem < sizeof(gSystem) / sizeof(gSystem[0]); uSystem++)
 	{
@@ -976,7 +1131,7 @@ void MainForm::OnOpenHeader(Component *pSender)
 	const String Path = this->FindHeader(Name, bSystem);
 	if(Path.IsEmpty())
 	{
-		this->ShowError(Name + " was not found. The header directories are in the settings of the project.");
+		this->ShowError(Name + " was not found. The header directories are in the properties of the project.");
 		return;
 	}
 	const HistoryPlace From = this->Here();

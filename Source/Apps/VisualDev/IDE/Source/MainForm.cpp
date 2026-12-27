@@ -18,6 +18,12 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #define MIN_PANE_WIDTH		100
+#define PANE_TITLE_HEIGHT	22
+#define PANE_SEARCH_HEIGHT	24
+#define CONFIGURATION_WIDTH	110
+#define STARTUP_WIDTH		170
+#define LIST_SPACE			4		//Around the lists in the toolbar.
+#define KEY_OF_SEMICOLON	39		//Not one of the KEY_* that a menu can have.
 #define MIN_CODE_WIDTH		200
 #define MIN_CODE_HEIGHT		60
 #define MIN_OUTPUT_HEIGHT	60
@@ -28,8 +34,13 @@
 MainForm::MainForm(void)
 {
 	this->uUntitled = 0;
+	this->bFilling = false;
+	this->bSecondKey = false;
+	this->uDiskChanges = 0;
+	this->uSolutionTime = 0;
 	this->FindWhat.uFlags = 0;
 	this->FindWhat.bSystem = false;
+	this->FindWhat.eScope = FINDSCOPE_SOLUTION;
 	this->bMadeShown = false;
 	this->bBusy = false;
 	this->pBuild = NULL;
@@ -40,12 +51,13 @@ MainForm::MainForm(void)
 	this->bValues = false;
 	this->iValueWidth = 400;
 	this->iErrorLine = -1;
-	this->iPaneWidth = 190;
+	this->iPaneWidth = 240;
 	this->iOutputHeight = 150;
 	this->bPane = true;
 	this->bOutput = true;
 	this->bLineNumbers = true;
-	this->Completion.SetProject(&this->Work);
+	this->Completion.SetSolution(&this->Work);
+	this->Pane.SetSolution(&this->Work);
 	this->Completion.PlacesFound.Add(this, &MainForm::OnPlacesFound);
 	this->Completion.Impossible.Add(this, &MainForm::OnNoCompletion);
 	this->LoadSettings();
@@ -66,6 +78,11 @@ MainForm::MainForm(void)
 	this->CodeItems.Add(this->ClearBookmarksItem);
 	this->CodeItems.Add(this->CutLineItem);
 	this->CodeItems.Add(this->DeleteLineItem);
+	this->CodeItems.Add(this->DuplicateItem);
+	this->CodeItems.Add(this->MoveUpItem);
+	this->CodeItems.Add(this->MoveDownItem);
+	this->CodeItems.Add(this->CommentItem);
+	this->CodeItems.Add(this->UncommentItem);
 	this->CodeItems.Add(this->LowerCaseItem);
 	this->CodeItems.Add(this->UpperCaseItem);
 	this->CodeItems.Add(this->OpenHeaderItem);
@@ -75,10 +92,16 @@ MainForm::MainForm(void)
 	this->ProjectItems.Add(this->NewFolderItem);
 	this->ProjectItems.Add(this->ResourcesItem);
 	this->ProjectItems.Add(this->SettingsItem);
+	this->ProjectItems.Add(this->StartupItem);
+	this->SolutionItems.Add(this->AddNewProjectItem);
+	this->SolutionItems.Add(this->AddProjectItem);
+	this->SolutionItems.Add(this->RefreshItem);
 	this->BuildItems.Add(this->BuildItem);
 	this->BuildItems.Add(this->RebuildItem);
 	this->BuildItems.Add(this->CleanItem);
-	this->BuildItems.Add(this->ExecuteItem);
+	this->BuildProjectItems.Add(this->BuildProjectItem);
+	this->BuildProjectItems.Add(this->RebuildProjectItem);
+	this->BuildProjectItems.Add(this->CleanProjectItem);
 	this->StepItems.Add(this->StepIntoItem);
 	this->StepItems.Add(this->StepOverItem);
 	this->StoppedItems.Add(this->StepOutItem);
@@ -90,6 +113,9 @@ MainForm::MainForm(void)
 	this->StepItems.Add(this->RunToItem);
 	this->StoppedItems.Add(this->WatchItem);
 	this->Pane.NodeActivated.Add(this, &MainForm::OnItemActivated);
+	this->Pane.RenameKey.Add(this, &MainForm::OnRenameItem);
+	this->Pane.DeleteKey.Add(this, &MainForm::OnDeleteItem);
+	this->Output.Errors.EntryActivated.Add(this, &MainForm::OnErrorEntry);
 	this->Output.LineActivated.Add(this, &MainForm::OnOutputLine);
 	this->Values.SetTarget(&this->Target);
 	this->Values.FrameChosen.Add(this, &MainForm::OnFrameChosen);
@@ -116,11 +142,9 @@ void MainForm::Start(const char *sFile)
 		{
 			return;
 		}
-		const char *sExtension = PROJECT_EXTENSION;
-		const uint uLength = strlen(sPath);
-		if(uLength > strlen(sExtension) && strcmpi(sPath + uLength - strlen(sExtension), sExtension) == 0)
+		if(Solution::IsSolutionFile(sPath))
 		{
-			(void)this->OpenProject(sPath);
+			(void)this->OpenSolution(sPath);
 		}
 		else{
 			(void)this->OpenDocument(sPath);
@@ -130,7 +154,7 @@ void MainForm::Start(const char *sFile)
 	SYSFILEINFO Info;
 	if(this->Recent.Count() && FileSystem::GetFileInfo(this->Recent[0].Text(), &Info))
 	{
-		(void)this->OpenProject(this->Recent[0]);
+		(void)this->OpenSolution(this->Recent[0]);
 	}
 }
 
@@ -164,9 +188,7 @@ void MainForm::SaveSettings(void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//The menus and the toolbar.
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//The places of the controls.
 
 //A number between two others. The smaller one if there is no room.
 static int Between(int iValue, int iMinimum, int iMaximum)
@@ -175,10 +197,28 @@ static int Between(int iValue, int iMinimum, int iMaximum)
 	return (iValue < iMinimum) ? iMinimum : iValue;
 }
 
+//Up to the end of its last button.
+static int WidthOf(ToolBar *pBar)
+{
+	int iWidth = 0;
+	for(int iPart = 0; pBar->PartArea(iPart).iWidth > 0; iPart++)
+	{
+		iWidth = pBar->PartArea(iPart).Right();
+	}
+	return iWidth;
+}
+
 void MainForm::PlaceControls(void)
 {
 	const Rect rContent = this->ContentRect();
-	this->Tools.SetBounds(rContent.iX, rContent.iY, rContent.iWidth, TOOLBAR_DEFAULT_HEIGHT);
+	int iX = rContent.iX + WidthOf(&this->Tools) + LIST_SPACE;
+	const int iListHeight = TOOLBAR_DEFAULT_HEIGHT - 2 * LIST_SPACE;
+	this->Tools.SetBounds(rContent.iX, rContent.iY, iX - rContent.iX, TOOLBAR_DEFAULT_HEIGHT);
+	this->ConfigurationBox.SetBounds(iX, rContent.iY + LIST_SPACE, CONFIGURATION_WIDTH, iListHeight);
+	iX += CONFIGURATION_WIDTH + LIST_SPACE;
+	this->StartupBox.SetBounds(iX, rContent.iY + LIST_SPACE, STARTUP_WIDTH, iListHeight);
+	iX += STARTUP_WIDTH + LIST_SPACE;
+	this->RunTools.SetBounds(iX, rContent.iY, (rContent.Right() > iX) ? rContent.Right() - iX : 0, TOOLBAR_DEFAULT_HEIGHT);
 	const int iTop = rContent.iY + TOOLBAR_DEFAULT_HEIGHT;
 	const int iHeight = rContent.Bottom() - iTop;
 	const int iMaxPane = rContent.iWidth - MIN_CODE_WIDTH - SPLITTER_SIZE;
@@ -191,6 +231,8 @@ void MainForm::PlaceControls(void)
 	const int iEnd = rContent.Bottom() - iOutput - (bBottom ? SPLITTER_SIZE : 0);
 	const int iValues = !this->bValues ? 0 : !this->bOutput ? iWidth : Between(this->iValueWidth, MIN_VALUE_WIDTH, iWidth - MIN_VALUE_WIDTH - SPLITTER_SIZE);
 
+	this->PaneTitle.SetVisible(this->bPane);
+	this->SearchBox.SetVisible(this->bPane);
 	this->Pane.SetVisible(this->bPane);
 	this->Bar.SetVisible(this->bPane);
 	this->Output.SetVisible(this->bOutput);
@@ -199,7 +241,10 @@ void MainForm::PlaceControls(void)
 	this->ValueBar.SetVisible(this->bValues && this->bOutput);
 	if(this->bPane)
 	{
-		this->Pane.SetBounds(rContent.iX, iTop, iPane, iHeight);
+		const int iTree = PANE_TITLE_HEIGHT + PANE_SEARCH_HEIGHT;
+		this->PaneTitle.SetBounds(rContent.iX + LIST_SPACE, iTop, iPane - LIST_SPACE, PANE_TITLE_HEIGHT);
+		this->SearchBox.SetBounds(rContent.iX, iTop + PANE_TITLE_HEIGHT, iPane, PANE_SEARCH_HEIGHT);
+		this->Pane.SetBounds(rContent.iX, iTop + iTree, iPane, iHeight - iTree);
 		this->Bar.SetLimits(MIN_PANE_WIDTH, iMaxPane);
 		this->Bar.SetBounds(rContent.iX + iPane, iTop, SPLITTER_SIZE, iHeight);
 	}
@@ -228,7 +273,74 @@ void MainForm::OnResize(void)
 
 bool MainForm::OnKeyDown(const KEYPRESS *pKey)
 {
+	if(pKey->uKey == KEY_ESCAPE && this->SearchBox.Focused() && this->SearchBox.Text()[0])
+	{
+		this->SearchBox.SetText("");
+		return true;
+	}
+	if((pKey->uKey == KEY_ARROWDOWN || pKey->uKey == KEY_RETURN) && this->SearchBox.Focused())
+	{
+		(void)this->Pane.SelectFirstMatch();
+		(void)this->Pane.Focus();
+		return true;
+	}
 	return this->MoreKeys.HandleShortcut(pKey) || Form::OnKeyDown(pKey);
+}
+
+bool MainForm::OnPreviewKey(const KEYPRESS *pKey)
+{
+	if(this->bSecondKey)
+	{
+		this->bSecondKey = false;
+		this->SecondKey(pKey);
+		return true;
+	}
+	if((pKey->uModifiers & (KEYMOD_CTRL | KEYMOD_ALT | KEYMOD_SHIFT)) != KEYMOD_CTRL)
+	{
+		return Form::OnPreviewKey(pKey);
+	}
+	if(pKey->uKey == KEY_K && this->Current() && !this->Current()->IsDesigned())
+	{
+		this->bSecondKey = true;
+		this->ShowMessage("Ctrl+K was pressed. C comments lines, U uncomments them, K toggles a bookmark, N and P go to the next and previous one.");
+		return true;
+	}
+	if(pKey->uKey == KEY_OF_SEMICOLON)
+	{
+		this->OnSearchKey(this);
+		return true;
+	}
+	return Form::OnPreviewKey(pKey);
+}
+
+//With or without Ctrl.
+void MainForm::SecondKey(const KEYPRESS *pKey)
+{
+	this->ShowMessage("");
+	switch(pKey->uKey)
+	{
+		case KEY_C:
+			this->CommentLines(true);
+			break;
+		case KEY_U:
+			this->CommentLines(false);
+			break;
+		case KEY_K:
+			this->OnBookmark(this);
+			break;
+		case KEY_N:
+			this->OnNextBookmark(this);
+			break;
+		case KEY_P:
+			this->OnPreviousBookmark(this);
+			break;
+		case KEY_L:
+			this->OnClearBookmarks(this);
+			break;
+		default:
+			this->ShowMessage("Ctrl+K with this key does nothing.");
+			break;
+	}
 }
 
 void MainForm::OnBar(Component *pSender)
@@ -254,6 +366,11 @@ void MainForm::OnHint(Component *pSender)
 	this->ShowMessage(this->Tools.Hint());
 }
 
+void MainForm::OnRunHint(Component *pSender)
+{
+	this->ShowMessage(this->RunTools.Hint());
+}
+
 void MainForm::ShowMessage(const char *sText)
 {
 	this->Status.SetText(sText);
@@ -269,8 +386,10 @@ void MainForm::UpdateState(void)
 {
 	Document *pDocument = this->Current();
 	const bool bText = pDocument && !pDocument->IsDesigned();
-	const bool bProject = this->Work.IsOpen();
-	const bool bIdle = bProject && !this->pBuild;
+	const bool bSolution = this->Work.IsOpen();
+	const bool bIdle = bSolution && !this->pBuild;
+	const bool bProject = this->CurrentProject() != NULL;
+	const bool bCanRun = bIdle && this->Work.Startup() && this->Work.IsAvailable(this->Work.StartupIndex());
 	bool bAnyModified = false;
 	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
 	{
@@ -278,9 +397,9 @@ void MainForm::UpdateState(void)
 	}
 
 	String Title;
-	if(bProject)
+	if(bSolution)
 	{
-		Title = this->Work.Name + " - ";
+		Title = this->Work.Name() + " - ";
 	}
 	Title += TOS_APP_NAME;
 	if(pDocument)
@@ -307,19 +426,30 @@ void MainForm::UpdateState(void)
 	{
 		this->ProjectItems[uItem]->SetEnabled(bProject);
 	}
+	for(uint uItem = 0; uItem < this->SolutionItems.Count(); uItem++)
+	{
+		this->SolutionItems[uItem]->SetEnabled(bSolution);
+	}
 	for(uint uItem = 0; uItem < this->BuildItems.Count(); uItem++)
 	{
 		this->BuildItems[uItem]->SetEnabled(bIdle);
 	}
-	const bool bCompile = bIdle && pDocument && Project::IsCompiled(Project::KindOf(pDocument->Path()))
-		&& this->Work.FindFile(this->Work.RelativePath(pDocument->Path()));
+	for(uint uItem = 0; uItem < this->BuildProjectItems.Count(); uItem++)
+	{
+		this->BuildProjectItems[uItem]->SetEnabled(bIdle && bProject);
+	}
+	this->ExecuteItem->SetEnabled(bCanRun);
+	this->ConfigurationBox.SetEnabled(bIdle);
+	this->StartupBox.SetEnabled(bIdle && this->Work.Count());
+	const Project *pOwner = pDocument ? this->ProjectOf(pDocument->Path()) : NULL;
+	const bool bCompile = bIdle && pOwner && pOwner->IsCompiled(pOwner->RelativePath(pDocument->Path()));
 	this->CompileItem->SetEnabled(bCompile);
 	this->StopBuildItem->SetEnabled(this->pBuild != NULL);
 	this->StopItem->SetEnabled(this->IsRunning());
 	const DEBUGSTATE eState = this->Target.State();
 	const bool bStopped = eState == DEBUG_STOPPED;
-	const bool bCanGo = bIdle && (eState == DEBUG_NONE || bStopped);
-	this->GoItem->SetText(bStopped ? "&Continue" : "&Go");
+	const bool bCanGo = bCanRun && (eState == DEBUG_NONE || bStopped);
+	this->GoItem->SetText(bStopped ? "&Continue" : "&Start debugging");
 	this->GoItem->SetEnabled(bCanGo);
 	this->RestartItem->SetEnabled(bIdle && eState != DEBUG_NONE);
 	this->BreakItem->SetEnabled(eState == DEBUG_RUNNING);
@@ -343,7 +473,7 @@ void MainForm::UpdateState(void)
 	this->CompileButton->SetEnabled(bCompile);
 	this->BuildButton->SetEnabled(bIdle);
 	this->StopBuildButton->SetEnabled(this->pBuild != NULL);
-	this->ExecuteButton->SetEnabled(bIdle);
+	this->ExecuteButton->SetEnabled(bCanRun);
 	this->GoButton->SetEnabled(bCanGo);
 	this->BreakButton->SetEnabled(eState == DEBUG_RUNNING);
 	this->StepIntoButton->SetEnabled(bCanGo);
@@ -362,7 +492,9 @@ void MainForm::UpdateState(void)
 void MainForm::OnViewMenu(Component *pSender)
 {
 	this->PaneItem->SetChecked(this->bPane);
-	this->OutputItem->SetChecked(this->bOutput);
+	this->OutputItem->SetChecked(this->bOutput && this->Output.Current() == OUTPUT_BUILD);
+	this->ErrorsItem->SetChecked(this->bOutput && this->Output.Current() == OUTPUT_ERRORS);
+	this->SyncItem->SetEnabled(this->Current() && this->ProjectOf(this->Current()->Path()));
 	this->NumbersItem->SetChecked(this->bLineNumbers);
 	this->AutomaticItem->SetChecked(this->Completion.Automatic());
 	this->CheckingItem->SetChecked(this->Completion.Checking());
@@ -372,28 +504,44 @@ void MainForm::OnViewMenu(Component *pSender)
 //Displays it and goes there, or hides it when it has the focus already.
 void MainForm::OnShowProject(Component *pSender)
 {
-	this->bPane = !(this->bPane && this->Pane.Focused());
+	this->bPane = !(this->bPane && (this->Pane.Focused() || this->SearchBox.Focused()));
 	this->PlaceControls();
 	if(this->bPane)
 	{
 		(void)this->Pane.Focus();
 	}
-	else if(this->Current())
+	else{
+		this->FocusDocument();
+	}
+}
+
+void MainForm::ShowOutputTab(OUTPUTTAB eTab)
+{
+	this->bOutput = !(this->bOutput && this->Output.Current() == eTab && this->Output.CurrentControl()->Focused());
+	this->PlaceControls();
+	if(this->bOutput)
 	{
-		this->Current()->Focus();
+		this->Output.Show(eTab);
+		(void)this->Output.CurrentControl()->Focus();
+	}
+	else{
+		this->FocusDocument();
 	}
 }
 
 void MainForm::OnShowOutput(Component *pSender)
 {
-	OutputView *pView = this->Output.View(this->Output.Current());
-	this->bOutput = !(this->bOutput && pView->Focused());
-	this->PlaceControls();
-	if(this->bOutput)
-	{
-		(void)pView->Focus();
-	}
-	else if(this->Current())
+	this->ShowOutputTab(OUTPUT_BUILD);
+}
+
+void MainForm::OnShowErrors(Component *pSender)
+{
+	this->ShowOutputTab(OUTPUT_ERRORS);
+}
+
+void MainForm::FocusDocument(void)
+{
+	if(this->Current())
 	{
 		this->Current()->Focus();
 	}
@@ -433,7 +581,8 @@ void MainForm::OnNoCompletion(Component *pSender)
 
 void MainForm::OnActivated(Component *pSender)
 {
-	this->CheckDisk();
+	this->RefreshFiles();
+	this->CheckDisk(false);
 	this->Completion.Recheck();
 }
 
@@ -444,7 +593,7 @@ void MainForm::OnExit(Component *pSender)
 
 bool MainForm::OnClosing(void)
 {
-	if(this->Work.IsOpen() ? !this->CloseProject() : !this->CloseAll())
+	if(!this->CloseSolution())
 	{
 		return false;
 	}
@@ -455,37 +604,35 @@ bool MainForm::OnClosing(void)
 void MainForm::OnKeyHelp(Component *pSender)
 {
 	MessageBox::Show(this,
-		"F7:  Build\n"
-		"Ctrl+F7:  Compile this file\n"
+		"Ctrl+Shift+B, F7:  Build solution\n"
+		"Ctrl+B, Ctrl+F7:  Build the project, compile this file\n"
 		"Ctrl+Break:  Stop build\n"
-		"F4, Shift+F4:  Next and previous error\n"
-		"Ctrl+F5:  Execute, without the debugger\n"
-		"Alt+F7:  Project settings\n"
+		"F8, Shift+F8:  Next and previous error\n"
+		"Alt+F7, Alt+Enter:  Properties\n"
 		"\n"
-		"F5:  Go, or continue\n"
+		"F5, Ctrl+F5:  Start or continue, start without debugging\n"
 		"Shift+F5, Ctrl+Shift+F5:  Stop, restart\n"
 		"F9:  Toggle breakpoint\n"
 		"F10, F11, Shift+F11:  Step over, into, out\n"
-		"Ctrl+F10:  Run to cursor\n"
-		"Ctrl+Break:  Break\n"
+		"Ctrl+F10, Ctrl+Break:  Run to cursor, break\n"
 		"Shift+F9:  QuickWatch\n"
 		"\n"
-		"Ctrl+Tab, Ctrl+F6:  Next file\n"
-		"Ctrl+F4:  Close file\n"
-		"Alt+0, Alt+2:  Workspace, output\n"
+		"Ctrl+Alt+L, Ctrl+;  Solution Explorer, search in it\n"
+		"Ctrl+Alt+O:  Output\n"
+		"Ctrl+Shift+A, Shift+Alt+A:  Add new item, existing item\n"
+		"Ctrl+Tab, Ctrl+F4:  Next file, close file\n"
 		"Shift+F7:  A form in the designer, or as text\n"
 		"\n"
 		"Ctrl+F, F3, Shift+F3:  Find, next, previous\n"
-		"Ctrl+F3:  Find the word at the cursor\n"
-		"Ctrl+H:  Replace\n"
-		"Ctrl+G:  Go to line\n"
+		"Ctrl+F3, Ctrl+Shift+F:  Find the word at the cursor, in files\n"
+		"Ctrl+H, Ctrl+G:  Replace, go to line\n"
 		"F12, Ctrl+F12:  Go to definition, declaration\n"
 		"Ctrl+-, Ctrl+Shift+-:  Go back, forward\n"
-		"Ctrl+]:  Matching brace\n"
-		"Ctrl+Space:  Complete the word\n"
-		"Ctrl+Shift+Space:  Display the parameters of a call\n"
-		"Ctrl+F2, F2, Shift+F2:  Bookmark, next, previous\n"
-		"Ctrl+Shift+G:  Open the header of this #include\n"
+		"Ctrl+], Ctrl+Shift+G:  Matching brace, header of this #include\n"
+		"Ctrl+Space, Ctrl+Shift+Space:  Complete the word, parameters\n"
+		"Ctrl+K, Ctrl+C and Ctrl+K, Ctrl+U:  Comment, uncomment lines\n"
+		"Ctrl+K, Ctrl+K and Ctrl+K, Ctrl+N or P:  Bookmark, next, previous\n"
+		"Ctrl+D, Alt+Up, Alt+Down:  Duplicate line, move lines\n"
 		"Ctrl+L, Ctrl+Shift+L:  Cut line, delete line\n"
 		"Ctrl+U, Ctrl+Shift+U:  Lower case, upper case", "Keys", MB_OK, ICON_NONE);
 }

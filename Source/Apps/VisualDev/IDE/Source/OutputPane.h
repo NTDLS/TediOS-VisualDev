@@ -11,6 +11,7 @@
 #include "Common/Forms/TabStrip.h"
 #include "Common/Scintilla/ScintillaEditor.h"
 #include "Common/BuildTools/Strings.h"
+#include "ErrorList.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -18,7 +19,8 @@ enum OUTPUTTAB {
 	OUTPUT_BUILD = 0,
 	OUTPUT_DEBUG,
 	OUTPUT_FIND,
-	OUTPUT_COUNT
+	OUTPUT_COUNT,
+	OUTPUT_ERRORS = OUTPUT_COUNT	//The Error List, which has no text.
 };
 
 //A place in a file that a line of the output is about.
@@ -55,8 +57,9 @@ public:
 	OutputPane(void);
 
 	void Show(OUTPUTTAB eTab);
-	OUTPUTTAB Current(void) { return (OUTPUTTAB)this->Tabs.SelectedIndex(); }
-	OutputView *View(OUTPUTTAB eTab) { return &this->Views[eTab]; }
+	OUTPUTTAB Current(void) { return (this->Tabs.SelectedIndex() == 0) ? OUTPUT_ERRORS : (OUTPUTTAB)(this->Tabs.SelectedIndex() - 1); }	//It comes first.
+	OutputView *View(OUTPUTTAB eTab) { return &this->Views[eTab]; }	//Not for OUTPUT_ERRORS.
+	Control *CurrentControl(void) { return (this->Current() == OUTPUT_ERRORS) ? this->Errors.Rows() : &this->Views[this->Current()]; }	//For the focus.
 	void ClearText(OUTPUTTAB eTab) { this->Views[eTab].ClearText(); }
 	void Append(OUTPUTTAB eTab, const char *sText) { this->Views[eTab].Append(sText); }
 	String Line(OUTPUTTAB eTab, int iLine);
@@ -64,6 +67,11 @@ public:
 	void SelectLine(OUTPUTTAB eTab, int iLine);
 
 	static bool FindPlace(const String &Line, OUTPUTPLACE *pOut);	//False if it has none.
+	static bool ReadError(const String &Line, ERRORENTRY *pOut);	//Of the build, without the project. False if it is no error or warning.
+	//"3>" at the start of a line is the number of its project, 0 without one. *psText is what comes after it.
+	static uint ReadNumberOf(const char **psText);
+
+	ErrorList Errors;
 
 	EventHandler LineActivated;		//The cursor of the current view is in the line.
 

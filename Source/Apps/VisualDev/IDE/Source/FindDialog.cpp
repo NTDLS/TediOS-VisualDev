@@ -32,6 +32,8 @@ FindDialog::FindDialog(FINDMODE eMode, FINDSETTINGS *pSettings, ScintillaEditor 
 	this->UpBox.SetVisible(eMode == FINDMODE_FIND);
 	this->SystemBox.SetChecked(pSettings->bSystem);
 	this->SystemBox.SetVisible(eMode == FINDMODE_FILES);
+	this->ScopeBox.SetSelectedIndex(pSettings->eScope);
+	this->ScopeBox.SetVisible(eMode == FINDMODE_FILES);
 	this->ReplaceLabel.SetVisible(bReplace);
 	this->ReplaceBox.SetVisible(bReplace);
 	this->ReplaceButton.SetVisible(bReplace);
@@ -60,6 +62,7 @@ bool FindDialog::Take(void)
 	if(this->eMode == FINDMODE_FILES)
 	{
 		this->pSettings->bSystem = this->SystemBox.Checked();
+		this->pSettings->eScope = (FINDSCOPE)this->ScopeBox.SelectedIndex();
 	}
 	return !this->pSettings->Find.IsEmpty();
 }

@@ -149,7 +149,8 @@ bool CodeCompletion::SearchFiles(void)
 	this->bSearched = true;
 	char sSystem[APPLICATION_MAX_PATH];
 	const CodePlace Declared = this->Server.Declaration();
-	if(!this->pProject || !this->pProject->IsOpen()
+	const Project *pProject = (this->pSolution && this->pAskedIn) ? this->pSolution->ProjectOf(this->pAskedIn->Path()) : NULL;
+	if(!pProject
 		|| (FindSystemFile("Development", sSystem) && Declared.Path.Start(strlen(sSystem)).IsSameName(sSystem)))
 	{
 		return false; //The SDK has no sources.
@@ -157,19 +158,16 @@ bool CodeCompletion::SearchFiles(void)
 	const String Start = Files::WithoutExtension(Files::Name(Declared.Path));
 	for(int iPass = 0; iPass < 2; iPass++)
 	{
-		for(uint uFolder = 0; uFolder < this->pProject->Folders.Count(); uFolder++)
+		const List<String> &Names = pProject->Files();
+		for(uint uFile = 0; uFile < Names.Count() && this->SearchedFiles.Count() < MAX_FILES; uFile++)
 		{
-			const List<String> &Names = this->pProject->Folders[uFolder].Files;
-			for(uint uFile = 0; uFile < Names.Count() && this->SearchedFiles.Count() < MAX_FILES; uFile++)
+			const bool bSame = Files::WithoutExtension(Files::Name(Names[uFile])).IsSameName(Start.Text());
+			const FILEKIND eKind = Project::KindOf(Names[uFile]);
+			const String Path = pProject->FullPath(Names[uFile]);
+			if(bSame == (iPass == 0) && (eKind == FILEKIND_CPP || eKind == FILEKIND_C || eKind == FILEKIND_HEADER) && !Path.IsSameName(Declared.Path.Text())
+				&& this->TellFile(Path))
 			{
-				const bool bSame = Files::WithoutExtension(Files::Name(Names[uFile])).IsSameName(Start.Text());
-				const FILEKIND eKind = Project::KindOf(Names[uFile]);
-				const String Path = this->pProject->FullPath(Names[uFile]);
-				if(bSame == (iPass == 0) && (eKind == FILEKIND_CPP || eKind == FILEKIND_C || eKind == FILEKIND_HEADER) && !Path.IsSameName(Declared.Path.Text())
-					&& this->TellFile(Path))
-				{
-					this->SearchedFiles.Add(Path);
-				}
+				this->SearchedFiles.Add(Path);
 			}
 		}
 	}

@@ -1,25 +1,101 @@
 Type: DialogForm
 Include: DialogForm.h
-Text: Project settings
+Text: Project properties
 BorderStyle: Fixed
-ClientSize: [560, 380]
+ClientSize: [560, 418]
 CanMinimize: false
 CanMaximize: false
 ShowInTaskbar: false
 AcceptButton: OkButton
 CancelButton: StopButton
 Controls:
+  ConfigurationLabel:
+    Type: Label
+    Text: "Configuration:"
+    Location: [12, 16]
+  ConfigurationBox:
+    Type: ComboBox
+    Location: [110, 12]
+    Size: [226, 24]
+    SelectedIndexChanged: OnConfiguration
+  NewButton:
+    Type: Button
+    Text: "&New..."
+    Location: [356, 11]
+    Size: [90, 26]
+    Click: OnNew
+  RemoveButton:
+    Type: Button
+    Text: "&Remove"
+    Location: [458, 11]
+    Size: [90, 26]
+    Click: OnRemove
   Pages:
     Type: TabStrip
-    Location: [12, 12]
+    Location: [12, 50]
     Size: [536, 24]
-    Items: [General, C/C++, Link]
+    Items: [Configuration, General, Compiler, Linker, Files]
     SelectedIndexChanged: OnPage
-  # Only the page of the tab is visible.
+  # Only the page of the tab is visible. This one is for the configuration that is chosen above, the others are for all of them.
+  ConfigurationPage:
+    Type: Panel
+    Location: [12, 74]
+    Size: [536, 290]
+    Controls:
+      OutputLabel:
+        Type: Label
+        Text: "Output file, .bxe for an application or .bxl for a library:"
+        Location: [12, 10]
+      OutputBox:
+        Type: TextBox
+        Location: [12, 30]
+        Size: [512, 24]
+        MaxLength: 2000
+      OptimizeLabel:
+        Type: Label
+        Text: "Optimize:"
+        Location: [12, 64]
+      OptimizeBox:
+        Type: ComboBox
+        Location: [12, 84]
+        Size: [250, 24]
+        Items: ["Nothing, compiles faster", Speed, Size]
+      DebugBox:
+        Type: CheckBox
+        Text: Information for the debugger (-g)
+        Location: [280, 86]
+      OwnDefinesLabel:
+        Type: Label
+        Text: "Defines, like DEBUG; SIZE=10:"
+        Location: [12, 118]
+      OwnDefinesBox:
+        Type: TextBox
+        Location: [12, 138]
+        Size: [512, 24]
+        MaxLength: 2000
+      OwnCompilerLabel:
+        Type: Label
+        Text: "More options for the compiler:"
+        Location: [12, 172]
+      OwnCompilerBox:
+        Type: TextBox
+        Location: [12, 192]
+        Size: [512, 24]
+        MaxLength: 2000
+      OwnLinkerLabel:
+        Type: Label
+        Text: "More options for the linker:"
+        Location: [12, 226]
+      OwnLinkerBox:
+        Type: TextBox
+        Location: [12, 246]
+        Size: [512, 24]
+        MaxLength: 2000
   GeneralPage:
     Type: Panel
-    Location: [12, 36]
+    Location: [12, 74]
     Size: [536, 290]
+    Visible: false
     Controls:
       NameLabel:
         Type: Label
@@ -30,36 +106,31 @@ Controls:
         Location: [12, 30]
         Size: [512, 24]
         MaxLength: 2000
-      OutputLabel:
-        Type: Label
-        Text: "Output file, .bxe for an application or .bxl for a library:"
-        Location: [12, 64]
-      OutputBox:
-        Type: TextBox
-        Location: [12, 84]
-        Size: [512, 24]
-        MaxLength: 2000
       IntermediateLabel:
         Type: Label
-        Text: "Directory for the objects:"
-        Location: [12, 118]
+        Text: "Directory for the objects, each configuration has its own in it:"
+        Location: [12, 64]
       IntermediateBox:
         Type: TextBox
-        Location: [12, 138]
+        Location: [12, 84]
         Size: [512, 24]
         MaxLength: 2000
       ArgumentsLabel:
         Type: Label
         Text: "Arguments to run it with:"
-        Location: [12, 172]
+        Location: [12, 118]
       ArgumentsBox:
         Type: TextBox
-        Location: [12, 192]
+        Location: [12, 138]
         Size: [512, 24]
         MaxLength: 2000
+      SystemBox:
+        Type: CheckBox
+        Text: A part of TediOS, with the headers of its source
+        Location: [12, 180]
   CompilerPage:
     Type: Panel
-    Location: [12, 36]
+    Location: [12, 74]
     Size: [536, 290]
     Visible: false
     Controls:
@@ -74,7 +145,7 @@ Controls:
         MaxLength: 2000
       DefinesLabel:
         Type: Label
-        Text: "Defines, like DEBUG; SIZE=10:"
+        Text: "Defines for all configurations:"
         Location: [12, 64]
       DefinesBox:
         Type: TextBox
@@ -83,7 +154,7 @@ Controls:
         MaxLength: 2000
       CompilerLabel:
         Type: Label
-        Text: "More options for the compiler:"
+        Text: "More options for the compiler, for all configurations:"
         Location: [12, 118]
       CompilerBox:
         Type: TextBox
@@ -94,31 +165,18 @@ Controls:
         Type: Label
         Text: "Standard of C++:"
         Location: [12, 172]
-      OptimizeLabel:
-        Type: Label
-        Text: "Optimize:"
-        Location: [268, 172]
       StandardBox:
         Type: ComboBox
         Location: [12, 192]
-        Size: [244, 24]
+        Size: [250, 24]
         Items: ["gnu++98", "gnu++11", "gnu++14", "gnu++17", "gnu++20", "gnu++23"]
-      OptimizeBox:
-        Type: ComboBox
-        Location: [268, 192]
-        Size: [256, 24]
-        Items: ["Nothing, compiles faster", Speed, Size]
       WarningsBox:
         Type: CheckBox
         Text: Warnings (-Wall)
-        Location: [12, 226]
-      DebugBox:
-        Type: CheckBox
-        Text: Debug information (-g)
-        Location: [268, 226]
+        Location: [280, 194]
   LinkerPage:
     Type: Panel
-    Location: [12, 36]
+    Location: [12, 74]
     Size: [536, 290]
     Visible: false
     Controls:
@@ -142,22 +200,61 @@ Controls:
         MaxLength: 2000
       LinkerLabel:
         Type: Label
-        Text: "More options for the linker:"
+        Text: "More options for the linker, for all configurations:"
         Location: [12, 118]
       LinkerBox:
         Type: TextBox
         Location: [12, 138]
         Size: [512, 24]
         MaxLength: 2000
+  FilesPage:
+    Type: Panel
+    Location: [12, 74]
+    Size: [536, 290]
+    Visible: false
+    Controls:
+      FilesLabel:
+        Type: Label
+        Text: "All files in the directory of the project belong to it, except these:"
+        Location: [12, 10]
+        Size: [512, 40]
+        AutoSize: false
+      IgnoredLabel:
+        Type: Label
+        Text: "Not displayed and not compiled, like *.log, or Old\\ for a directory:"
+        Location: [12, 58]
+      IgnoredBox:
+        Type: TextBox
+        Location: [12, 78]
+        Size: [512, 24]
+        MaxLength: 2000
+      ExcludedLabel:
+        Type: Label
+        Text: "Displayed, but not compiled:"
+        Location: [12, 112]
+      ExcludedBox:
+        Type: TextBox
+        Location: [12, 132]
+        Size: [512, 24]
+        MaxLength: 2000
+      LinksLabel:
+        Type: Label
+        Text: "Files of other directories that also belong to it:"
+        Location: [12, 166]
+      LinksBox:
+        Type: TextBox
+        Location: [12, 186]
+        Size: [512, 24]
+        MaxLength: 2000
   OkButton:
     Type: Button
     Text: OK
-    Location: [356, 342]
+    Location: [356, 380]
     Size: [90, 26]
     Click: OnOk
   StopButton:
     Type: Button
     Text: Cancel
-    Location: [458, 342]
+    Location: [458, 380]
     Size: [90, 26]
     DialogResult: Cancel

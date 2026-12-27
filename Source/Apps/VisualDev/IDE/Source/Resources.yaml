@@ -10,3 +10,13 @@ images:
   CodeFileKind: Icons/CodeFile_16.png
   FolderKind: Icons/Folder_16.png
   TextKind: Icons/Text_16.png
+  # The Solution Explorer.
+  SolutionItem: Icons/Cubes_16.png
+  ProjectItem: Icons/Application_16.png
+  LibraryItem: Icons/Books_16.png
+  FormItem: Icons/Form_16.png
+  ImageItem: Icons/Images_16.png
+  DocumentItem: Icons/Document_16.png
+  # The Error List.
+  ErrorRow: Icons/Abort_16.png
+  WarningRow: Icons/Warning_16.png

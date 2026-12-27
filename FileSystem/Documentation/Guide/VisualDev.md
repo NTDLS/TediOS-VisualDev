@@ -4,8 +4,8 @@ Visual Dev writes, builds, runs and debugs applications for TediOS, in TediOS. I
 
 | Part | What it is |
 |---|---|
-| `\Apps\VisualDev\VisualDev.bxe` | The form: the project at the left, the files in tabs, and the output at the bottom |
-| `\Apps\Utility\VdBuild.bxe` | [`vdbuild`](#vdbuild): builds a project. Visual Dev starts it, and a batch file can too |
+| `\Apps\VisualDev\VisualDev.bxe` | The form: the Solution Explorer at the left, the files in tabs, and the Error List and the output at the bottom |
+| `\Apps\Utility\VdBuild.bxe` | [`vdbuild`](#vdbuild): builds a project or a solution. Visual Dev starts it, and a batch file can too |
 
 The compilers are [`gcc` and `g++`](../Libraries/GCC.md), and [`nasm`](../Libraries/Nasm.md) for assembly. The headers and libraries are those of [the SDK](SDK.md), in `\Development`, without any settings.
 [`clangd`](../Libraries/Clangd.md) knows what can come [next in the code](#completing-code), [what is wrong](#errors-while-typing) in it, and where a name is [defined](#going-to-a-definition).
@@ -14,52 +14,80 @@ Compiling C++ needs memory: give a virtual machine 1 GB or more.
 ## The first application
 
 1. *File*, *New project...*, and choose *Application with forms*. It gets a directory with its name, normally in `C:\Projects`.
-2. F7 builds it. The messages are in *Build*, at the bottom.
+2. Ctrl+Shift+B builds it. The messages are in *Output*, at the bottom, and what is wrong in the *Error List*.
 3. F5 builds what has changed and starts it. What it prints with `printf()` is in *Debug*.
 4. F9 sets a breakpoint in the line with the cursor. The next F5 stops there, see [Debugging](#debugging).
 
-After an error, F4 goes to its line. A double click on a message does that too. The lines with errors have a red mark at the left, and those with
+After an error, F8 goes to its line. A double click in the *Error List* or on a message does that too. The lines with errors have a red mark at the left, and those with
 warnings a yellow one.
 
-`visualdev <file>` opens a project or a file. Without one it opens the last project, with the tabs that it had.
+`visualdev <file>` opens a solution, a project or a file. Without one it opens the last solution, with the tabs that it had.
+
+## Solutions and projects
+
+A **project** makes one application or library. It is a directory with a `.vdproj` file, and [every file in it](#the-solution-explorer) belongs to it. A **solution** is a `.vdsln` file with
+the list of its projects, which can be anywhere below or beside it. A project can be in several solutions, and it can be opened without one: then it is a solution with one project,
+which gets a file when you add a second one.
+
+The two lists in the toolbar say what is built and what runs:
+
+| List | What it is |
+|---|---|
+| The first | The [configuration](#the-properties) of all projects: *Debug* for finding errors, *Release* for others to use |
+| The second | The startup project, which is bold in the Solution Explorer. F5 runs and debugs it. There is only one at a time |
+
+*Build solution* builds all projects. F5 builds only the startup project, and the projects whose libraries it uses. When a project names the library of another one in *Libraries*, that one
+is always built first.
+
+*File*, *New project...* makes a project, and a solution for it or a place in the one that is open. *Blank solution* makes only a solution.
+*Project*, *Add existing project...* takes one that is there already.
+
+The applications of TediOS and its games have them too: `Source\Apps\Apps.vdsln` and `Source\TestApps\TestApps.vdsln` in `TediOS-System`, and `Source\Apps\Games.vdsln` in `TediOS-Games`.
+Open one of them after you have [the source](Building.md#in-tedios) on the disk. The [same projects](Building.md#the-project-of-an-application) are built on Windows.
 
 ## Keys
 
-They are those of Visual C++ 6.0. F1 displays them.
+They are those of Visual Studio. F1 displays them.
 
 | Key | What it does |
 |---|---|
-| F7 | Build: compiles what has changed, and links |
+| Ctrl+Shift+B, F7 | Builds the solution: compiles what has changed, and links |
+| Ctrl+B | Builds only the project that is selected, or that of the file |
 | Ctrl+F7 | Compiles only this file |
 | Ctrl+Break | Stops the build. While something is debugged: stops the application where it is |
-| F4, Shift+F4 | The next and previous error, or the next line that *Find in Files* found |
-| Ctrl+F5 | Execute: builds, and starts the application on its own, without the debugger |
-| F5 | Go: builds, and debugs the application. When it has stopped, it continues |
+| F8, Shift+F8 | Also F4 and Shift+F4: the next and previous error, or the next line that *Find in Files* found |
+| Ctrl+F5 | Builds the startup project, and starts it on its own, without the debugger |
+| F5 | Builds the startup project, and debugs the application. When it has stopped, it continues |
 | Shift+F5, Ctrl+Shift+F5 | Terminates the application. With Ctrl it is started again |
 | F9, Ctrl+Shift+F9 | Sets or removes a breakpoint, removes all of them |
 | F10, F11 | Step over a line, or into the function that it calls. When nothing runs, they start the application and stop at its first line |
 | Shift+F11 | Step out: until the function has returned |
 | Ctrl+F10 | Run to the cursor |
 | Shift+F9 | [QuickWatch](#values) |
-| Alt+F7 | The settings of the project |
-| Alt+0, Alt+2 | The project and the output. Again hides it |
+| Alt+F7, Alt+Enter | The [properties](#the-properties) of the project |
+| Ctrl+Alt+L, Ctrl+Alt+O | The Solution Explorer and the output. Again hides it |
+| Ctrl+; | Searches in the Solution Explorer |
+| Ctrl+Shift+A, Shift+Alt+A | Adds a new file, or one that is there already |
 | Shift+F7 | A form in the [designer](Forms.md#the-designer), or as text |
 | Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S | A new file, open, save, save all |
-| Ctrl+Shift+N, Ctrl+Shift+O | A new project, another project |
+| Ctrl+Shift+N, Ctrl+Shift+O | A new project, another project or solution |
 | Ctrl+Tab, Ctrl+F6 | The next tab. With Shift the previous one |
 | Ctrl+F4 | Closes the tab. The middle mouse button on a tab does that too |
 | Ctrl+F | Find, with the word at the cursor |
 | F3, Shift+F3 | The next and previous one |
 | Ctrl+F3, Ctrl+Shift+F3 | The next and previous place of the word at the cursor |
 | Ctrl+H | Replace |
-| Ctrl+Shift+F | Find in Files: all files of the project, and the headers of the SDK if you want |
+| Ctrl+Shift+F | Find in Files: all files of the solution, one project or the open files, and the headers of the SDK if you want |
 | Ctrl+G | Go to a line |
 | Ctrl+] | The matching brace |
 | F12, or Ctrl and a click | Goes to where the name is [defined](#going-to-a-definition) |
 | Ctrl+F12 | Goes to where it is declared |
 | Ctrl+-, Ctrl+Shift+- | Back to where you jumped from, and forward again |
-| Ctrl+F2 | Sets or removes a bookmark, a blue mark |
-| F2, Shift+F2, Ctrl+Shift+F2 | The next bookmark, the previous one, remove all |
+| Ctrl+K, Ctrl+C | Makes comments of the selected lines. Ctrl+K, Ctrl+U makes code of them again |
+| Ctrl+D | Copies the line, or what is selected |
+| Alt+Up, Alt+Down | Moves the selected lines |
+| Ctrl+F2, or Ctrl+K, Ctrl+K | Sets or removes a bookmark, a blue mark |
+| F2, Shift+F2, Ctrl+Shift+F2 | The next bookmark, the previous one, remove all. Also Ctrl+K and then Ctrl+N, Ctrl+P or Ctrl+L |
 | Ctrl+Shift+G | Opens the header of the `#include` in this line |
 | Ctrl+Space | [Completes the word](#completing-code), or displays what can come here |
 | Ctrl+Shift+Space | Displays the [parameters](#parameters) of the call that the cursor is in |
@@ -102,8 +130,8 @@ When none does, for example with too many parameters, there is no hint. Esc clos
 Half a second after the last key, what is wrong gets a wavy line: red for an error, yellow for a warning. Rest the mouse on it to read why. With the cursor in it, the reason is in the
 status bar too. No build is needed for that, and nothing has to be saved: a change in a header counts for the other tabs at once.
 
-The options are those of the [project](#the-settings), also the warnings that you turn on or off with `-W`. It is `clang` that reads the code here, and `gcc` that builds it, so in rare cases
-one of them does not like what is fine for the other. The bars at the left of the lines, F4 and the output are always from the last build.
+The options are those of the [project](#the-properties), also the warnings that you turn on or off with `-W`. It is `clang` that reads the code here, and `gcc` that builds it, so in rare cases
+one of them does not like what is fine for the other. The bars at the left of the lines, F8, the *Error List* and the output are always from the last build.
 
 *View*, *Errors while typing* turns it off. When *Complete while typing* and *Descriptions at the mouse* are off too, `clangd` does not run until you press
 Ctrl+Space or F12.
@@ -121,15 +149,15 @@ F12 goes to the definition of the name at the cursor: a function, a class, a var
 click goes there. On the definition itself, F12 goes to the declaration in the header, and back. Ctrl+F12 always goes to the declaration.
 
 The function can be in any file of the project, also in one that is not open. The first time in another file takes a moment longer: `clangd` reads up to 8 files that have the name in
-them. The functions of TediOS are only declared in the SDK, so F12 goes to their header. When there is more than one place, all of them are in *Find in Files*, and F4 goes to the next one.
+them. The functions of TediOS are only declared in the SDK, so F12 goes to their header. When there is more than one place, all of them are in *Find in Files*, and F8 goes to the next one.
 
-Ctrl+- goes back to where you were, also after F4, a line number or the header of an `#include`. Ctrl+Shift+- goes forward again.
+Ctrl+- goes back to where you were, also after F8, a line number or the header of an `#include`. Ctrl+Shift+- goes forward again.
 
 ## Debugging
 
 F5 starts the application with the debugger. A click at the left of a line, or F9, sets a breakpoint: a red circle. The application stops before it executes that
 line, and Visual Dev comes to the front with a yellow arrow at it. A breakpoint in a line without code moves to the next one that has some. They can be
-set and removed at any time, also while the application runs, and they stay with the project.
+set and removed at any time, also while the application runs, and they stay with the solution.
 
 An application also stops when it does something wrong, like writing to a pointer that is `NULL`, and when `abort()` is called or nothing catches an exception. Then
 the line that did it is there, with all values. Continuing terminates it.
@@ -141,12 +169,12 @@ At the right of the output, these are displayed while something is debugged:
 | Tab | What is in it |
 |---|---|
 | *Variables* | The parameters and variables of the function, and `this` |
-| *Watch* | Expressions of your own. Type one in the last row. Del removes one. They stay with the project |
+| *Watch* | Expressions of your own. Type one in the last row. Del removes one. They stay with the solution |
 | *Call Stack* | The functions that called each other. A double click on one goes to its line, with a green arrow, and displays its variables |
 | *Threads* | All threads, and where they are. A double click displays the call stack of one |
 
-**Build with *Optimize* on *none* for debugging.** The projects of the templates have that. In an optimized application the steps jump, since its code is in another order, and
-variables that are only in registers often have no value. *Debug information* has to be on, which it is unless you turn it off.
+**Choose *Debug* in the toolbar for debugging.** *Release* has no information for the debugger, so breakpoints and steps do not work there. When it has some and is optimized, the steps
+jump, since its code is in another order, and variables that are only in registers often have no value.
 
 A console application runs in a form of its own, with its input and output. The text of an application with forms is in *Debug*.
 
@@ -177,27 +205,53 @@ library as they are inside.
 ## Building
 
 - A build first saves all files that have a name.
+- With several projects, each line of the output starts with the number of its project, like `2>`. The last line says how many were built, failed, had no changes, or were left out because
+  a library that they need has failed.
+- Each project has its own directory for each configuration, so changing between *Debug* and *Release* does not compile everything again.
 - A console application gets a form of its own, which stays until a key is pressed. That is also the case with F5: it can ask for input there.
+- The application starts in the directory of its project.
 - The linker can not replace an application that runs. Visual Dev asks to stop it when it started it.
-- A file that another application changed is read again. If it has changes here too, Visual Dev asks.
 
-## The project pane
+The *Error List* has the errors and warnings, with their project, file and line. A click on the name of a column sorts them. The check boxes hide the errors or the warnings, and the list
+at the left has only those of the current project or file. After a build with errors it is displayed by itself.
 
-The right button adds, renames and removes files and folders. **Removing a file only takes it out of the project**: it stays on the disk. Del does the same.
-*Delete the file* also moves it to the [Trash Bin](Desktop.md#the-trash-bin) and closes its tab. It only asks when the file has changes that are not saved, or can not go there.
-Renaming a file also renames it on the disk. Its tab stays open, with its breakpoints and what was not saved. The
-folders are only there: they are no directories. A file can be dragged to another one.
+## The Solution Explorer
+
+It has **all files that are in the directory of a project**, and compiles those that are sources. There is no list of them: a file that you, another application or an assistant over
+[MCP](McpServ.md) puts there is in the project a second later, and one that is deleted is gone. A file that is open and has no changes here is read again. If it has changes, Visual Dev asks.
+
+What does not belong to it is ignored: `Bin`, `Obj`, `.git`, `.vs`, `*.bak` and `*.vduser`, or what the [properties](#the-properties) of the project say. The solution has a list too,
+for all of its projects.
+
+| Item of the menu | What it does |
+|---|---|
+| *Add* | A new file or form, an existing one or a new directory, in the directory that is selected. A file of another place is copied, or stays there and the project gets a link to it |
+| *Exclude from the build* | The file or directory stays there, in gray, but is not compiled |
+| *Compile*, *Build*, *Rebuild*, *Clean* | Only this file or project |
+| *Set as startup project* | F5 runs it from now on |
+| *Rename* | F2: on the disk too. Its tab stays open, with its breakpoints and what was not saved |
+| *Delete* | Del: moves it to the [Trash Bin](Desktop.md#the-trash-bin), after a question |
+| *Remove from the solution*, *Remove from the project* | For a project and a link. The files stay on the disk |
+
+A file or directory that is dragged to another directory moves there, also to another project. The box above the tree displays only the files with the text that you type, and Esc
+displays all again.
 
 The files that Visual Dev makes are below the one that they are made from: `MainFormDesign.h` and `MainFormDesign.cpp` below `MainForm.form`, and `Resources.h` and
 `Resources.cpp` below `Resources.yaml`. The "+" displays them, and a double click opens them. They can not be changed, renamed or deleted there, because they are written again.
 
-## The settings
+A project whose file is missing or has a mistake is gray, with *(unavailable)*. The others work without it.
+
+## The properties
+
+The list at the top has the configurations of the project. The first page is for the one that is chosen there, the others are for all of them. *New* makes a copy of it with another name.
 
 | Page | What is in it |
 |---|---|
-| *General* | The name, the output file, the directory for the objects, and the arguments that the application gets |
-| *C/C++* | The directories with headers, the defines, more options, the standard of C++, and how to optimize |
-| *Link* | Libraries of your own, the directories that they are in, and more options |
+| *Configuration* | The output file, how to optimize, the information for the debugger, and more defines and options |
+| *General* | The name, the directory for the objects, the arguments that the application gets, and whether it is a part of TediOS |
+| *Compiler* | The directories with headers, the defines, more options, the standard of C++, and the warnings |
+| *Linker* | Libraries of your own, the directories that they are in, and more options |
+| *Files* | What is ignored, what is displayed but not compiled, and the links |
 
 An output that ends in `.bxl` makes a library, which applications load when they start. To use one:
 
@@ -224,33 +278,31 @@ The `.vdproj` file is JSON. Paths are from its directory, with `/`:
 ```json
 {
   "name": "Hello",
-  "output": "Bin/Hello.bxe",
-  "intermediate": "Obj",
   "headers": ["Include", "../Shared/Include"],
-  "arguments": "",
   "compiler": {
     "standard": "gnu++17",
-    "optimize": "speed",
     "warnings": true,
-    "debug": true,
-    "defines": ["DEBUG", "SIZE=10"],
-    "options": ""
+    "defines": ["SIZE=10"]
   },
   "linker": {
-    "libraries": [],
-    "directories": [],
-    "options": ""
+    "libraries": ["MYLIB"],
+    "directories": ["../MyLib/Bin/Release"]
   },
-  "layout": [
+  "ignore": ["Bin/", "Obj/", "*.log"],
+  "exclude": ["Source/Old/"],
+  "configurations": [
     {
-      "folder": "Source Files",
-      "files": [
-        "Source/Main.cpp"
-      ]
+      "name": "Debug",
+      "output": "Bin/Debug/Hello.bxe",
+      "optimize": "none",
+      "debug": true,
+      "defines": ["DEBUG"]
     },
     {
-      "folder": "Header Files",
-      "files": []
+      "name": "Release",
+      "output": "Bin/Release/Hello.bxe",
+      "optimize": "speed",
+      "debug": false
     }
   ]
 }
@@ -259,39 +311,75 @@ The `.vdproj` file is JSON. Paths are from its directory, with `/`:
 | Name | What it is | Without it |
 |---|---|---|
 | `name` | The name of the project | That of the file |
-| `output` | The application (`.bxe`) or library (`.bxl`) | The name with `.bxe`, next to the project |
-| `intermediate` | The directory for the objects. It can always be deleted | `Obj` |
-| `headers` | Where `#include` looks, besides the SDK | None |
-| `arguments` | For running it | None |
-| `compiler.standard` | `-std`, for C++ | `gnu++17` |
-| `compiler.optimize` | `none`, `speed` or `size` | `speed` |
-| `compiler.warnings` | `-Wall` | `true` |
-| `compiler.debug` | `-g`: information for the debugger. Also `-femit-class-debug-always` for C++, so that it knows what is in a `Form`, and `-g -F dwarf` for `nasm` | `true` |
-| `compiler.defines` | `NAME` or `NAME=value`. For `nasm` too | None |
-| `compiler.options`, `linker.options` | As they are typed. Not for `nasm` | None |
-| `linker.libraries`, `linker.directories` | `-l` and `-L` | None |
-| `layout` | The folders of the pane, with their files | None |
+| `system` | It is built like TediOS itself: headers are `"Common/Forms/Forms.h"`, from the source, and it has the `ApplicationMain()`, the options and the libraries of [an application of TediOS](Building.md#the-project-of-an-application). The source of `TediOS-System` has to be above it, or next to one of the directories above it | `false` |
+| `intermediate` | The directory for the objects. Each configuration has its own in it | `Obj` |
+| `arguments` | What the application gets when it is run from here | None |
+| `headers` | Directories in which `#include` looks | None. `Source`, and those of the SDK, are always there |
+| `compiler` | `standard` of C++, `warnings`, and for all configurations `defines` and `options` | `gnu++17`, and with warnings |
+| `linker` | `libraries`, the `directories` that they are in, and `options` | Only what is in the SDK |
+| `ignore` | What is not displayed and not compiled | `Bin/`, `Obj/`, `.git/`, `.vs/`, `*.bak` and `*.vduser` |
+| `exclude` | What is displayed, but not compiled | None |
+| `links` | Files outside of the directory that belong to it | None |
+| `configurations` | Each has a `name`, and with only its own values `output`, `optimize` (`none`, `speed` or `size`), `debug`, `defines`, `compilerOptions` and `linkerOptions` | *Debug* and *Release*, which build `Bin/<Configuration>/<Name>.bxe` |
+
+A pattern in `ignore` and `exclude` is the name of a file or directory at any place, like `*.log`, or with a `/` a path from the project. With a `/` at the end it is only for directories.
 
 The end of a file says what happens to it: `.cpp`, `.cc` and `.cxx` are C++, `.c` is C, `.s` is assembly for `as`, and `.asm` is for `nasm`. The others are not
 compiled, except [`Resources.yaml`](Resources.md) and [`.form`](Forms.md) files. Visual Dev writes the whole file again when something changes, so other names in it are lost.
 
+A `.vdsln` file has the projects, and what all of them ignore. Its name is that of the file:
+
+```json
+{
+  "projects": [
+    "Hello/Hello.vdproj",
+    "MyLib/MyLib.vdproj"
+  ],
+  "ignore": ["*.tmp"]
+}
+```
+
+Next to it, or next to the project when there is no solution, a `.vduser` file has what is only for you: the configuration, the startup project, the tabs, the breakpoints, the watches and
+the open directories. It does not belong in git.
+
 ## vdbuild
 
 ```
-vdbuild [project.vdproj] [/rebuild | /clean | /compile <file>]
+vdbuild [file.vdsln | file.vdproj] [options]
 ```
 
-Without a project, it is the only one in the current directory. The exit code is 0, or 1 after an error, so `vdbuild Hello.vdproj && Bin\Hello` works.
+Without a file, it is the only solution in the current directory, or else the only project. The exit code is 0, or 1 after an error, so `vdbuild Hello.vdproj && Bin\Debug\Hello` works.
+
+| Option | What it does |
+|---|---|
+| `/configuration <name>`, `/c` | Like `Release`. Without it, the first one of the projects, which usually is *Debug* |
+| `/project <name>`, `/p` | Only this project of the solution, and those whose libraries it uses. More than one is possible |
+| `/rebuild` | Compiles everything again |
+| `/clean` | Deletes what was built |
+| `/compile <file>` | Compiles only this file, and does not link |
+| `/list` | Displays the projects and their configurations, and builds nothing |
+| `/optimize <none, speed or size>` | This and the next ones are for this build, instead of what the projects say |
+| `/debug <on or off>` | Information for the debugger |
+| `/warnings <on or off>` | All that are usually useful |
+| `/define <NAME[=value]>` | Besides the others. More than one is possible |
+| `/option <option>` | For the compiler, like `-march=native`. More than one is possible |
+| `/output <directory>` | Where the applications and libraries go |
 
 - It compiles a file when the file, a header that it includes, or the command has changed. It links when an object, the settings or a library has changed.
 - Several files are compiled at the same time: one on each CPU, but only as many as there is memory for, 256 MB for each. After an error the others are still compiled, so that you see all errors at once.
 - `/clean` deletes the objects and the output, and nothing else.
 
+```bat
+vdbuild Tools.vdsln /configuration Release
+vdbuild Tools.vdsln /project Hello /optimize size /define TEST=1
+```
+
+On Windows, [`BuildProject.bat`](Building.md#the-project-of-an-application) does the same for applications that are built like those of TediOS.
+
 ## Templates
 
 Each directory in `\Apps\VisualDev\Templates` is a kind of project in *New project*. It has a `Project.vdproj`, with three more names: `title`, `description` and
-`order`, the place in the list. The files in its `layout` are copied, and `$name$` in them becomes the name of the project. In the name of a file
-that is `$name$` in the `layout`, and `_name_` on the disk.
+`order`, the place in the list. All other files of the directory are copied, and `$name$` in them becomes the name of the project. In the name of a file that is `_name_`.
 
 ## In the source
 
@@ -299,10 +387,10 @@ that is `$name$` in the `layout`, and `_name_` on the disk.
 
 | Directory | What is in it |
 |---|---|
-| `Compiler` | `ProjectBuilder`. It uses the library [BuildTools](../Libraries/BuildTools.md), which runs compilers and knows what has changed |
-| `IDE` | `CodeServer` has the questions to `clangd` and their answers, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. Each dialog is a form with its own files, like `FindDialog.form`, and `IconForm` copies the icons to the project. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `DebugPane`, `ValueList` and `ProjectPane` |
+| `Compiler` | `ProjectBuilder` builds a project, and `SolutionBuilder` several of them in the right order. It uses the library [BuildTools](../Libraries/BuildTools.md), which runs compilers and knows what has changed |
+| `IDE` | `CodeServer` has the questions to `clangd` and their answers, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. Each dialog is a form with its own files, like `FindDialog.form`, and `IconForm` copies the icons to the project. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `ErrorList`, `DebugPane`, `ValueList` and `SolutionTree` |
 
-Libraries of `TediOS-System` do the rest: [CodeTools](../Libraries/CodeTools.md) reads the `.vdproj` file and talks to `clangd`, [FormFiles](../Libraries/FormFiles.md) has the forms and `Resources.yaml`, and
+Libraries of `TediOS-System` do the rest: [CodeTools](../Libraries/CodeTools.md) reads the `.vdsln` and `.vdproj` files and talks to `clangd`, [FormFiles](../Libraries/FormFiles.md) has the forms and `Resources.yaml`, and
 [Debugger](../Libraries/Debugger.md) is the debugger.
 
 To try a change without a new image, run `fileserv` on TediOS, which displays its address, and this on Windows:
@@ -315,4 +403,4 @@ It builds Visual Dev and copies what has changed. If the libraries there are not
 copies nothing. It keeps templates that are not the same there: `-y` after the address replaces them. A Visual Dev that is open stays the old one until it is started again. The address can also be in
 `TEDIOS_SERVER`, and the password of `fileserv` in `TEDIOS_PASSWORD`.
 
-Its settings and the list of recent projects are in `\Apps\VisualDev`. The tabs that were open, the breakpoints and the watches are in the directory for the objects.
+Its settings and the list of recent solutions are in `\Apps\VisualDev`.

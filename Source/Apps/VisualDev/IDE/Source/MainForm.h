@@ -3,17 +3,17 @@
 #define _VISUALDEV_MAINFORM_H_
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /*
-    MainForm: the form of Visual Dev. The project is at the left, the files in tabs, and the output at the bottom. The keys are those of
-        Visual C++ 6.0.
+    MainForm: the form of Visual Dev. The solution is at the left, the files in tabs, and the errors and the output at the bottom. The keys are those of
+        Visual Studio.
 
     Its functions are in several files: MainForm.cpp has the controls and menus, MainFormDocuments.cpp the tabs, editing and finding,
-        MainFormProject.cpp the project, MainFormDesigner.cpp the forms, MainFormBuild.cpp building and running, and MainFormDebug.cpp debugging.
+        MainFormProject.cpp the solution, MainFormDesigner.cpp the forms, MainFormBuild.cpp building and running, and MainFormDebug.cpp debugging.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #include "MainFormDesign.h"
 
-#include "Common/CodeTools/Project.h"
+#include "Common/CodeTools/Solution.h"
 #include "Common/FormFiles/ResourceFile.h"
 #include "Common/FormFiles/FormFile.h"
 #include "CodeCompletion.h"
@@ -23,7 +23,7 @@
 #include "FindDialog.h"
 #include "FileSearch.h"
 #include "OutputPane.h"
-#include "ProjectPane.h"
+#include "SolutionTree.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -40,12 +40,13 @@ class MainForm : public MainFormDesign {
 public:
 	MainForm(void);
 	virtual ~MainForm(void);
-	void Start(const char *sFile);	//Opens it, or the last project when it is empty.
+	void Start(const char *sFile);	//Opens it, or the last solution when it is empty.
 
 protected:
 	virtual void OnResize(void);
 	virtual bool OnClosing(void);
 	virtual bool OnKeyDown(const KEYPRESS *pKey);	//What the menus and the control with the focus did not want.
+	virtual bool OnPreviewKey(const KEYPRESS *pKey);	//Before them: the keys after Ctrl+K.
 
 private:
 	//MainForm.cpp
@@ -59,8 +60,13 @@ private:
 	void OnOutputBar(Component *pSender);
 	void OnValueBar(Component *pSender);
 	void OnHint(Component *pSender);
+	void OnRunHint(Component *pSender);
 	void OnShowProject(Component *pSender);
 	void OnShowOutput(Component *pSender);
+	void OnShowErrors(Component *pSender);
+	void ShowOutputTab(OUTPUTTAB eTab);		//Goes there, or hides it when it has the focus already.
+	void FocusDocument(void);
+	void SecondKey(const KEYPRESS *pKey);	//Of two, after Ctrl+K.
 	void OnLineNumbers(Component *pSender);
 	void OnAutomatic(Component *pSender);
 	void OnChecking(Component *pSender);
@@ -99,6 +105,8 @@ private:
 	void OnSaveAll(Component *pSender);
 	void OnClose(Component *pSender);
 	void OnCloseAll(Component *pSender);
+	void OnCloseOthers(Component *pSender);
+	void OnCopyTabPath(Component *pSender);
 	void OnNextTab(Component *pSender);
 	void OnPreviousTab(Component *pSender);
 	void OnDocumentsMenu(Component *pSender);
@@ -112,6 +120,12 @@ private:
 	void OnSelectAll(Component *pSender);
 	void OnCutLine(Component *pSender);
 	void OnDeleteLine(Component *pSender);
+	void OnDuplicate(Component *pSender);
+	void OnMoveUp(Component *pSender);
+	void OnMoveDown(Component *pSender);
+	void CommentLines(bool bComment);
+	void OnComment(Component *pSender);
+	void OnUncomment(Component *pSender);
 	void OnUpperCase(Component *pSender);
 	void OnLowerCase(Component *pSender);
 	void OnFind(Component *pSender);
@@ -142,7 +156,8 @@ private:
 	void OnOpenHeader(Component *pSender);
 	void OnCodeMenu(Component *pSender);
 	void ShowMade(void);
-	void CheckDisk(void);					//Files that another application has changed.
+	void CheckDisk(bool bQuiet);			//Files that another application has changed. bQuiet: only those without changes here, so without a question.
+	void Follow(void);						//The tree selects the current file.
 
 	//MainFormDesigner.cpp
 	bool ShowDesign(Document *pDocument, bool bDesign);	//A .form as a form, or as text. False if the text has a mistake, which is then displayed.
@@ -150,45 +165,88 @@ private:
 	void OnHandlerWanted(Component *pSender);
 
 	//MainFormProject.cpp
-	bool OpenProject(const String &Path);
-	bool CloseProject(void);				//False if the user does not want to.
-	bool SaveProject(void);
-	void RemoveFromProject(PROJECTITEM eItem, uint uFolder, uint uFile);	//From the project, without a question.
 	void AddRecent(const String &Path);
 	void ReadRecent(void);
-	String TabsPath(void);					//The file with the tabs that were open.
-	void SaveTabs(void);
-	void LoadTabs(void);
+	String UserPath(void);					//The file with what is remembered for the user, like the tabs.
+	void SaveUser(void);
+	void LoadUser(void);
+	void LoadChoices(void);					//From the same file: the configuration and the startup project.
+	void OpenFirst(void);
+	Project *ProjectOf(const String &Path);	//NULL if it is in none that can be read.
+	Project *CurrentProject(void);			//What the items of the menus are for. NULL without one.
+	String ResourcesOf(const String &Path);	//The Resources.yaml for this form. Empty without one.
+	bool OpenSolution(const String &Path);	//Or only a project.
+	bool CloseSolution(void);				//False if the user does not want to.
+	void ShowSolution(void);
+	bool SaveProject(Project *pProject);
+	bool SaveSolution(void);				//Asks for a name if there only is a project.
+	void AddToSolution(const String &Path);
+	String UsualLocation(void);				//For new projects.
+	void MakeProject(bool bAdd);
+	void OpenFormOf(int iProject);
+	void RememberFiles(void);				//What the files of the solution are like now, for RefreshFiles().
+	void ReloadSolution(void);
+	bool ReloadProjects(void);
+	void RefreshFiles(void);				//When they are others now.
+	void SetStartup(int iProject);
+	void EditSolution(void);
 	String SelectedPath(void);				//Of the selected file, also of one that is made from another. Empty if it is none.
-	bool PickFolder(uint *pFolder);			//The one of the selected item.
+	static String SourceDirectory(const Project *pProject);
+	String PickDirectory(void);				//For a new file. Empty without a project.
+	void DeleteMade(const String &Path);
+	bool MovePath(const String &From, const String &To);
+	void RenameSolutionItem(const TreeItem &Item, const String &Name);
+	void DeletePath(const String &Path);
+	String DropPath(void);
 	void OnNewProject(Component *pSender);
+	void OnAddNewProject(Component *pSender);
+	void OnAddProject(Component *pSender);
 	void OnOpenProject(Component *pSender);
 	void OnCloseProject(Component *pSender);
 	void OnRecentMenu(Component *pSender);
 	void OnRecent(Component *pSender);
-	void OnProjectMenu(Component *pSender);
+	void OnWatch(Component *pSender);
+	void OnRefresh(Component *pSender);
+	void OnConfiguration(Component *pSender);
+	void OnStartup(Component *pSender);
+	void OnSetStartup(Component *pSender);
+	void OnPaneMenu(Component *pSender);
 	void OnItemActivated(Component *pSender);
 	void OnOpenItem(Component *pSender);
+	void OnOpenAsText(Component *pSender);
+	void OnOpenProjectFile(Component *pSender);
+	void OnWhyUnavailable(Component *pSender);
+	void OnReloadItem(Component *pSender);
+	void OnCopyPath(Component *pSender);
+	void OnExplore(Component *pSender);
+	void OnSearch(Component *pSender);
+	void OnSearchKey(Component *pSender);
+	void OnSync(Component *pSender);
 	void OnNewFile(Component *pSender);
 	void OnNewForm(Component *pSender);
 	void OnAddFile(Component *pSender);
 	void OnNewFolder(Component *pSender);
+	void OnExclude(Component *pSender);
 	void OnRenameItem(Component *pSender);
-	void OnRemoveItem(Component *pSender);
 	void OnDeleteItem(Component *pSender);
 	void OnSettings(Component *pSender);
 	void OnResources(Component *pSender);
-	void OnOpenAsText(Component *pSender);
 	void EditResources(const String &Path);	//With the dialog. As text if there is a mistake in it.
 	void MakeResources(const ResourceFile &Resources);	//Resources.h and Resources.cpp. A mistake is only displayed.
 	bool MakeCode(const String &Path);		//What is made from this file, for Resources.yaml and a form. True if its header is another one now.
-	void MakeAllCode(void);					//For a project that was just opened: without it, the names are not known.
+	void MakeAllCode(void);
 	void OnDragItem(Component *pSender);
 	void OnItemOver(Component *pSender);
 	void OnDrop(Component *pSender);
 
 	//MainFormBuild.cpp
-	bool Build(const char *sOption, AFTERBUILD eAfter);	//sOption: for vdbuild. False if it did not start.
+	//pOnly: that project and those it needs, NULL for the solution. Option: for vdbuild. False if it did not start.
+	bool Build(const Project *pOnly, const String &Option, AFTERBUILD eAfter);
+	bool BuildStartup(AFTERBUILD eAfter);
+	void CompileFile(const String &Path);
+	void ReadErrors(const char *sText);		//Of what the build has printed.
+	void ReadErrorLine(const String &Line);
+	void GoToEntry(const ERRORENTRY *pEntry);
 	void ReadBuild(void);
 	void ReadApplication(void);
 	void EndBuild(int iExitCode);
@@ -202,6 +260,11 @@ private:
 	void OnBuild(Component *pSender);
 	void OnRebuild(Component *pSender);
 	void OnClean(Component *pSender);
+	void OnBuildProject(Component *pSender);
+	void OnRebuildProject(Component *pSender);
+	void OnCleanProject(Component *pSender);
+	void OnCompileItem(Component *pSender);
+	void OnErrorEntry(Component *pSender);
 	void OnStopBuild(Component *pSender);
 	void OnExecute(Component *pSender);
 	void OnStop(Component *pSender);
@@ -239,7 +302,13 @@ private:
 	void OnMouseRested(Component *pSender);
 	bool ShowValueAtMouse(void);		//False if there is none.
 
-	Project Work;
+	Solution Work;							//What is open. A project alone is a solution without a file.
+	bool bFilling;							//The lists and tabs are not changed by the user now.
+	bool bSecondKey;						//Ctrl+K was pressed.
+	uint uDiskChanges;						//FileSystem::GetChanges() when the files were read.
+	List<ui64> ProjectTimes;				//When the files of the projects were written.
+	ui64 uSolutionTime;
+	String SolutionNames;					//What is next to the .vdsln file.
 	PlaceHistory History;					//Where the cursor was before a jump.
 	String CursorProblem;			//In the status bar, because the cursor is in it.
 	CodeCompletion Completion;
@@ -253,11 +322,14 @@ private:
 
 	PipedProcess *pBuild;					//vdbuild, NULL when there is none.
 	AFTERBUILD eAfterBuild;
+	String BuildLine;						//What it has printed of a line that has no end yet.
+	List<String> BuildNames;				//The projects, by the numbers that it prints before their lines.
+	String RunningName;						//The file name of the application that was started last.
 	PipedProcess *pApplication;				//What F5 started, with its text in the output.
 	uint uConsoleId;						//Or the form that a console application runs in, 0 for none.
 	bool bDebugged;							//One of these two was started for the debugger.
 	Debugger Target;
-	int iErrorLine;							//In the output of the build, -1 before the first.
+	int iErrorLine;							//Of what was found, -1 before the first.
 
 	int iPaneWidth;
 	int iOutputHeight;
@@ -270,7 +342,9 @@ private:
 	//The items that are not always possible.
 	List<MenuItem *> CodeItems;				//Those that need a document.
 	List<MenuItem *> ProjectItems;			//Those that need a project.
-	List<MenuItem *> BuildItems;			//Those that need a project, while nothing is built.
+	List<MenuItem *> SolutionItems;			//Those that only need a solution.
+	List<MenuItem *> BuildItems;			//Those that need one, while nothing is built.
+	List<MenuItem *> BuildProjectItems;		//The same with a project.
 	List<MenuItem *> StepItems;				//Those that go on, or start it.
 	List<MenuItem *> StoppedItems;			//Those that need a stopped application.
 };

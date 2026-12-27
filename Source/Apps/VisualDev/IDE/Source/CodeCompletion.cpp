@@ -114,7 +114,7 @@ CodeCompletion::CodeCompletion(void)
 	this->iPlaceAskedAt = 0;
 	this->uPlaceChanges = 0;
 	this->uFilesToRead = 0;
-	this->pProject = NULL;
+	this->pSolution = NULL;
 	this->Idle.SetInterval(IDLE_TIME);
 	this->Idle.Tick.Add(this, &CodeCompletion::OnIdle);
 	this->Server.Completed.Add(this, &CodeCompletion::OnCompleted);

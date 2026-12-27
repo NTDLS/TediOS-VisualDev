@@ -19,12 +19,21 @@ enum FINDMODE {
 	FINDMODE_FILES
 };
 
+//Where Find in Files looks, in the order of the list.
+enum FINDSCOPE {
+	FINDSCOPE_SOLUTION = 0,
+	FINDSCOPE_PROJECT,
+	FINDSCOPE_DOCUMENT,
+	FINDSCOPE_OPEN
+};
+
 //What was looked for the last time. The form changes it.
 typedef struct _tag_Find_Settings {
 	String Find;
 	String Replace;
 	uint uFlags;		//FIND_*
 	bool bSystem;		//Also in the headers of the SDK.
+	FINDSCOPE eScope;
 } FINDSETTINGS;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
