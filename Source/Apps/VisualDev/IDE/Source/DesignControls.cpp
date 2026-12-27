@@ -228,7 +228,7 @@ void DesignControls::Set(Control *pControl, const FormItem &Item, const PROPERTY
 	static const uint gModes[] = { PICTURE_NORMAL, PICTURE_CENTER, PICTURE_STRETCH, PICTURE_ZOOM, PICTURE_AUTOSIZE };
 	if(pType->eKind == PROPERTY_ICON && Type.Is("Button"))
 	{
-		((Button *)pControl)->SetImage(Icons::Get(Value.Text()));
+		((Button *)pControl)->SetImage(pImage);
 		return;
 	}
 	SET(Button, Image, pImage)

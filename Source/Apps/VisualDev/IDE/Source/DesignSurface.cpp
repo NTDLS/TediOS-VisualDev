@@ -153,7 +153,8 @@ void DesignSurface::AddItems(const FormItem &Parent, Control *pParent, int iPare
 			for(uint uProperty = 0; uProperty < Properties.Count(); uProperty++)
 			{
 				const String Value = Child.Value(Properties[uProperty]->sName);
-				Image *pImage = (Properties[uProperty]->eKind == PROPERTY_IMAGE) ? this->pOwner->FindImage(Value) : NULL;
+				const PROPERTYKIND eKind = Properties[uProperty]->eKind;
+				Image *pImage = (eKind == PROPERTY_IMAGE) ? this->pOwner->FindImage(Value) : (eKind == PROPERTY_ICON) ? this->pOwner->FindIcon(Value) : NULL;
 				DesignControls::Set(Item.pControl, Child, Properties[uProperty], Value, pImage);
 			}
 			if(Item.pType->sParts)
@@ -1178,8 +1179,15 @@ void DesignSurface::OnPaint(Painter *pPainter)
 			}
 			iX -= 34;
 		}
-		pPainter->DrawTextFit(rForm.iX + 8, rForm.iY + FRAME_SIZE + (FORM_TITLE_HEIGHT - Painter::LineHeight()) / 2, Form.Value("Text").Text(),
-			COLOR_TITLE_TEXT, iX - rForm.iX - 8);
+		int iText = rForm.iX + 8;
+		const Image *pIcon = this->pOwner->FormIcon();
+		if(pIcon)
+		{
+			pPainter->DrawImage(Rect(rForm.iX + 5, iMiddle - FORM_ICON_SIZE / 2, FORM_ICON_SIZE, FORM_ICON_SIZE), pIcon);
+			iText = rForm.iX + 5 + FORM_ICON_SIZE + 5;
+		}
+		pPainter->DrawTextFit(iText, rForm.iY + FRAME_SIZE + (FORM_TITLE_HEIGHT - Painter::LineHeight()) / 2, Form.Value("Text").Text(), COLOR_TITLE_TEXT,
+			iX - iText);
 	}
 	for(uint uItem = 0; uItem < this->Items.Count(); uItem++)
 	{

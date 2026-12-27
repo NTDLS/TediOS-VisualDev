@@ -23,7 +23,8 @@ enum DEBUGTAB {
 
 class DebugPane : public Control {
 public:
-	DebugPane(Debugger *pTarget);
+	DebugPane(void);
+	void SetTarget(Debugger *pTarget) { this->pTarget = pTarget; }	//Before it is displayed.
 
 	void Show(DEBUGTAB eTab) { this->Tabs.SetSelectedIndex(eTab); }
 	void ShowThread(uint uThread);		//Everything about it, at the function with source where it is.
