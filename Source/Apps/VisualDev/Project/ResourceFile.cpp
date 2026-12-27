@@ -14,99 +14,12 @@
 #include "Common/Text/Text.h"
 
 #include "Common/BuildTools/Files.h"
+#include "CodeFile.h"
 #include "ResourceFile.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#define MAX_TEXT_FILE		(16 * 1024 * 1024)
-
 static const char * const gKinds[RESOURCE_COUNT] = { "images", "files", "strings" };
-
-//What C++ has already, and Resources.h.
-static const char * const gKeywords[] = { "alignas", "alignof", "and", "and_eq", "asm", "auto", "bitand", "bitor", "bool", "break", "case", "catch", "char",
-	"char16_t", "char32_t", "char8_t", "class", "co_await", "co_return", "co_yield", "compl", "concept", "const", "const_cast", "consteval", "constexpr",
-	"constinit", "continue", "decltype", "default", "delete", "do", "double", "dynamic_cast", "else", "enum", "explicit", "export", "extern", "false", "float",
-	"for", "friend", "goto", "if", "inline", "int", "long", "mutable", "namespace", "new", "noexcept", "not", "not_eq", "nullptr", "operator", "or", "or_eq",
-	"private", "protected", "public", "register", "reinterpret_cast", "requires", "return", "short", "signed", "sizeof", "static", "static_assert",
-	"static_cast", "struct", "switch", "template", "this", "thread_local", "throw", "true", "try", "typedef", "typeid", "typename", "union", "unsigned",
-	"using", "virtual", "void", "volatile", "wchar_t", "while", "xor", "xor_eq", "NULL", "Resource" };
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-static bool IsLetter(char cChar)
-{
-	return (cChar >= 'a' && cChar <= 'z') || (cChar >= 'A' && cChar <= 'Z') || cChar == '_';
-}
-
-static bool IsDigit(char cChar)
-{
-	return cChar >= '0' && cChar <= '9';
-}
-
-static String Replaced(const String &Text, char cFrom, char cTo)
-{
-	String Out;
-	for(const char *sText = Text.Text(); *sText; sText++)
-	{
-		Out += (*sText == cFrom) ? cTo : *sText;
-	}
-	return Out;
-}
-
-//In quotes, as C++ and yaml both read it. What is not ASCII stays as it is. bCode: only for C++, where "??" can start a trigraph.
-static String Quote(const String &Text, bool bCode = false)
-{
-	String Out("\"");
-	for(const char *sText = Text.Text(); *sText; sText++)
-	{
-		switch(*sText)
-		{
-			case '"':	Out += "\\\"";	break;
-			case '\\':	Out += "\\\\";	break;
-			case '\n':	Out += "\\n";	break;
-			case '\r':	Out += "\\r";	break;
-			case '\t':	Out += "\\t";	break;
-			case '?':	Out += (bCode && Out.Last() == '?') ? "\\?" : "?";	break;
-			default:	Out += *sText;	break;
-		}
-	}
-	return Out + "\"";
-}
-
-static bool ReadTextFile(const String &Path, String *pOut)
-{
-	SYSFILEINFO Info;
-	File Input;
-	if(!FileSystem::GetFileInfo(Path.Text(), &Info) || Info.uSize > MAX_TEXT_FILE || !Input.Open(Path.Text(), FILE_READ))
-	{
-		return false;
-	}
-	char *pText = (char *)malloc((uint)Info.uSize + 1);
-	const bool bOK = pText && Input.Read(pText, (uint)Info.uSize) == (uint)Info.uSize;
-	if(bOK)
-	{
-		*pOut = String(pText, (uint)Info.uSize);
-	}
-	free(pText);
-	return bOK;
-}
-
-//Not when it has this text already: then nothing that uses it is compiled again.
-static bool WriteTextFile(const String &Path, const String &Text, String *pWhy)
-{
-	String Old;
-	if(ReadTextFile(Path, &Old) && Old.Is(Text.Text()))
-	{
-		return true;
-	}
-	File Output;
-	const bool bOK = Output.Open(Path.Text(), FILE_WRITE | FILE_CREATE | FILE_TRUNCATE) && Output.Write(Text.Text(), Text.Length()) == Text.Length();
-	if(!bOK)
-	{
-		*pWhy = Path + " could not be written: " + FileSystem::LastErrorText() + ".";
-	}
-	return bOK;
-}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -115,34 +28,11 @@ bool ResourceFile::IsResourceFile(const String &Path)
 	return Files::Name(Path).IsSameName(RESOURCES_FILE);
 }
 
-bool ResourceFile::IsName(const char *sText)
-{
-	if(!IsLetter(sText[0]))
-	{
-		return false;
-	}
-	for(const char *sChar = sText; *sChar; sChar++)
-	{
-		if(!IsLetter(*sChar) && !IsDigit(*sChar))
-		{
-			return false;
-		}
-	}
-	for(uint uKeyword = 0; uKeyword < sizeof(gKeywords) / sizeof(gKeywords[0]); uKeyword++)
-	{
-		if(strcmp(sText, gKeywords[uKeyword]) == 0)
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
 String ResourceFile::NameFor(const String &Path)
 {
 	String From = Files::WithoutExtension(Files::Name(Path));
 	uint uEnd = From.Length();
-	while(uEnd && IsDigit(From.Text()[uEnd - 1]))
+	while(uEnd && CodeFile::IsDigit(From.Text()[uEnd - 1]))
 	{
 		uEnd--;
 	}
@@ -154,13 +44,29 @@ String ResourceFile::NameFor(const String &Path)
 	bool bCapital = true;
 	for(const char *sText = From.Text(); *sText; sText++)
 	{
-		if(IsLetter(*sText) || IsDigit(*sText))
+		if(CodeFile::IsLetter(*sText) || CodeFile::IsDigit(*sText))
 		{
 			Name += bCapital ? ToUpper(*sText) : *sText;
 		}
-		bCapital = !IsLetter(*sText) && !IsDigit(*sText);
+		bCapital = !CodeFile::IsLetter(*sText) && !CodeFile::IsDigit(*sText);
 	}
-	return IsName(Name.Text()) ? Name : String("Resource") + Name;
+	return CodeFile::IsName(Name.Text()) ? Name : String("Resource") + Name;
+}
+
+String ResourceFile::FindIn(const Project &Work)
+{
+	for(uint uFolder = 0; uFolder < Work.Folders.Count(); uFolder++)
+	{
+		const List<String> &Names = Work.Folders[uFolder].Files;
+		for(uint uFile = 0; uFile < Names.Count(); uFile++)
+		{
+			if(IsResourceFile(Names[uFile]))
+			{
+				return Work.FullPath(Names[uFile]);
+			}
+		}
+	}
+	return String();
 }
 
 bool ResourceFile::HasName(const char *sName) const
@@ -196,34 +102,9 @@ void ResourceFile::Start(const String &Path)
 {
 	this->Path = Path;
 	this->Comments = "# What is compiled into the application. Resources.h has it by these names, see Documentation/Guide/Resources.md.\r\n";
+	this->uIconLine = 0;
 	this->Icons.Clear();
 	this->Items.Clear();
-}
-
-//The reader of yaml does not keep lines, but a name is the first word of its line. An icon is anywhere in it.
-uint ResourceFile::LineOf(const char *sName) const
-{
-	String Text;
-	const uint uName = strlen(sName);
-	uint uLine = 1;
-	bool bStart = true;
-	(void)ReadTextFile(this->Path, &Text);
-	for(const char *sText = Text.Text(); *sText; sText++)
-	{
-		if(*sText == '\n')
-		{
-			uLine++;
-			bStart = true;
-			continue;
-		}
-		const char *sFound = sText + ((*sText == '"' || *sText == '\'') ? 1 : 0);
-		if(bStart && strncmp(sFound, sName, uName) == 0 && !IsLetter(sFound[uName]) && !IsDigit(sFound[uName]))
-		{
-			return uLine;
-		}
-		bStart = bStart && (*sText == ' ' || *sText == '\t');
-	}
-	return 1;
 }
 
 bool ResourceFile::Load(const String &Path, String *pWhy, uint *pLine)
@@ -232,18 +113,12 @@ bool ResourceFile::Load(const String &Path, String *pWhy, uint *pLine)
 	this->Comments = String();
 	*pLine = 0;
 	String Text;
-	if(!ReadTextFile(Path, &Text))
+	if(!CodeFile::Read(Path, &Text))
 	{
 		*pWhy = Path + " could not be read: " + FileSystem::LastErrorText() + ".";
 		return false;
 	}
-	for(const char *sLine = Text.Text(); *sLine == '#'; )
-	{
-		const int iEnd = IndexOf(sLine, '\n');
-		const uint uLength = (iEnd >= 0) ? (uint)iEnd + 1 : strlen(sLine);
-		this->Comments += String(sLine, uLength);
-		sLine += uLength;
-	}
+	this->Comments = CodeFile::CommentsOf(Text);
 	DataDocument Document;
 	if(!Document.Parse(Text.Text(), Text.Length(), DATA_FORMAT_YAML))
 	{
@@ -255,13 +130,14 @@ bool ResourceFile::Load(const String &Path, String *pWhy, uint *pLine)
 	{
 		if(strcmp(pPart->Name(), "icon") == 0)
 		{
+			this->uIconLine = pPart->Line();
 			if(pPart->Kind() == DATA_VALUE && pPart->Text())
 			{
-				this->Icons.Add(Replaced(pPart->Text(), '/', '\\'));
+				this->Icons.Add(CodeFile::Replaced(pPart->Text(), '/', '\\'));
 			}
 			for(const DataNode *pIcon = pPart->First(); pIcon; pIcon = pIcon->Next())
 			{
-				this->Icons.Add(Replaced(pIcon->Text() ? pIcon->Text() : "", '/', '\\'));
+				this->Icons.Add(CodeFile::Replaced(pIcon->Text() ? pIcon->Text() : "", '/', '\\'));
 			}
 			continue;
 		}
@@ -274,7 +150,7 @@ bool ResourceFile::Load(const String &Path, String *pWhy, uint *pLine)
 		{
 			*pWhy = (uKind == RESOURCE_COUNT) ? String("There is no \"") + pPart->Name() + "\" here, only icon, images, files and strings."
 				: String("\"") + pPart->Name() + "\" needs names below it, like \"Open: ...\".";
-			*pLine = this->LineOf(pPart->Name());
+			*pLine = pPart->Line();
 			return false;
 		}
 		for(const DataNode *pItem = pPart->First(); pItem; pItem = pItem->Next())
@@ -282,16 +158,17 @@ bool ResourceFile::Load(const String &Path, String *pWhy, uint *pLine)
 			ResourceItem Item;
 			Item.eKind = (RESOURCEKIND)uKind;
 			Item.Name = pItem->Name();
+			Item.uLine = pItem->Line();
 			if(pItem->Kind() != DATA_VALUE)
 			{
 				*pWhy = Item.Name + " needs one text.";
-				*pLine = this->LineOf(pItem->Name());
+				*pLine = pItem->Line();
 				return false;
 			}
 			Item.Value = pItem->Text() ? pItem->Text() : "";
 			if(uKind != RESOURCE_STRING)
 			{
-				Item.Value = Replaced(Item.Value, '/', '\\');
+				Item.Value = CodeFile::Replaced(Item.Value, '/', '\\');
 			}
 			this->Items.Add(Item);
 		}
@@ -308,7 +185,7 @@ bool ResourceFile::Save(String *pWhy) const
 		for(uint uIcon = 0; uIcon < this->Icons.Count(); uIcon++)
 		{
 			Text += uIcon ? ", " : "";
-			Text += Quote(Replaced(this->Icons[uIcon], '\\', '/'));
+			Text += CodeFile::Quote(CodeFile::Replaced(this->Icons[uIcon], '\\', '/'));
 		}
 		Text += "]\r\n";
 	}
@@ -323,11 +200,11 @@ bool ResourceFile::Save(String *pWhy) const
 				continue;
 			}
 			Text += bFirst ? String(gKinds[uKind]) + ":\r\n" : String();
-			Text += String("  ") + Item.Name + ": " + Quote((uKind == RESOURCE_STRING) ? Item.Value : Replaced(Item.Value, '\\', '/')) + "\r\n";
+			Text += String("  ") + Item.Name + ": " + CodeFile::Quote((uKind == RESOURCE_STRING) ? Item.Value : CodeFile::Replaced(Item.Value, '\\', '/')) + "\r\n";
 			bFirst = false;
 		}
 	}
-	return WriteTextFile(this->Path, Text, pWhy);
+	return CodeFile::Write(this->Path, Text, pWhy);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -343,7 +220,7 @@ bool ResourceFile::Check(String *pWhy, uint *pLine) const
 		if(!bPng || !FileSystem::GetFileInfo(Full.Text(), &Info) || (Info.uAttributes & FILEATTRIB_DIRECTORY))
 		{
 			*pWhy = bPng ? Full + " was not found." : String("The icon must be a .png file: ") + Full;
-			*pLine = this->LineOf("icon");
+			*pLine = this->uIconLine;
 			return false;
 		}
 	}
@@ -351,8 +228,8 @@ bool ResourceFile::Check(String *pWhy, uint *pLine) const
 	for(uint uItem = 0; uItem < this->Items.Count(); uItem++)
 	{
 		const ResourceItem &Item = this->Items[uItem];
-		*pLine = this->LineOf(Item.Name.Text());
-		if(!IsName(Item.Name.Text()))
+		*pLine = Item.uLine;
+		if(!CodeFile::IsName(Item.Name.Text()))
 		{
 			*pWhy = String("\"") + Item.Name + "\" can not be a name in C++: use letters, digits and _, start with a letter, and no word of the language.";
 			return false;
@@ -376,7 +253,7 @@ bool ResourceFile::Check(String *pWhy, uint *pLine) const
 //An array with the bytes of a file, and a 0 after them.
 static String Embedded(const String &Name, const String &Path)
 {
-	return String("static const unsigned char ") + Name + "[] = {\r\n#embed \"" + Replaced(Path, '\\', '/') + "\" suffix(, 0) if_empty(0)\r\n};\r\n";
+	return String("static const unsigned char ") + Name + "[] = {\r\n#embed \"" + CodeFile::Replaced(Path, '\\', '/') + "\" suffix(, 0) if_empty(0)\r\n};\r\n";
 }
 
 bool ResourceFile::Generate(String *pWhy, uint *pLine) const
@@ -385,7 +262,7 @@ bool ResourceFile::Generate(String *pWhy, uint *pLine) const
 	{
 		return false;
 	}
-	const String Line("////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////\r\n");
+	const String Line(CODEFILE_LINE);
 	const String Note("/*\r\n    Made from " RESOURCES_FILE " by Visual Dev: do not change it here. See Documentation/Guide/Resources.md.\r\n*/\r\n");
 	String Header = Line + "#ifndef _RESOURCES_H_\r\n#define _RESOURCES_H_\r\n" + Line + Note + Line + "\r\n#include <TediOS/Imaging/Resource.h>\r\n\r\n" + Line
 		+ "\r\nnamespace Resources {\r\n";
@@ -398,11 +275,11 @@ bool ResourceFile::Generate(String *pWhy, uint *pLine) const
 		if(Item.eKind == RESOURCE_STRING)
 		{
 			Header += String("\textern const char ") + Item.Name + "[];\r\n";
-			Source += String("const char Resources::") + Item.Name + "[] = " + Quote(Item.Value, true) + ";\r\n\r\n";
+			Source += String("const char Resources::") + Item.Name + "[] = " + CodeFile::Quote(Item.Value, true) + ";\r\n\r\n";
 			continue;
 		}
 		const String Data = String("gData") + Item.Name;
-		Header += String("\textern Resource ") + Item.Name + ";\t//" + Replaced(Item.Value, '\\', '/') + "\r\n";
+		Header += String("\textern Resource ") + Item.Name + ";\t//" + CodeFile::Replaced(Item.Value, '\\', '/') + "\r\n";
 		Source += Embedded(Data, Item.Value) + "Resource Resources::" + Item.Name + " = { " + Data + ", sizeof(" + Data + ") - 1, 0, false };\r\n\r\n";
 	}
 	Header += String("}\r\n\r\n") + Line + "#endif\r\n";
@@ -417,12 +294,12 @@ bool ResourceFile::Generate(String *pWhy, uint *pLine) const
 	{
 		char sIcon[24];
 		snprintf(sIcon, sizeof(sIcon), "gIcon%u", uIcon);
-		const String Path = Replaced(this->Icons[uIcon], '\\', '/');
+		const String Path = CodeFile::Replaced(this->Icons[uIcon], '\\', '/');
 		Source += String("static const struct {\r\n\tunsigned int uBytes;\r\n\tunsigned char Data[sizeof((const unsigned char []) {\r\n#embed \"") + Path
 			+ "\"\r\n\t})];\r\n} " + sIcon + " ICON_SECTION = { sizeof(" + sIcon + ".Data), {\r\n#embed \"" + Path + "\"\r\n} };\r\n\r\n";
 	}
 	Source += Line;
-	return WriteTextFile(this->HeaderPath(), Header, pWhy) && WriteTextFile(this->SourcePath(), Source, pWhy);
+	return CodeFile::Write(this->HeaderPath(), Header, pWhy) && CodeFile::Write(this->SourcePath(), Source, pWhy);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

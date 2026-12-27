@@ -13,6 +13,7 @@
 #include "Common/Application/API.h"
 
 #include "Common/BuildTools/Files.h"
+#include "../../Project/CodeFile.h"
 #include "ResourcesForm.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -79,7 +80,7 @@ void ResourceItemForm::OnBrowse(Component *pSender)
 void ResourceItemForm::OnOk(Component *pSender)
 {
 	const String Name = this->NameBox.Text();
-	if(!ResourceFile::IsName(Name.Text()))
+	if(!CodeFile::IsName(Name.Text()))
 	{
 		this->Warn("The name must be one that C++ can have: letters, digits and _, starting with a letter, and no word of the language.");
 		return;

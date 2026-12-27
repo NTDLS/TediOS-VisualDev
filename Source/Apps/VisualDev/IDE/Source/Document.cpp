@@ -13,6 +13,7 @@
 
 #include "Common/BuildTools/Files.h"
 #include "../../Project/Project.h"
+#include "../../Project/FormFile.h"
 #include "Document.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -36,6 +37,10 @@ static const char *LanguageOf(const String &Path)
 	if(Files::Extension(Path).IsSameName(PROJECT_EXTENSION))
 	{
 		return "json";
+	}
+	if(FormFile::IsFormFile(Path))
+	{
+		return "yaml";
 	}
 	const char *sLanguage = ScintillaEditor::LanguageOfFile(Path.Text());
 	return (!sLanguage && IndexOf(Files::Name(Path).Text(), '.') < 0) ? "cpp" : sLanguage; //Without an extension it is a header of C++, like "vector".

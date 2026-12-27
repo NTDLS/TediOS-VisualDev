@@ -15,6 +15,7 @@
 
 #include "../../Project/Project.h"
 #include "../../Project/ResourceFile.h"
+#include "../../Project/FormFile.h"
 #include "CodeCompletion.h"
 #include "PlaceHistory.h"
 #include "DebugPane.h"
@@ -165,6 +166,7 @@ private:
 	void OnItemActivated(Component *pSender);
 	void OnOpenItem(Component *pSender);
 	void OnNewFile(Component *pSender);
+	void OnNewForm(Component *pSender);
 	void OnAddFile(Component *pSender);
 	void OnNewFolder(Component *pSender);
 	void OnRenameItem(Component *pSender);
@@ -173,9 +175,10 @@ private:
 	void OnSettings(Component *pSender);
 	void OnResources(Component *pSender);
 	void OnOpenAsText(Component *pSender);
-	String FindResources(void);				//The path of Resources.yaml in the project, empty without one.
 	void EditResources(const String &Path);	//With the dialog. As text if there is a mistake in it.
 	void MakeResources(const ResourceFile &Resources);	//Resources.h and Resources.cpp. A mistake is only displayed.
+	bool MakeCode(const String &Path);		//What is made from this file, for Resources.yaml and a form. True if its header is another one now.
+	void MakeAllCode(void);					//For a project that was just opened: without it, the names are not known.
 	void OnDragItem(Component *pSender);
 	void OnDragOver(Component *pSender);
 	void OnDrop(Component *pSender);

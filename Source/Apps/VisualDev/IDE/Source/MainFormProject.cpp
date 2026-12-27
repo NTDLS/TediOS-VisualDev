@@ -14,6 +14,7 @@
 
 #include "Common/BuildTools/Files.h"
 #include "FileTools.h"
+#include "../../Project/CodeFile.h"
 #include "Common/Trash/Trash.h"
 
 #include "MainForm.h"
@@ -225,6 +226,7 @@ bool MainForm::OpenProject(const String &Path)
 	(void)SetCurrentDirectory(this->Work.Directory().Text()); //What it runs starts there, and the dialogs too.
 	this->Pane.Fill(&this->Work);
 	this->AddRecent(this->Work.Path);
+	this->MakeAllCode();
 	this->LoadTabs();
 	this->UpdateState();
 	return true;
@@ -342,22 +344,6 @@ void MainForm::OnSettings(Component *pSender)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //The resources.
 
-String MainForm::FindResources(void)
-{
-	for(uint uFolder = 0; uFolder < this->Work.Folders.Count(); uFolder++)
-	{
-		const List<String> &Names = this->Work.Folders[uFolder].Files;
-		for(uint uFile = 0; uFile < Names.Count(); uFile++)
-		{
-			if(ResourceFile::IsResourceFile(Names[uFile]))
-			{
-				return this->Work.FullPath(Names[uFile]);
-			}
-		}
-	}
-	return String();
-}
-
 //A project without them gets the file when OK is clicked: next to its sources, so that they find Resources.h.
 void MainForm::OnResources(Component *pSender)
 {
@@ -365,7 +351,7 @@ void MainForm::OnResources(Component *pSender)
 	{
 		return;
 	}
-	String Path = this->FindResources();
+	String Path = ResourceFile::FindIn(this->Work);
 	if(Path.IsEmpty())
 	{
 		const String Source = this->Work.Directory() + "\\Source";
@@ -439,6 +425,46 @@ void MainForm::MakeResources(const ResourceFile &Resources)
 	}
 }
 
+bool MainForm::MakeCode(const String &Path)
+{
+	String Before;
+	String After;
+	String Why;
+	String Header;
+	uint uLine = 0;
+	bool bOK = false;
+	if(ResourceFile::IsResourceFile(Path))
+	{
+		ResourceFile Resources;
+		Resources.Start(Path);
+		Header = Resources.HeaderPath();
+		(void)FileTools::ReadText(Header, &Before, &Why);
+		bOK = Resources.Load(Path, &Why, &uLine) && Resources.Generate(&Why, &uLine);
+	}
+	else if(FormFile::IsFormFile(Path))
+	{
+		FormFile Form;
+		Form.Start(Path);
+		Header = Form.HeaderPath();
+		(void)FileTools::ReadText(Header, &Before, &Why);
+		bOK = Form.Load(Path, &Why, &uLine) && Form.Generate(ResourceFile::FindIn(this->Work), &Why, &uLine);
+	}
+	//A mistake is one of the next build: it can still be typed.
+	return bOK && FileTools::ReadText(Header, &After, &Why) && !After.Is(Before.Text());
+}
+
+void MainForm::MakeAllCode(void)
+{
+	for(uint uFolder = 0; uFolder < this->Work.Folders.Count(); uFolder++)
+	{
+		const List<String> &Names = this->Work.Folders[uFolder].Files;
+		for(uint uFile = 0; uFile < Names.Count(); uFile++)
+		{
+			(void)this->MakeCode(this->Work.FullPath(Names[uFile]));
+		}
+	}
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //The pane.
 
@@ -502,10 +528,10 @@ void MainForm::OnOpenAsText(Component *pSender)
 	}
 }
 
-//The text of a new header or source.
-static String NewText(const String &Name)
+//The text of a new header or source. sInside is for a header.
+static String NewText(const String &Name, const String &Inside = String("\r\n\r\n\r\n"))
 {
-	const String Line("////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////\r\n");
+	const String Line(CODEFILE_LINE);
 	const FILEKIND eKind = Project::KindOf(Name);
 	if(eKind == FILEKIND_HEADER)
 	{
@@ -515,7 +541,7 @@ static String NewText(const String &Name)
 			Guard += (TextDocument::IsWordChar(*sName) && (byte)*sName < 128) ? ToUpper(*sName) : '_';
 		}
 		Guard += "_";
-		return Line + "#ifndef " + Guard + "\r\n#define " + Guard + "\r\n" + Line + "\r\n\r\n\r\n" + Line + "#endif\r\n";
+		return Line + "#ifndef " + Guard + "\r\n#define " + Guard + "\r\n" + Line + Inside + Line + "#endif\r\n";
 	}
 	return (eKind == FILEKIND_CPP || eKind == FILEKIND_C) ? Line + "\r\n" : String();
 }
@@ -545,6 +571,55 @@ void MainForm::OnNewFile(Component *pSender)
 	this->Work.AddFile(this->Work.RelativePath(Path), bFolder ? this->Work.Folders[uFolder].Name.Text() : NULL);
 	(void)this->SaveProject();
 	(void)this->OpenDocument(Path);
+}
+
+//The three files of a form: what is on it, and the class of the application with its code.
+void MainForm::OnNewForm(Component *pSender)
+{
+	char sName[APPLICATION_MAX_PATH] = "";
+	if(!this->Work.IsOpen() || !InputBox::Show(this, "New form", "Name of the class, like SettingsForm:", sName, sizeof(sName)) || !sName[0])
+	{
+		return;
+	}
+	if(!CodeFile::IsName(sName) || ControlTypes::IsReserved(sName) || ControlTypes::Find(sName))
+	{
+		this->ShowError(String("\"") + sName + "\" can not be the name of a form. Use letters, digits and _, like SettingsForm.");
+		return;
+	}
+	const String Source = this->Work.Directory() + "\\Source";
+	const String Base = (Files::DirectoryExists(Source) ? Source : this->Work.Directory()) + "\\" + sName;
+	static const char * const gExtensions[] = { FORM_EXTENSION, ".h", ".cpp" };
+	for(uint uExtension = 0; uExtension < 3; uExtension++)
+	{
+		if(Files::Exists(Base + gExtensions[uExtension]))
+		{
+			this->ShowError(Base + gExtensions[uExtension] + " exists already.");
+			return;
+		}
+	}
+	const String Class(sName);
+	const String Inside = String("\r\n#include \"") + Class + FORM_DESIGN ".h\"\r\n\r\n" CODEFILE_LINE "\r\nclass " + Class + " : public " + Class + FORM_DESIGN
+		+ " {\r\npublic:\r\n\t" + Class + "(void);\r\n};\r\n\r\n";
+	const String Body = NewText(Class + ".cpp") + "#include \"" + Class + ".h\"\r\n\r\n" CODEFILE_LINE "\r\n" + Class + "::" + Class
+		+ "(void)\r\n{\r\n}\r\n\r\n" CODEFILE_LINE;
+	FormFile Form;
+	String Why;
+	Form.Start(Base + FORM_EXTENSION);
+	Form.Form.Set("Text", Class);
+	Form.Form.Set("ClientSize", "400, 240");
+	if(!Form.Save(&Why) || !FileTools::WriteText(Base + ".h", NewText(Class + ".h", Inside), &Why)
+		|| !FileTools::WriteText(Base + ".cpp", Body, &Why))
+	{
+		this->ShowError(Why);
+		return;
+	}
+	this->Work.AddFile(this->Work.RelativePath(Base + FORM_EXTENSION), FOLDER_SOURCES);
+	this->Work.AddFile(this->Work.RelativePath(Base + ".cpp"));
+	this->Work.AddFile(this->Work.RelativePath(Base + ".h"));
+	(void)this->MakeCode(Form.Path);
+	(void)this->SaveProject();
+	this->Completion.Restart();
+	(void)this->OpenDocument(Form.Path);
 }
 
 void MainForm::OnAddFile(Component *pSender)

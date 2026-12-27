@@ -202,14 +202,9 @@ bool MainForm::SaveDocument(Document *pDocument, bool bAsk)
 	{
 		this->ShowTabText(uDocument);
 	}
-	if(ResourceFile::IsResourceFile(Path) && this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Path)))
+	if(this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Path)) && this->MakeCode(Path))
 	{
-		ResourceFile Resources;
-		uint uLine = 0;
-		if(Resources.Load(Path, &Why, &uLine)) //A mistake is one of the next build: it can still be typed.
-		{
-			this->MakeResources(Resources);
-		}
+		this->Completion.Restart();
 	}
 	this->UpdateState();
 	return true;

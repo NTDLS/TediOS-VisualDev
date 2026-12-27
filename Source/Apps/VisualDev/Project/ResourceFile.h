@@ -21,6 +21,7 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #include "Common/BuildTools/Strings.h"
+#include "Project.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -36,10 +37,11 @@ enum RESOURCEKIND {
 
 class ResourceItem {
 public:
-	ResourceItem(void) { this->eKind = RESOURCE_IMAGE; }
+	ResourceItem(void) { this->eKind = RESOURCE_IMAGE; this->uLine = 0; }
 	RESOURCEKIND eKind;
 	String Name;
 	String Value;				//The path, or the text.
+	uint uLine;					//Where it was in the file.
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -53,7 +55,7 @@ public:
 	void Start(const String &Path);							//Empty, for a new file.
 
 	static bool IsResourceFile(const String &Path);			//By its name.
-	static bool IsName(const char *sText);					//A name that C++ can have.
+	static String FindIn(const Project &Work);				//The path of the one that the project has, empty without one.
 	static String NameFor(const String &Path);				//One made from the name of a file: "Open file_16.png" is OpenFile.
 	bool HasName(const char *sName) const;
 
@@ -66,9 +68,9 @@ public:
 	List<ResourceItem> Items;
 
 private:
-	uint LineOf(const char *sName) const;					//Where it is in the file. 1 if it was not found.
 	bool Check(String *pWhy, uint *pLine) const;
 	String Comments;			//At the start of the file.
+	uint uIconLine;
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

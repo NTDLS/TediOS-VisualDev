@@ -15,6 +15,7 @@
       "folder": "Source Files",
       "files": [
         "Source/Main.cpp",
+        "Source/MainForm.form",
         "Source/MainForm.cpp"
       ]
     },

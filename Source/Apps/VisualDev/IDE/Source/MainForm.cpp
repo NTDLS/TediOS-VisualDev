@@ -232,6 +232,7 @@ void MainForm::AddMenus(void)
 
 	ContextMenu *pProject = this->Menu.Add("&Project");
 	this->ProjectItems.Add(pProject->Add("Add &new file...", this, &MainForm::OnNewFile));
+	this->ProjectItems.Add(pProject->Add("Add new f&orm...", this, &MainForm::OnNewForm));
 	this->ProjectItems.Add(pProject->Add("&Add file...", this, &MainForm::OnAddFile));
 	this->ProjectItems.Add(pProject->Add("New &folder...", this, &MainForm::OnNewFolder));
 	pProject->AddSeparator();
@@ -315,6 +316,7 @@ void MainForm::AddMenus(void)
 	this->pOpenAsTextItem = this->PaneMenu.Add("Open as &text", this, &MainForm::OnOpenAsText);
 	this->PaneMenu.AddSeparator();
 	this->PaneMenu.Add("Add &new file...", this, &MainForm::OnNewFile);
+	this->PaneMenu.Add("Add new f&orm...", this, &MainForm::OnNewForm);
 	this->PaneMenu.Add("&Add file...", this, &MainForm::OnAddFile);
 	this->PaneMenu.Add("New &folder...", this, &MainForm::OnNewFolder);
 	this->PaneMenu.AddSeparator();
