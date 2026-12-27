@@ -27,7 +27,11 @@
     },
     {
       "folder": "Other Files",
-      "files": []
+      "files": [
+        "Source/Resources.yaml",
+        "Source/Icons/Application_16.png",
+        "Source/Icons/Application_32.png"
+      ]
     }
   ]
 }

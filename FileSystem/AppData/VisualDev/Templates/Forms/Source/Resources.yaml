@@ -1,0 +1,2 @@
+# What is built into the application. The code has it as Resources::Name, see Documentation/Guide/Resources.md.
+icon: [Icons/Application_16.png, Icons/Application_32.png]
