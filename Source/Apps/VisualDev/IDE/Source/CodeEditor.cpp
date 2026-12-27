@@ -37,6 +37,37 @@ String CodeEditor::LineText(ScintillaEditor *pEditor, int iLine)
 	return pText ? String(pText, (uint)iLength) : String();
 }
 
+void CodeEditor::ReplaceText(const String &New)
+{
+	long iLength = 0;
+	char *pOld = this->Text(&iLength);
+	if(!pOld)
+	{
+		return;
+	}
+	const char *pNew = New.Text();
+	const long iNew = New.Length();
+	const long iShorter = (iNew < iLength) ? iNew : iLength;
+	long iStart = 0;
+	while(iStart < iShorter && pOld[iStart] == pNew[iStart])
+	{
+		iStart++;
+	}
+	long iEnd = 0;		//How many are the same at the end.
+	while(iEnd < iShorter - iStart && pOld[iLength - 1 - iEnd] == pNew[iNew - 1 - iEnd])
+	{
+		iEnd++;
+	}
+	free(pOld);
+	if(iStart < iLength || iStart < iNew)
+	{
+		this->Send(SCI_BEGINUNDOACTION);
+		this->Send(SCI_SETTARGETRANGE, iStart, iLength - iEnd);
+		this->Send(SCI_REPLACETARGET, iNew - iEnd - iStart, pNew + iStart);
+		this->Send(SCI_ENDUNDOACTION);
+	}
+}
+
 void CodeEditor::GoToPlace(int iLine, int iColumn)
 {
 	const long iPosition = this->Send(SCI_POSITIONFROMLINE, iLine) + iColumn;

@@ -264,42 +264,9 @@ bool FormDesigner::Read(const String &Path, String *pWhy, uint *pLine)
 	return bOK;
 }
 
-//Only what is different, so that the cursor and the marks of the text stay where they are.
-void FormDesigner::WriteText(void)
-{
-	const String New = this->Form.Text();
-	long iLength = 0;
-	char *pOld = this->pEditor->Text(&iLength);
-	if(!pOld)
-	{
-		return;
-	}
-	const char *pNew = New.Text();
-	const long iNew = New.Length();
-	const long iShorter = (iNew < iLength) ? iNew : iLength;
-	long iStart = 0;
-	while(iStart < iShorter && pOld[iStart] == pNew[iStart])
-	{
-		iStart++;
-	}
-	long iEnd = 0;		//How many are the same at the end.
-	while(iEnd < iShorter - iStart && pOld[iLength - 1 - iEnd] == pNew[iNew - 1 - iEnd])
-	{
-		iEnd++;
-	}
-	free(pOld);
-	if(iStart < iLength || iStart < iNew)
-	{
-		this->pEditor->Send(SCI_BEGINUNDOACTION);
-		this->pEditor->Send(SCI_SETTARGETRANGE, iStart, iLength - iEnd);
-		this->pEditor->Send(SCI_REPLACETARGET, iNew - iEnd - iStart, pNew + iStart);
-		this->pEditor->Send(SCI_ENDUNDOACTION);
-	}
-}
-
 void FormDesigner::Commit(void)
 {
-	this->WriteText();
+	this->pEditor->ReplaceText(this->Form.Text());
 	this->Surface.Build();
 	this->Layout();
 	this->OnSelection();
@@ -623,7 +590,7 @@ bool FormDesigner::Rename(const String &New, String *pWhy)
 	}
 	ReplaceControl(&this->Form.Form, pItem->Name, New);
 	pItem->Name = New;
-	this->WriteText();
+	this->pEditor->ReplaceText(this->Form.Text());
 	this->Surface.Build();
 	this->Surface.Select(New);
 	return true;

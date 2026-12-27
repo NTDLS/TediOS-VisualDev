@@ -524,7 +524,11 @@ void MainForm::OnOpenAsText(Component *pSender)
 	uint uFile;
 	if(this->Pane.Selected(&uFolder, &uFile) == ITEM_FILE)
 	{
-		(void)this->OpenDocument(this->Work.FullPath(this->Work.Folders[uFolder].Files[uFile]));
+		Document *pDocument = this->OpenDocument(this->Work.FullPath(this->Work.Folders[uFolder].Files[uFile]));
+		if(pDocument && pDocument->IsDesigned())
+		{
+			(void)this->ShowDesign(pDocument, false);
+		}
 	}
 }
 

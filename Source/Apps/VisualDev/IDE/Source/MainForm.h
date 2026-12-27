@@ -7,7 +7,7 @@
         Visual C++ 6.0.
 
     Its functions are in several files: MainForm.cpp has the controls and menus, MainFormDocuments.cpp the tabs, editing and finding,
-        MainFormProject.cpp the project, MainFormBuild.cpp building and running, and MainFormDebug.cpp debugging.
+        MainFormProject.cpp the project, MainFormDesigner.cpp the forms, MainFormBuild.cpp building and running, and MainFormDebug.cpp debugging.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -145,6 +145,11 @@ private:
 	void OnOpenHeader(Component *pSender);
 	void OnCodeMenu(Component *pSender);
 	void CheckDisk(void);					//Files that another application has changed.
+
+	//MainFormDesigner.cpp
+	bool ShowDesign(Document *pDocument, bool bDesign);	//A .form as a form, or as text. False if the text has a mistake, which is then displayed.
+	void OnShowDesign(Component *pSender);
+	void OnHandlerWanted(Component *pSender);
 
 	//MainFormProject.cpp
 	bool OpenProject(const String &Path);
@@ -295,6 +300,7 @@ private:
 	List<MenuItem *> CodeItems;				//Those that need a document.
 	MenuItem *pPaneItem;
 	MenuItem *pOutputItem;
+	MenuItem *pDesignItem;
 	MenuItem *pNumbersItem;
 	MenuItem *pAutomaticItem;
 	MenuItem *pCheckingItem;

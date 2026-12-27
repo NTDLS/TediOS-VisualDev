@@ -101,7 +101,6 @@ private:
 
 	void AddMenu(void);
 	void Layout(void);
-	void WriteText(void);
 	String NewName(const String &Type, const List<String> &Taken);
 	void NameCopies(FormItem *pItem, List<String> *pTaken);
 	void Arrange(DESIGNCOMMAND eCommand);
