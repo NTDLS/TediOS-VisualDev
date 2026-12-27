@@ -1,2 +1,2 @@
 @ECHO OFF
-CALL "%~dp0..\..\..\Common\BuildApplication.bat" "%~dp0" VdBuild Text BuildTools FormFiles
+CALL "%~dp0..\..\..\Common\BuildApplication.bat" "%~dp0" VdBuild Text BuildTools FormFiles CodeTools

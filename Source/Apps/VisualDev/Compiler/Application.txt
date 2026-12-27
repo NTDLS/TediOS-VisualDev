@@ -1,3 +1,0 @@
-# See SourcesFile.h of ApplicationBuilder for what can be here.
-# What the IDE also uses.
-sources ..\Project

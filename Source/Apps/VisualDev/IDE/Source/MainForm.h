@@ -13,7 +13,7 @@
 
 #include "MainFormDesign.h"
 
-#include "../../Project/Project.h"
+#include "Common/CodeTools/Project.h"
 #include "Common/FormFiles/ResourceFile.h"
 #include "Common/FormFiles/FormFile.h"
 #include "CodeCompletion.h"

@@ -3,7 +3,7 @@
 #define _VISUALDEV_CODESERVER_H_
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /*
-    CodeServer: clangd, which knows C and C++ like a compiler. It runs next to Visual Dev, and gets the text of the files as they are in the editor:
+    CodeServer: clangd for Visual Dev, see CodeClient.h. It gets the text of the files as they are in the editor, and its answers are events:
 
         this->Server.Completed.Add(this, &CodeCompletion::OnCompleted);
         if(this->Server.Tell(Path, eKind, uVersion, pText, uLength))
@@ -18,10 +18,7 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #include "Common/Forms/Forms.h"
-#include "Common/Text/Text.h"
-#include "Common/Text/TextBuffer.h"
-
-#include "../../Project/Project.h"
+#include "Common/CodeTools/CodeClient.h"
 
 #include "CodeDescription.h"
 
@@ -82,43 +79,12 @@ public:
 	CodeSignature(void) : iName(0) { }
 };
 
-//Something that is wrong in a file.
-class CodeProblem {
-public:
-	CodeProblem(void) : bError(false), iLine(0), iColumn(0), iEndLine(0), iEndColumn(0) { }
-
-	bool bError;		//A warning otherwise.
-	String Text;
-	String Note;		//More about it, like where something else with this name is. It can have several lines, or be empty.
-	int iLine;
-	int iColumn;
-	int iEndLine;		//The place after it. It can be the same as the start.
-	int iEndColumn;
-};
-
-//Where something is.
-class CodePlace {
-public:
-	CodePlace(void) : iLine(0), iColumn(0) { }
-
-	String Path;		//Complete.
-	int iLine;
-	int iColumn;
-};
-
-class CodeServer {
+class CodeServer : public CodeClient {
 public:
 	CodeServer(void);
-	~CodeServer(void);
+	virtual ~CodeServer(void);
 
-	static bool IsInstalled(void);
-	void SetProject(const Project *pProject) { this->pProject = pProject; }	//Its settings are for the files in it. It can change until Tell().
-	void Stop(void);		//Forgets everything. The next Tell() starts it again.
-
-	//The text of a file, which does not have to be on the disk. Nothing happens if it has this uVersion already. False if clangd is not there.
-	bool Tell(const String &Path, FILEKIND eKind, uint uVersion, const char *pText, uint uLength);
-	void Forget(const String &Path);	//It was closed.
-	void Recheck(const String &Path);	//Other files have changed: looks for problems again, in all files that need it.
+	virtual void Stop(void);
 
 	//What can be at a place in a file that it was told. cTyped: the character that asks for it, like '.', or 0. Returns the number of the question. Only
 	//	the last one gets an answer.
@@ -159,50 +125,27 @@ public:
 	uint ProblemVersion(void) const { return this->uWrongVersion; }		//The uVersion of the text.
 	const List<CodeProblem> &Problems(void) const { return this->Wrong; }
 
+protected:
+	virtual void OnStarted(void);
+	virtual void OnAnswer(uint uQuestion, const DataDocument &Message);
+	virtual void OnProblems(const String &Path, uint uVersion, const List<CodeProblem> &Problems);
+
 private:
 	CodeServer(const CodeServer &);
 	CodeServer &operator=(const CodeServer &);
 
-	class OpenFile {
-	public:
-		OpenFile(void) : uVersion(0) { }
-		String Path;
-		uint uVersion;
-	};
-
-	bool Start(void);
-	void HasEnded(void);
-	void Send(const TextBuffer &Message);
-	void AddCommand(TextBuffer *pOut, const String &Path, FILEKIND eKind) const;
-	bool IsInProject(const String &Path) const;
-	int IndexOfFile(const String &Path) const;	//-1 if it was not told.
 	void OnPoll(Component *pSender);
-	bool ReadMessage(void);						//False if there is no complete one.
-	void Handle(const char *pText, uint uLength);
+	uint AskNow(const char *sMethod, const String &Path, int iLine, int iColumn, const char *sMore = NULL);
 	void ReadItems(const DataNode *pItems);
 	void ReadSignatures(const DataNode *pSignatures);
-	void ReadProblems(const DataNode *pProblems);
 	void ReadSymbol(const DataNode *pSymbol);
-	static bool ReadPlace(const DataNode *pPlace, CodePlace *pOut);
-	uint Ask(const char *sMethod, const String &Path, int iLine, int iColumn, char cTyped);
-	void CancelQuestion(uint *puAsked);
 
-	const Project *pProject;
-	String Development;				//The directory with the SDK.
-	PipedProcess *pProcess;			//NULL if it does not run.
-	ProcessInput *pInput;
-	bool bReady;					//It has answered the first message. Before that it gets no other.
-	TextBuffer Waiting;				//What it gets then.
-	TextBuffer Received;
-	List<OpenFile> Files;
-	uint uQuestion;					//The last number that was used.
 	uint uAsked;					//The question that waits for an answer, 0 for none.
 	uint uParametersAsked;			//The same, of AskParameters().
 	uint uSymbolAsked;				//Locate() asks two: this one is about the name, and is answered first.
 	uint uLocateAsked;
 	uint uDescribeAsked;
 	uint uAnswered;
-	uint uCrashes;					//Since the last answer.
 	List<CodeItem> Found;
 	List<CodeSignature> Calls;
 	int iParameter;

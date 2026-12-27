@@ -12,7 +12,7 @@
 #include "Common/Application/API.h"
 
 #include "Common/BuildTools/Files.h"
-#include "../../Project/Project.h"
+#include "Common/CodeTools/Project.h"
 #include "Common/FormFiles/FormFile.h"
 #include "FormDesigner.h"
 #include "Document.h"

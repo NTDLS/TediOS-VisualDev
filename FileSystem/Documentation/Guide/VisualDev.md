@@ -299,11 +299,11 @@ that is `$name$` in the `layout`, and `_name_` on the disk.
 
 | Directory | What is in it |
 |---|---|
-| `Project` | `Project`: reads and writes the `.vdproj` file. `ResourceFile`: the same for `Resources.yaml`, and makes the code from it. `FormFile`: the same for a form, with the properties of `ControlTypes`. Both applications compile them |
 | `Compiler` | `ProjectBuilder`. It uses the library [BuildTools](../Libraries/BuildTools.md), which runs compilers and knows what has changed |
-| `IDE` | `CodeServer` talks to `clangd`, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. Each dialog is a form with its own files, like `FindDialog.form`, and `IconForm` copies the icons to the project. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `DebugPane`, `ValueList` and `ProjectPane` |
+| `IDE` | `CodeServer` has the questions to `clangd` and their answers, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. Each dialog is a form with its own files, like `FindDialog.form`, and `IconForm` copies the icons to the project. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `DebugPane`, `ValueList` and `ProjectPane` |
 
-The debugger is the library [Debugger](../Libraries/Debugger.md) of `TediOS-System`.
+Libraries of `TediOS-System` do the rest: [CodeTools](../Libraries/CodeTools.md) reads the `.vdproj` file and talks to `clangd`, [FormFiles](../Libraries/FormFiles.md) has the forms and `Resources.yaml`, and
+[Debugger](../Libraries/Debugger.md) is the debugger.
 
 To try a change without a new image, run `fileserv` on TediOS, which displays its address, and this on Windows:
 
