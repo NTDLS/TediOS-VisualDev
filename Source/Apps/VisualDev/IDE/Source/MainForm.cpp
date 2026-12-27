@@ -319,6 +319,7 @@ void MainForm::AddMenus(void)
 	this->pRenameItem = this->PaneMenu.Add("&Rename...", this, &MainForm::OnRenameItem);
 	this->pRemoveItem = this->PaneMenu.Add("Remo&ve from the project", this, &MainForm::OnRemoveItem);
 	this->pRemoveItem->SetShortcut(KEY_DELETE, 0);
+	this->pDeleteItem = this->PaneMenu.Add("&Delete the file", this, &MainForm::OnDeleteItem);
 	this->PaneMenu.AddSeparator();
 	this->PaneMenu.Add("&Build", this, &MainForm::OnBuild);
 	this->PaneMenu.Add("&Settings...", this, &MainForm::OnSettings);

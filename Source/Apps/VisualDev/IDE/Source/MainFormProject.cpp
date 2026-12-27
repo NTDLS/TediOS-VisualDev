@@ -14,6 +14,8 @@
 
 #include "Common/BuildTools/Files.h"
 #include "FileTools.h"
+#include "Common/Trash/Trash.h"
+
 #include "MainForm.h"
 #include "TOSVersion.H"
 
@@ -356,6 +358,7 @@ void MainForm::OnProjectMenu(Component *pSender)
 	this->pOpenItemItem->SetEnabled(eItem == ITEM_FILE);
 	this->pRenameItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
 	this->pRemoveItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
+	this->pDeleteItem->SetEnabled(eItem == ITEM_FILE);
 }
 
 void MainForm::OnItemActivated(Component *pSender)
@@ -523,23 +526,74 @@ void MainForm::OnRemoveItem(Component *pSender)
 	uint uFolder;
 	uint uFile;
 	const PROJECTITEM eItem = this->Pane.Selected(&uFolder, &uFile);
-	uint uNext = 0;
-	const bool bNext = this->Pane.FileNextTo(&uNext);
-	if(eItem == ITEM_FILE)
-	{
-		this->Work.RemoveFile(uFolder, uFile);
-	}
-	else if(eItem == ITEM_FOLDER)
+	if(eItem == ITEM_FOLDER)
 	{
 		if(this->Work.Folders[uFolder].Files.Count() && MessageBox::Show(this, (String("Remove ") + this->Work.Folders[uFolder].Name
 			+ " and its files from the project?\n\nThe files stay on the disk.").Text(), TOS_APP_NAME, MB_YESNO, ICON_QUESTION) != DIALOG_YES)
 		{
 			return;
 		}
-		this->Work.RemoveFolder(uFolder);
+	}
+	else if(eItem != ITEM_FILE)
+	{
+		return;
+	}
+	this->RemoveItem(eItem, uFolder, uFile);
+}
+
+//To the Trash Bin, and from the project. Without the Trash Bin it asks first.
+void MainForm::OnDeleteItem(Component *pSender)
+{
+	uint uFolder;
+	uint uFile;
+	if(this->Pane.Selected(&uFolder, &uFile) != ITEM_FILE)
+	{
+		return;
+	}
+	const String Path = this->Work.FullPath(this->Work.Folders[uFolder].Files[uFile]);
+	const String Name = Files::Name(Path);
+	int iTab = this->IndexOfPath(Path);
+	const bool bTrash = TrashBin::CanPut(Path.Text());
+	String Question;
+	if(iTab >= 0 && this->Documents[iTab]->IsModified())
+	{
+		Question = Name + " has changes that are not saved. ";
+	}
+	Question += bTrash ? "" : "This can not go to the Trash Bin. ";
+	if(!Question.IsEmpty() && MessageBox::Show(this, (Question + "Delete it" + (bTrash ? "?" : " for good?")).Text(), TOS_APP_NAME, MB_YESNO,
+		ICON_WARNING) != DIALOG_YES)
+	{
+		return;
+	}
+	FILEOPERATION Operation;
+	memset(&Operation, 0, sizeof(Operation));
+	const bool bDeleted = bTrash ? TrashBin::Put(Path.Text(), &Operation) : FileSystem::DeleteTree(Path.Text(), &Operation);
+	if(!bDeleted && Operation.uError != SFSERROR_NOT_FOUND && Operation.uError != SFSERROR_PATH_NOT_FOUND)
+	{
+		MessageBox::Show(this, (String(Operation.sFailed) + " " + Operation.sPath + ":\n" + FileSystem::ErrorText(Operation.uError) + ".").Text(),
+			TOS_APP_NAME, MB_OK, ICON_ERROR);
+		return;
+	}
+	iTab = this->IndexOfPath(Path);
+	if(iTab >= 0)
+	{
+		this->RemoveDocument(iTab);
+	}
+	this->Target.SetBreakpoints(Path.Text(), List<uint>());
+	this->RemoveItem(ITEM_FILE, uFolder, uFile);
+	this->Status.SetText((Name + ((bDeleted && bTrash) ? " is in the Trash Bin now." : " was deleted.")).Text());
+}
+
+void MainForm::RemoveItem(PROJECTITEM eItem, uint uFolder, uint uFile)
+{
+	uint uNext = 0;
+	const bool bNext = this->Pane.FileNextTo(&uNext);
+	if(eItem == ITEM_FILE)
+	{
+		this->Work.RemoveFile(uFolder, uFile);
 	}
 	else{
-		return;
+		this->Work.RemoveFolder(uFolder);
 	}
 	(void)this->SaveProject();
 	//What was next to it, so that Del can go on.

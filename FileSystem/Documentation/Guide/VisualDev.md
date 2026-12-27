@@ -183,6 +183,7 @@ library as they are inside.
 ## The project pane
 
 The right button adds, renames and removes files and folders. **Removing a file only takes it out of the project**: it stays on the disk. Del does the same.
+*Delete the file* also moves it to the [Trash Bin](Desktop.md#the-trash-bin) and closes its tab. It only asks when the file has changes that are not saved, or can not go there.
 Renaming a file also renames it on the disk. Its tab stays open, with its breakpoints and what was not saved. The
 folders are only there: they are no directories. A file can be dragged to another one.
 

@@ -85,6 +85,7 @@ private:
 	bool SaveAll(void);						//Those with a name.
 	bool AskToSave(Document *pDocument);	//Before it is closed. False: do not close it.
 	bool CloseDocument(uint uDocument);
+	void RemoveDocument(uint uDocument);	//Closes it without a question.
 	bool CloseAll(void);
 	void GoTo(const String &Path, int iLine, int iColumn);
 	void FindAgain(bool bOpposite);
@@ -147,6 +148,7 @@ private:
 	bool OpenProject(const String &Path);
 	bool CloseProject(void);				//False if the user does not want to.
 	bool SaveProject(void);
+	void RemoveItem(PROJECTITEM eItem, uint uFolder, uint uFile);	//From the project, without a question.
 	void AddRecent(const String &Path);
 	void ReadRecent(void);
 	String TabsPath(void);					//The file with the tabs that were open.
@@ -166,6 +168,7 @@ private:
 	void OnNewFolder(Component *pSender);
 	void OnRenameItem(Component *pSender);
 	void OnRemoveItem(Component *pSender);
+	void OnDeleteItem(Component *pSender);
 	void OnSettings(Component *pSender);
 	void OnDragItem(Component *pSender);
 	void OnDragOver(Component *pSender);
@@ -301,6 +304,7 @@ private:
 	MenuItem *pOpenItemItem;
 	MenuItem *pRenameItem;
 	MenuItem *pRemoveItem;
+	MenuItem *pDeleteItem;
 	MenuItem *pBackItem;
 	MenuItem *pForwardItem;
 	MenuItem *pOpenHeaderItem;

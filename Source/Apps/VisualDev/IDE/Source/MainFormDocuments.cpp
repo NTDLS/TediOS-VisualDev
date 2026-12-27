@@ -241,6 +241,13 @@ bool MainForm::CloseDocument(uint uDocument)
 	{
 		this->ReadBreakpoints(pDocument); //They are still there without the tab.
 	}
+	this->RemoveDocument(uDocument);
+	return true;
+}
+
+void MainForm::RemoveDocument(uint uDocument)
+{
+	Document *pDocument = this->Documents[uDocument];
 	List<Document *> Rest;
 	for(uint uOther = 0; uOther < this->Documents.Count(); uOther++)
 	{
@@ -258,7 +265,6 @@ bool MainForm::CloseDocument(uint uDocument)
 	{
 		this->OnTab(this);
 	}
-	return true;
 }
 
 bool MainForm::CloseAll(void)
