@@ -24,7 +24,7 @@
 #define LIBRARIES_DIRECTORY	"System\\Libraries"
 #define START_OBJECTS		"Development\\Libraries"
 
-//For the source of TediOS, besides those of the project: what Source\Common\Toolchain.bat has. It only optimizes the functions that say so, which need
+//For the source of TediOS, besides those of the project: what Source\Common\Toolchain.bat has. Without optimization, the functions that ask for it need
 //	-finline.
 #define SYSTEM_OPTIONS		" -finline -Wno-write-strings -Wformat"
 //Without a C library. gcc adds nothing for TediOS then, so what it usually adds is here. Libraries have -fPIC in place of -fpie.
@@ -271,7 +271,7 @@ String ProjectBuilder::CompilerOptions(FILEKIND eKind) const
 		Options = How.bDebug ? " -f elf64 -g -F dwarf" : " -f elf64";
 	}
 	else{
-		static const char * const gOptimizeOptions[OPTIMIZE_COUNT] = { " -O0", " -O2", " -Os" };
+		static const char * const gOptimizeOptions[OPTIMIZE_COUNT] = { " -O0", " -O2 -fno-omit-frame-pointer", " -Os -fno-omit-frame-pointer" };	//See SYS_THREAD_TRACE.
 		Options = gOptimizeOptions[How.eOptimize];
 		Options += pFrom->bWarnings ? " -Wall" : "";
 		Options += How.bDebug ? " -g" : "";

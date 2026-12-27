@@ -176,6 +176,8 @@ At the right of the output, these are displayed while something is debugged:
 **Choose *Debug* in the toolbar for debugging.** *Release* has no information for the debugger, so breakpoints and steps do not work there. When it has some and is optimized, the steps
 jump, since its code is in another order, and variables that are only in registers often have no value.
 
+The libraries of TediOS have that information in its [Debug build](Building.md#release-and-debug). There, *Step Into* also goes into `Forms`.
+
 A console application runs in a form of its own, with its input and output. The text of an application with forms is in *Debug*.
 
 ### Values
