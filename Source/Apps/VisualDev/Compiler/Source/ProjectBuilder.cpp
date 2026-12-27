@@ -148,8 +148,8 @@ void ProjectBuilder::AddJob(const String &Source, FILEKIND eKind)
 {
 	if(this->Compilers[eKind].IsEmpty())
 	{
-		this->Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? "Apps\\G++" APPLICATION_EXTENSION
-			: (eKind == FILEKIND_NASM) ? "Apps\\Nasm" APPLICATION_EXTENSION : "Apps\\Gcc" APPLICATION_EXTENSION);
+		this->Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? UTILITY_DIRECTORY "\\G++" APPLICATION_EXTENSION
+			: (eKind == FILEKIND_NASM) ? UTILITY_DIRECTORY "\\Nasm" APPLICATION_EXTENSION : UTILITY_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
 	}
 	this->bCpp = this->bCpp || eKind == FILEKIND_CPP;
 
@@ -389,7 +389,7 @@ bool ProjectBuilder::Link(void)
 {
 	Job Link;
 	Link.Name = Files::Name(this->Output);
-	Link.Executable = SystemFile(this->bCpp ? "Apps\\G++" APPLICATION_EXTENSION : "Apps\\Gcc" APPLICATION_EXTENSION);
+	Link.Executable = SystemFile(this->bCpp ? UTILITY_DIRECTORY "\\G++" APPLICATION_EXTENSION : UTILITY_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
 	Link.Directory = this->Directory;
 	Link.Output = this->Output;
 	Link.Arguments = this->pProject->IsLibrary() ? " -shared -fPIC" : "";

@@ -1,7 +1,7 @@
 @ECHO OFF
 REM Builds Visual Dev, and copies what has changed to a TediOS that is running, over the network. On TediOS, run "fileserv": it displays the address.
 REM   BuildAndCopy.bat 192.168.1.50        Or address:port. Without one, the address in TEDIOS_SERVER.
-REM   BuildAndCopy.bat 192.168.1.50 -y     Also replaces files in AppData that are not the same there, like the templates.
+REM   BuildAndCopy.bat 192.168.1.50 -y     Also replaces what comes with Visual Dev and is not the same there, like the templates.
 REM Set TEDIOS_PASSWORD if fileserv was started with a password. When the libraries there are not the ones that Visual Dev was built with, it
 REM could not start, so nothing is copied. For what else can be added, see "tft help" and its command update.
 SETLOCAL

@@ -5,7 +5,7 @@
 
 #define TOS_APP_COMPANY		"NetworkDLS"
 #define TOS_APP_NAME		"Visual Dev"
-#define TOS_APP_ID			"VisualDev"	//Its directory in AppData.
+#define TOS_APP_ID			"VisualDev"	//Of its file, see AppSettings.h.
 #define TOS_APP_VERSION		"1.0.0"
 #define TOS_APP_DESCRIPTION	"Writes, builds and runs applications for TediOS."
 

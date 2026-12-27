@@ -15,6 +15,9 @@
 #include "Common/BuildTools/Files.h"
 #include "FileTools.h"
 #include "NewProjectForm.h"
+#include "TOSVersion.H"
+
+#define TEMPLATES_DIRECTORY	"Templates"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -34,10 +37,7 @@ static int CompareTemplates(const PROJECTTEMPLATE &First, const PROJECTTEMPLATE 
 void NewProjectForm::LoadTemplates(void)
 {
 	char sDirectory[APPLICATION_MAX_PATH];
-	if(!FindSystemFile("AppData\\VisualDev\\Templates", sDirectory))
-	{
-		return;
-	}
+	AppSettings::GetPath(TOS_APP_ID, TEMPLATES_DIRECTORY, sDirectory);
 	List<String> Names;
 	FileTools::ListDirectory(sDirectory, true, &Names);
 	for(uint uName = 0; uName < Names.Count(); uName++)
@@ -138,7 +138,7 @@ void NewProjectForm::OnOk(Component *pSender)
 	const int iTemplate = this->Templates.SelectedIndex();
 	if(iTemplate < 0)
 	{
-		this->Warn("There are no templates, they are in \\AppData\\VisualDev\\Templates.");
+		this->Warn("There are no templates, they are in the directory " TEMPLATES_DIRECTORY " of Visual Dev.");
 		return;
 	}
 	//It is also in the names of files, and in the text of the source.

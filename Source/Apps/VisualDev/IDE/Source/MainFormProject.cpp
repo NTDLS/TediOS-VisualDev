@@ -29,7 +29,7 @@
 #define DEFAULT_PLACE	"Projects"	//The directory for new ones, on the disk of the current directory.
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//The projects that were open before: a path in each line of AppData\VisualDev\Recent.txt, the last one first.
+//The projects that were open before: a path in each line of Recent.txt, next to the application, the last one first.
 
 static List<String> LinesOf(const String &Text)
 {
@@ -88,7 +88,7 @@ void MainForm::AddRecent(const String &Path)
 	char sPath[APPLICATION_MAX_PATH];
 	String Why;
 	AppSettings::GetPath(TOS_APP_ID, "Recent.txt", sPath);
-	(void)(FileTools::MakeDirectory(Files::Directory(sPath), &Why) && FileTools::WriteText(sPath, Text, &Why)); //On a CD it is not possible.
+	(void)FileTools::WriteText(sPath, Text, &Why); //On a CD it is not possible.
 }
 
 void MainForm::OnRecentMenu(Component *pSender)

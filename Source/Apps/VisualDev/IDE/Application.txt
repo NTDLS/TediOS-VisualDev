@@ -1,5 +1,3 @@
-# See Tools/ApplicationBuilder/SourcesFile.cs for what can be here.
-output Apps\VisualDev\IDE
-
+# See SourcesFile.h of ApplicationBuilder for what can be here.
 # What the compiler side also uses.
 sources ..\Project
