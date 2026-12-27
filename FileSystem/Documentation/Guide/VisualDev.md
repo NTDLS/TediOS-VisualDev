@@ -207,7 +207,7 @@ All [libraries of TediOS](../Libraries/README.md) are there without any setting,
 ## The forms
 
 What is on a form is in a file like `MainForm.form`, and Visual Dev makes the class `MainFormDesign` from it, from which yours inherits. *Project*, *Add new form...* makes
-a new one. It opens in a [designer](Forms.md#the-designer), where you put the controls on it with the mouse, and a double click on one writes the function for its event. See [Forms](Forms.md).
+a new one. It opens in a [designer](Forms.md#the-designer), where you put the controls, menus and tool bars on it with the mouse, and a double click on one writes the function for its event. See [Forms](Forms.md).
 
 ## The resources
 

@@ -19,6 +19,9 @@ namespace DesignControls {
 	//Nothing when the value is wrong. pImage is for PROPERTY_IMAGE, and has to stay.
 	void Set(Control *pControl, const FormItem &Item, const PROPERTYTYPE *pType, const String &Value, Image *pImage);
 
+	//Displays its parts in it. Images: of each one, NULL without one.
+	void AddParts(Control *pControl, const FormItem &Item, const List<const Image *> &Images);
+
 	//What it is without the property, as in the file. Empty if that is not known.
 	String Default(const FormItem &Item, const PROPERTYTYPE *pType);
 	uint ColorOf(const String &Value);							//0xE0E0E0 or COLOR_CONTENT, as a COLOR_* or a color.

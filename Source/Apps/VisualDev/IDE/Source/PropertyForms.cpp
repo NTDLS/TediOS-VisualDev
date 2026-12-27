@@ -11,7 +11,9 @@
 #include "Common/String.H"
 #include "Common/sprintf.H"
 #include "Common/Application/API.h"
+#include "Common/Imaging/Icons.h"
 
+#include "Common/BuildTools/Files.h"
 #include "../../Project/CodeFile.h"
 #include "../../Project/ControlTypes.h"
 #include "DesignControls.h"
@@ -116,6 +118,166 @@ void ColorForm::OnOk(Component *pSender)
 	char sColor[16];
 	snprintf(sColor, sizeof(sColor), "0x%06X", this->Picker.Color());
 	this->Chosen = bFixed ? sColor : this->Names.SelectedText();
+	this->SetDialogResult(DIALOG_OK);
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+#define ICON_ENDING		"_16.png"
+
+static int CompareIcons(const String &First, const String &Second)
+{
+	return CompareNames(First.Text(), Second.Text());
+}
+
+IconForm::IconForm(const String &Value) : DialogForm("Icon", 320, 420)
+{
+	this->AddLabel(this, &this->FilterLabel, "Find:", MARGIN, MARGIN + 4);
+	this->AddText(this, &this->Filter, MARGIN + 44, MARGIN, 320 - 2 * MARGIN - 44);
+	this->Filter.TextChanged.Add(this, &IconForm::OnFilter);
+	this->Icons.SetBounds(MARGIN, 44, 320 - 2 * MARGIN, 420 - 44 - BUTTONS_HEIGHT);
+	this->Icons.ItemActivated.Add(this, &IconForm::OnActivated);
+	this->Add(&this->Icons);
+	const char *sDirectory = ::Icons::Directory();
+	const List<String> Paths = sDirectory ? Files::InDirectory(sDirectory) : List<String>();
+	for(uint uPath = 0; uPath < Paths.Count(); uPath++)
+	{
+		const String Name = Files::Name(Paths[uPath]);
+		const int iEnding = InStr(ICON_ENDING, Name.Text());
+		if(iEnding > 0)
+		{
+			this->Names.Add(Name.Start(iEnding));
+		}
+	}
+	this->Names.Sort(CompareIcons); //The files had more behind their name: Copy1_16 comes before Copy_16.
+	this->AddOkCancel("OK");
+	this->OkButton.Click.Add(this, &IconForm::OnOk);
+	this->Fill(Value);
+	(void)this->Filter.Focus();
+}
+
+void IconForm::Fill(const String &Selected)
+{
+	this->Icons.Clear();
+	for(uint uName = 0; uName < this->Names.Count(); uName++)
+	{
+		String Name;			//As the text of the filter: without capitals.
+		String Wanted;
+		for(const char *sText = this->Names[uName].Text(); *sText; sText++)
+		{
+			Name += ToUpper(*sText);
+		}
+		for(const char *sText = this->Filter.Text(); *sText; sText++)
+		{
+			if(*sText != ' ')
+			{
+				Wanted += (char)ToUpper(*sText);
+			}
+		}
+		if(!Wanted.IsEmpty() && InStr(Wanted.Text(), Name.Text()) < 0)
+		{
+			continue;
+		}
+		const int iItem = this->Icons.Add(this->Names[uName].Text());
+		this->Icons.SetItemImage(iItem, ::Icons::Get(this->Names[uName].Text()));
+		if(this->Names[uName].Is(Selected.Text()))
+		{
+			this->Icons.SetSelectedIndex(iItem);
+		}
+	}
+	if(this->Icons.SelectedIndex() < 0 && this->Icons.Count() && !Selected.IsEmpty())
+	{
+		this->Icons.SetSelectedIndex(0);
+	}
+	this->Icons.EnsureVisible(this->Icons.SelectedIndex());
+}
+
+void IconForm::OnFilter(Component *pSender)
+{
+	const String Now(this->Icons.SelectedText());
+	this->Fill(Now.IsEmpty() ? String("?") : Now); //Or the first one, for Enter.
+}
+
+void IconForm::OnActivated(Component *pSender)
+{
+	this->OkButton.PerformClick();
+}
+
+void IconForm::OnOk(Component *pSender)
+{
+	if(this->Icons.SelectedIndex() < 0)
+	{
+		this->Warn("Choose an icon of the list.");
+		return;
+	}
+	this->SetDialogResult(DIALOG_OK);
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+ShortcutBox::ShortcutBox(void)
+{
+	this->SetTabStop(true);
+	this->SetBackColor(COLOR_CONTENT);
+}
+
+void ShortcutBox::OnPaint(Painter *pPainter)
+{
+	Control::OnPaint(pPainter);
+	pPainter->DrawRect(0, 0, this->iWidth, this->iHeight, this->ShowsFocus() ? COLOR_SELECT : COLOR_BORDER);
+	const bool bNone = !this->Text()[0];
+	pPainter->DrawTextAligned(Rect(4, (this->iHeight - Painter::LineHeight()) / 2, this->iWidth - 8, Painter::LineHeight()), bNone ? "None" : this->Text(),
+		bNone ? COLOR_GRAY_TEXT : this->ForeColor(), TEXTALIGN_CENTER);
+}
+
+//These work in the dialog as always. With Ctrl or Alt they can be a shortcut.
+bool ShortcutBox::TakesKey(const KEYPRESS *pKey)
+{
+	const bool bDialog = pKey->uKey == KEY_ESCAPE || pKey->uKey == KEY_RETURN || pKey->uKey == KEY_TAB;
+	return !bDialog || (pKey->uModifiers & (KEYMOD_CTRL | KEYMOD_ALT));
+}
+
+bool ShortcutBox::OnKeyDown(const KEYPRESS *pKey)
+{
+	if(!this->TakesKey(pKey))
+	{
+		return false;
+	}
+	MenuItem Item("");			//It knows how a shortcut is displayed.
+	char sText[24];
+	Item.SetShortcut(pKey->uKey, pKey->uModifiers);
+	Item.ShortcutText(sText);
+	String Name;
+	String Ignored;
+	if(ControlTypes::ReadShortcut(sText, &Name, &Ignored))
+	{
+		this->SetText(Name.Text());
+	}
+	return true;
+}
+
+void ShortcutBox::OnTextChanged(void)
+{
+	this->Invalidate();
+	Control::OnTextChanged();
+}
+
+ShortcutForm::ShortcutForm(const String &Value) : DialogForm("Shortcut", 340, 140)
+{
+	this->AddLabel(this, &this->HintLabel, "Press the keys, like Ctrl+S or F5:", MARGIN, MARGIN);
+	this->Keys.SetBounds(MARGIN, 36, 340 - 2 * MARGIN, 32);
+	this->Keys.SetText(Value.Text());
+	this->Add(&this->Keys);
+	this->AddButton(&this->NoneButton, "&None", 2);
+	this->NoneButton.Click.Add(this, &ShortcutForm::OnNone);
+	this->AddOkCancel("OK");
+	this->OkButton.SetDialogResult(DIALOG_OK);
+	(void)this->Keys.Focus();
+}
+
+void ShortcutForm::OnNone(Component *pSender)
+{
+	this->Keys.SetText("");
 	this->SetDialogResult(DIALOG_OK);
 }
 

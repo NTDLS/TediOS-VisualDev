@@ -716,7 +716,7 @@ bool FormFile::Save(String *pWhy) const
 //Makes the code of one form.
 class FormGenerator {
 public:
-	FormGenerator(const FormFile *pForm, const String &Resources) { this->pForm = pForm; this->Resources = Resources; this->bResources = false; }
+	FormGenerator(const FormFile *pForm, const String &Resources) { this->pForm = pForm; this->Resources = Resources; this->bResources = false; this->bIcons = false; }
 	bool Run(String *pWhy, uint *pLine);
 	String Header(void) const;
 	String Source(void) const;
@@ -737,6 +737,7 @@ private:
 	String Resources;
 	ResourceFile Images;
 	bool bResources;			//They are used, and Images has them.
+	bool bIcons;				//Those of System\Icons are used.
 	StringSet Names;			//Of the controls and their parts.
 	StringSet Bars;				//The types of which a form can only have one, that it has.
 	String LastBar;				//The ToolBar on the form that the next one is below, empty if there is none.
@@ -821,6 +822,7 @@ bool FormGenerator::Argument(const PROPERTYTYPE *pType, const FormProperty &Prop
 				|| this->Fail(Name + "needs a " + pType->sOptions + ", and " + Value + " is a " + pOther->Type + ".", Property.uLine);
 		}
 		case PROPERTY_ICON:
+			this->bIcons = true;
 			*pOut = String("Icons::Get(") + CodeFile::Quote(Value, true) + ")";
 			return true;
 		case PROPERTY_SHORTCUT:
@@ -1155,6 +1157,7 @@ String FormGenerator::Source(void) const
 {
 	const String Class = this->pForm->ClassName();
 	String Text = NoteOf(this->pForm) + "\r\n#include \"" + Class + FORM_DESIGN ".h\"\r\n";
+	Text += this->bIcons ? "#include <TediOS/Imaging/Icons.h>\r\n" : "";
 	if(this->bResources)
 	{
 		const String Header = Files::Relative(Files::Directory(this->pForm->Path), Files::Directory(this->Resources) + "\\" RESOURCES_NAME ".h");

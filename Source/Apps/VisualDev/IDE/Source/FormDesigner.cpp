@@ -13,6 +13,7 @@
 #include "Common/Application/API.h"
 
 #include "Common/BuildTools/Files.h"
+#include "../../Project/CodeFile.h"
 #include "../../Project/ResourceFile.h"
 #include "DesignControls.h"
 #include "PropertyForms.h"
@@ -29,6 +30,7 @@
 #define DEFAULT_WIDTH		120			//Of a control that has no size by itself, like an ImageBox.
 #define DEFAULT_HEIGHT		80
 #define SCROLL_STEP			32
+#define SCROLL_ROOM			6			//Around what it scrolls to: for the handles.
 #define PASTE_STEP			8			//Next to the one that was copied.
 #define CLIP_START			"Controls:"	//A copy is the yaml of the controls: it can be pasted in a text too.
 
@@ -37,6 +39,8 @@ FormDesigner::FormDesigner(CodeEditor *pEditor) : ToolBar(true), Surface(this), 
 	this->pEditor = pEditor;
 	this->iToolWidth = TOOL_WIDTH;
 	this->iPaneWidth = PANE_WIDTH;
+	this->bEditing = this->bNameByText = false;
+	this->uEditPlace = 0;
 	(void)this->Tools.Add(TOOL_POINTER);
 	for(uint uType = 0; uType < ControlTypes::Count(); uType++)
 	{
@@ -52,6 +56,7 @@ FormDesigner::FormDesigner(CodeEditor *pEditor) : ToolBar(true), Surface(this), 
 	this->ToolBar.Moved.Add(this, &FormDesigner::OnBar);
 	this->Add(&this->ToolBar);
 	this->AddMenu();
+	this->AddPartMenu();
 	this->Surface.SetContextMenu(&this->Menu);
 	this->Add(&this->Surface);
 	this->VBar.SetSmallChange(SCROLL_STEP);
@@ -63,6 +68,11 @@ FormDesigner::FormDesigner(CodeEditor *pEditor) : ToolBar(true), Surface(this), 
 	this->PaneBar.Moved.Add(this, &FormDesigner::OnBar);
 	this->Add(&this->PaneBar);
 	this->Add(&this->Pane);
+	this->PartBox.SetVisible(false);
+	this->PartBox.SetTabStop(true); //Otherwise it can not have the focus.
+	this->PartBox.Done.Add(this, &FormDesigner::OnEdited);
+	this->PartBox.Stopped.Add(this, &FormDesigner::OnEditStopped);
+	this->Add(&this->PartBox);
 }
 
 FormDesigner::~FormDesigner(void)
@@ -111,6 +121,43 @@ void FormDesigner::AddMenu(void)
 	this->pOrderItem->SetShortcut(KEY_D, KEYMOD_CTRL);
 	this->pGridItem = this->Menu.Add("&Grid", this, &FormDesigner::OnGridItem);
 #undef ADD_COMMANDS
+}
+
+void FormDesigner::AddPartMenu(void)
+{
+	this->PartMenu.Opening.Add(this, &FormDesigner::OnPartMenu);
+	this->pPartCodeItem = this->PartMenu.Add("Go to the &code", this, &FormDesigner::OnHandlerItem);
+	(void)this->PartMenu.Add("Display as &text", this, &FormDesigner::OnTextItem);
+	this->PartMenu.AddSeparator();
+	this->pEditItem = this->PartMenu.Add("", this, &FormDesigner::OnEditItem);
+	this->pEditItem->SetShortcut(KEY_F2, 0);
+	this->PartMenu.Add("&Insert before", this, &FormDesigner::OnInsertItem)->SetShortcut(KEY_INSERT, 0);
+	this->pSeparatorItem = this->PartMenu.Add("Insert &separator before", this, &FormDesigner::OnSeparatorItem);
+	(void)this->PartMenu.Add("Move &back", this, &FormDesigner::OnBackItem);
+	(void)this->PartMenu.Add("Move &forward", this, &FormDesigner::OnForwardItem);
+	this->PartMenu.AddSeparator();
+	(void)this->PartMenu.Add("Cu&t", this, &FormDesigner::OnCutItem);
+	(void)this->PartMenu.Add("C&opy", this, &FormDesigner::OnCopyItem);
+	this->pPartPasteItem = this->PartMenu.Add("&Paste", this, &FormDesigner::OnPasteItem);
+	(void)this->PartMenu.Add("&Delete", this, &FormDesigner::OnDeleteItem);
+}
+
+void FormDesigner::OnPartMenu(Component *pSender)
+{
+	const FormItem *pPart = this->SelectedPart();
+	uint uIgnored = 0;
+	const FormItem *pOwner = pPart ? this->Form.ParentOf(pPart->Name.Text(), &uIgnored) : NULL;
+	if(!pOwner)
+	{
+		return;
+	}
+	const CONTROLTYPE *pType = FormFile::TypeOf(*pPart);
+	const bool bButton = pPart->Type.Is("ToolBarButton");
+	this->pPartCodeItem->SetEnabled(pType->sEvents[0] != '\0');
+	this->pEditItem->SetText(bButton ? "Choose the &icon..." : "&Edit the text");
+	this->pEditItem->SetEnabled(bButton || ControlTypes::FindProperty(pType, "Text"));
+	this->pSeparatorItem->SetEnabled(FormFile::TypeOf(*pOwner)->bSeparators);
+	this->pPartPasteItem->SetEnabled(this->CanPaste());
 }
 
 void FormDesigner::OnMenu(Component *pSender)
@@ -184,8 +231,41 @@ void FormDesigner::OnBar(Component *pSender)
 	this->Layout();
 }
 
+//An area of the surface: as much of it as there is room for, its left and its top first.
+void FormDesigner::ScrollTo(const Rect &rArea)
+{
+	int iX = this->HBar.Value();
+	int iY = this->VBar.Value();
+	iX += (rArea.Right() + SCROLL_ROOM > this->Surface.Width()) ? rArea.Right() + SCROLL_ROOM - this->Surface.Width() : 0;
+	iY += (rArea.Bottom() + SCROLL_ROOM > this->Surface.Height()) ? rArea.Bottom() + SCROLL_ROOM - this->Surface.Height() : 0;
+	const int iLeft = this->HBar.Value() + rArea.iX - SCROLL_ROOM;
+	const int iTop = this->VBar.Value() + rArea.iY - SCROLL_ROOM;
+	this->HBar.SetValue((iX > iLeft) ? iLeft : iX);
+	this->VBar.SetValue((iY > iTop) ? iTop : iY);
+	this->Surface.SetScroll(this->HBar.Value(), this->VBar.Value());
+}
+
+void FormDesigner::ScrollToSelected(void)
+{
+	const Rect rArea = this->Surface.SelectedArea();
+	if(!rArea.IsEmpty())
+	{
+		this->ScrollTo(rArea);
+	}
+}
+
+void FormDesigner::Select(const String &Name)
+{
+	this->Surface.Select(Name);
+	this->ScrollToSelected();
+}
+
 void FormDesigner::OnScroll(Component *pSender)
 {
+	if(pSender != this)
+	{
+		this->OnEdited(this); //The box would not be at its place any more.
+	}
 	this->Surface.SetScroll(this->HBar.Value(), this->VBar.Value());
 }
 
@@ -210,7 +290,12 @@ Rect FormDesigner::MainBounds(void)
 String FormDesigner::PlaceText(void)
 {
 	const Rect rMain = this->MainBounds();
+	const FormItem *pPart = this->SelectedPart();
 	char sPlace[64];
+	if(pPart)
+	{
+		return pPart->Name; //Its place is given by the others.
+	}
 	if(this->Selection().Count())
 	{
 		snprintf(sPlace, sizeof(sPlace), "%d, %d  %d x %d", rMain.iX, rMain.iY, rMain.iWidth, rMain.iHeight);
@@ -223,7 +308,9 @@ String FormDesigner::PlaceText(void)
 
 void FormDesigner::OnSelection(void)
 {
+	this->Surface.SetContextMenu(this->SelectedPart() ? &this->PartMenu : &this->Menu);
 	this->Pane.Fill();
+	this->Layout(); //An open menu can need more room.
 	this->ShowPlace();
 }
 
@@ -291,7 +378,7 @@ void FormDesigner::Undo(bool bRedo)
 
 EditTarget *FormDesigner::Target(void)
 {
-	return this->Pane.Editor() ? this->Pane.Editor() : this->HasKeys() ? (EditTarget *)this : NULL;
+	return this->bEditing ? (EditTarget *)&this->PartBox : this->Pane.Editor() ? this->Pane.Editor() : this->HasKeys() ? (EditTarget *)this : NULL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -463,8 +550,14 @@ void FormDesigner::AddControl(String Type, const String &Container, const Rect &
 	New.Name = this->NewName(Type, this->Form.Names());
 	const CONTROLTYPE *pType = FormFile::TypeOf(New);
 	FormItem *pParent = Container.IsEmpty() ? NULL : this->Form.Find(Container.Text());
-	pParent = (pParent && pType->bVisible) ? pParent : &this->Form.Form; //A Timer is on the form itself.
-	if(pType->bVisible)
+	const bool bPlaced = pType->bVisible && ControlTypes::FindProperty(pType, "Location");
+	pParent = (pParent && bPlaced) ? pParent : &this->Form.Form; //A Timer is on the form itself, and so is the main menu.
+	if(pType->bVisible && !bPlaced && this->NamesOf(Type.Text()).Count())
+	{
+		this->Warn(String("A form can only have one ") + Type + ".");
+		return;
+	}
+	if(bPlaced && !Type.Is("ToolBar"))
 	{
 		if(Type.Is("Button") || Type.Is("CheckBox") || Type.Is("RadioButton") || Type.Is("Label"))
 		{
@@ -491,7 +584,7 @@ void FormDesigner::AddControl(String Type, const String &Container, const Rect &
 	}
 	pParent->Children.Add(New);
 	this->Commit();
-	this->Surface.Select(New.Name);
+	this->Select(New.Name);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -530,16 +623,20 @@ void FormDesigner::MoveInto(const String &Name, const String &Container, const S
 	pNew->Children.Add(Moved);
 }
 
-//A property like AcceptButton that names a control which is gone, or has another name now.
-static void ReplaceControl(FormItem *pForm, const String &Old, const String &New)
+//A property like AcceptButton or ContextMenu that names a control which is gone, or has another name now.
+static void ReplaceControl(FormItem *pItem, const String &Old, const String &New)
 {
-	const List<const PROPERTYTYPE *> Properties = ControlTypes::Properties(ControlTypes::FormType());
+	const List<const PROPERTYTYPE *> Properties = ControlTypes::Properties(FormFile::TypeOf(*pItem));
 	for(uint uProperty = 0; uProperty < Properties.Count(); uProperty++)
 	{
-		if(Properties[uProperty]->eKind == PROPERTY_CONTROL && pForm->Value(Properties[uProperty]->sName).Is(Old.Text()))
+		if(Properties[uProperty]->eKind == PROPERTY_CONTROL && pItem->Value(Properties[uProperty]->sName).Is(Old.Text()))
 		{
-			pForm->Set(Properties[uProperty]->sName, New);
+			pItem->Set(Properties[uProperty]->sName, New);
 		}
+	}
+	for(uint uChild = 0; uChild < pItem->Children.Count(); uChild++)
+	{
+		ReplaceControl(&pItem->Children[uChild], Old, New);
 	}
 }
 
@@ -554,6 +651,11 @@ static void ForgetControls(FormItem *pForm, const FormItem &Gone)
 
 void FormDesigner::Delete(void)
 {
+	if(this->SelectedPart())
+	{
+		this->DeletePart();
+		return;
+	}
 	const List<String> Names = this->Surface.Outermost();
 	for(uint uName = 0; uName < Names.Count(); uName++)
 	{
@@ -592,7 +694,7 @@ bool FormDesigner::Rename(const String &New, String *pWhy)
 	pItem->Name = New;
 	this->pEditor->ReplaceText(this->Form.Text());
 	this->Surface.Build();
-	this->Surface.Select(New);
+	this->Select(New);
 	return true;
 }
 
@@ -605,6 +707,10 @@ void FormDesigner::SetProperty(const String &Name, const String &Value)
 		//What it is by itself does not have to be in the file.
 		const bool bDefault = pType && DesignControls::Default(*Items[uItem], pType).Is(Value.Text());
 		Items[uItem]->Set(Name.Text(), bDefault ? String() : Value);
+		if((Name.Is("Icon") || Name.Is("Image")) && !Value.IsEmpty())
+		{
+			Items[uItem]->Set(Name.Is("Icon") ? "Image" : "Icon", String()); //Only one of them.
+		}
 		if(Name.Is("Size") && !Value.IsEmpty() && ControlTypes::FindProperty(FormFile::TypeOf(*Items[uItem]), "AutoSize"))
 		{
 			Items[uItem]->Set("AutoSize", String("false"));
@@ -726,6 +832,11 @@ void FormDesigner::Order(bool bFront)
 	this->Commit();
 }
 
+bool FormDesigner::IsOrdered(const CONTROLTYPE *pType)
+{
+	return pType->bVisible && ControlTypes::FindProperty(pType, "TabStop");
+}
+
 bool FormDesigner::HasOrder(const String &Name) const
 {
 	return HasName(this->Ordered, Name);
@@ -753,7 +864,7 @@ void FormDesigner::GiveOrder(const String &Name)
 	uint uAll = 0;
 	for(uint uName = 0; uName < Names.Count(); uName++)
 	{
-		uAll += FormFile::TypeOf(*this->Form.Find(Names[uName].Text()))->bVisible ? 1 : 0;
+		uAll += IsOrdered(FormFile::TypeOf(*this->Form.Find(Names[uName].Text()))) ? 1 : 0;
 	}
 	if(this->Ordered.Count() == uAll)
 	{
@@ -769,6 +880,11 @@ void FormDesigner::Copy(void)
 	FormFile Copied;
 	const List<String> All = this->Form.Names();
 	const List<String> Names = this->Surface.Outermost();
+	const bool bPart = this->SelectedPart() != NULL;
+	if(bPart)
+	{
+		this->CopyPart(&Copied);
+	}
 	for(uint uName = 0; uName < All.Count(); uName++)
 	{
 		if(HasName(Names, All[uName]))
@@ -776,7 +892,7 @@ void FormDesigner::Copy(void)
 			Copied.Form.Children.Add(*this->Form.Find(All[uName].Text()));
 		}
 	}
-	if(Names.Count())
+	if(Names.Count() || bPart)
 	{
 		//Without the "\r": the clipboard has none.
 		const String Text = Copied.Text();
@@ -808,7 +924,13 @@ void FormDesigner::NameCopies(FormItem *pItem, List<String> *pTaken)
 {
 	if(HasName(*pTaken, pItem->Name))
 	{
-		pItem->Name = this->NewName(pItem->Type, *pTaken);
+		//Another number behind the name of a part: OpenItem2 says more than MenuItem1.
+		String Base = pItem->bPart ? pItem->Name : pItem->Type;
+		while(pItem->bPart && Base.Length() > 1 && CodeFile::IsDigit(Base.Last()))
+		{
+			Base = Base.Start(Base.Length() - 1);
+		}
+		pItem->Name = this->NewName(Base, *pTaken);
 	}
 	pTaken->Add(pItem->Name);
 	for(uint uChild = 0; uChild < pItem->Children.Count(); uChild++)
@@ -834,6 +956,10 @@ void FormDesigner::Paste(void)
 		}
 		return;
 	}
+	if(this->PasteParts(Pasted))
+	{
+		return;
+	}
 	//On the selected Panel, or next to what is selected.
 	FormItem *pParent = &this->Form.Form;
 	if(this->Selection().Count())
@@ -841,7 +967,11 @@ void FormDesigner::Paste(void)
 		uint uIgnored = 0;
 		const String &Main = this->Selection()[this->Selection().Count() - 1];
 		FormItem *pMain = this->Form.Find(Main.Text());
-		pParent = FormFile::TypeOf(*pMain)->bContainer ? pMain : this->Form.ParentOf(Main.Text(), &uIgnored);
+		while(!FormFile::TypeOf(*pMain)->bContainer)
+		{
+			pMain = this->Form.ParentOf(pMain->Name.Text(), &uIgnored);
+		}
+		pParent = pMain;
 	}
 	//On a smaller parent than before they could be outside: then all of them go to its corner, as they were to each other.
 	const Rect rParent = this->Surface.Bounds(pParent->Name);
@@ -865,6 +995,13 @@ void FormDesigner::Paste(void)
 	for(uint uChild = 0; uChild < Pasted.Form.Children.Count(); uChild++)
 	{
 		FormItem Item = Pasted.Form.Children[uChild];
+		const CONTROLTYPE *pType = FormFile::TypeOf(Item);
+		if(pType->bVisible && !ControlTypes::FindProperty(pType, "Location") && this->NamesOf(Item.Type.Text()).Count())
+		{
+			this->Warn(String("A form can only have one ") + Item.Type + ".");
+			continue;
+		}
+		Item.Note = Pasted.Form.Children[uChild].Note.Is(PARTS_NOTE) ? String() : Item.Note;
 		this->NameCopies(&Item, &Taken);
 		const String Location = Item.Value("Location");
 		if(bOutside && !Location.IsEmpty())
@@ -875,7 +1012,8 @@ void FormDesigner::Paste(void)
 		}
 		MoveAway(pParent, &Item);
 		New.Add(Item.Name);
-		pParent->Children.Add(Item);
+		//The main menu, and what has no place, is on the form itself.
+		(ControlTypes::FindProperty(pType, "Location") ? pParent : &this->Form.Form)->Children.Add(Item);
 	}
 	this->Commit();
 	this->Surface.SetSelection(New);
@@ -913,13 +1051,13 @@ List<String> FormDesigner::Handlers(void)
 	return All;
 }
 
-List<String> FormDesigner::Buttons(void)
+List<String> FormDesigner::NamesOf(const char *sType)
 {
 	const List<String> Names = this->Form.Names();
 	List<String> Found;
 	for(uint uName = 0; uName < Names.Count(); uName++)
 	{
-		if(this->Form.Find(Names[uName].Text())->Type.Is("Button"))
+		if(this->Form.Find(Names[uName].Text())->Type.Is(sType))
 		{
 			Found.Add(Names[uName]);
 		}
@@ -927,7 +1065,7 @@ List<String> FormDesigner::Buttons(void)
 	return Found;
 }
 
-//The one that a double click is for.
+//The one that a double click is for. Empty if there is none, like for a column.
 static String UsualEvent(const FormItem &Item)
 {
 	static const struct { const char *sType; const char *sEvent; } gUsual[] = { { "TextBox", "TextChanged" }, { "TextEditor", "Changed" }, { "Button", "Click" } };
@@ -938,7 +1076,8 @@ static String UsualEvent(const FormItem &Item)
 			return gUsual[uType].sEvent;
 		}
 	}
-	return ControlTypes::Events(FormFile::TypeOf(Item))[0]; //Its own come first.
+	const List<String> Events = ControlTypes::Events(FormFile::TypeOf(Item)); //Its own come first.
+	return (Events.Count() && !Item.Type.Is("Menu") && !Item.Type.Is("MainMenu") && !Item.Type.Is("StatusBar")) ? Events[0] : String();
 }
 
 String FormDesigner::HandlerFor(const String &Event)
@@ -969,6 +1108,11 @@ void FormDesigner::OpenHandler(const String &Event)
 	{
 		const List<FormItem *> Items = this->SelectedItems();
 		const String Which = Event.IsEmpty() ? UsualEvent(*Items[Items.Count() - 1]) : Event;
+		if(Which.IsEmpty())
+		{
+			this->EditPart(); //Nothing if it is no part.
+			return;
+		}
 		const String Name = this->HandlerFor(Which);
 		if(!Items[Items.Count() - 1]->Value(Which.Text()).Is(Name.Text()))
 		{

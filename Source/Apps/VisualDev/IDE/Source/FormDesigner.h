@@ -19,6 +19,8 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#define PARTS_NOTE		"# Only its parts."	//In a copy of parts, behind the name of the control that they were in.
+
 enum DESIGNCOMMAND {
 	COMMAND_LEFT = 0,			//Aligned with the main one.
 	COMMAND_RIGHT,
@@ -68,11 +70,12 @@ public:
 	FormFile *File(void) { return &this->Form; }
 	const List<String> &Selection(void) const { return this->Surface.Selection(); }
 	List<FormItem *> SelectedItems(void);		//The form when nothing is selected. The main one is the last one.
-	void Select(const String &Name) { this->Surface.Select(Name); }
+	void Select(const String &Name);					//And scrolls to it.
 	Rect MainBounds(void);
 	Rect SizeOf(const FormItem &Item);			//Of one without a place on the screen: what the file says, or a usual size.
 	void OnSelection(void);
 	void ShowPlace(void) { this->PlaceChanged.Raise(this); }
+	const Image *PictureOf(const FormItem &Item);	//The Image or the Icon of an item or button, NULL without one.
 	void Warn(const String &Text);
 
 	void Commit(void);							//The FormFile was changed: the text and the surface get it.
@@ -84,7 +87,7 @@ public:
 	void OpenHandler(const String &Event = String());		//The function for this event, a new one if there is none. Empty for the usual event.
 	String HandlerFor(const String &Event);		//The name of that function.
 	List<String> Handlers(void);				//Of all events of the form.
-	List<String> Buttons(void);
+	List<String> NamesOf(const char *sType);	//Of the controls of this type.
 	List<String> ImageNames(void);
 	Image *FindImage(const String &Name);		//NULL if there is none.
 	void PickTool(const String &Type);			//Empty for the pointer.
@@ -92,6 +95,15 @@ public:
 	void BeginOrder(void) { this->Ordered.Clear(); }
 	void GiveOrder(const String &Name);			//It comes next on its parent.
 	bool HasOrder(const String &Name) const;
+	static bool IsOrdered(const CONTROLTYPE *pType);	//Tab can go to it, so not for a Timer or a menu.
+
+	//The parts of a control, in FormDesignerParts.cpp:
+	FormItem *SelectedPart(void);				//NULL when something else is selected.
+	void NewPart(const DESIGNPART &Place);		//The user clicked where a new one can be.
+	void MovePart(const String &Name, const String &Owner, uint uPlace);
+	bool PartKey(const KEYPRESS *pKey);
+	void ScrollToSelected(void);
+	bool IsEditing(void) { return this->bEditing; }
 
 protected:
 	virtual void OnResize(void);
@@ -100,16 +112,39 @@ private:
 	typedef struct _tag_Design_Image { String Name; String Path; Image *pImage; } DESIGNIMAGE;	//pImage is NULL until it is needed.
 
 	void AddMenu(void);
+	void AddPartMenu(void);
 	void Layout(void);
 	String NewName(const String &Type, const List<String> &Taken);
 	void NameCopies(FormItem *pItem, List<String> *pTaken);
 	void Arrange(DESIGNCOMMAND eCommand);
 	void Order(bool bFront);
+	void AddPart(const String &Owner, uint uPlace, FormItem New);
+	String PartName(const FormItem &Part, const String &Text);
+	bool AskButton(FormItem *pButton);
+	void InsertPart(bool bSeparator);
+	void StepPart(int iStep);
+	void DeletePart(void);
+	bool MenuKey(const FormItem *pMenu, const KEYPRESS *pKey);
+	void CopyPart(FormFile *pOut);
+	bool PasteParts(const FormFile &Pasted);
+	void StartEdit(const DESIGNPART &Part, const String &Text);
+	void EditPart(char cFirst = '\0');
+	void EditNew(const String &Owner);
+	void StopEdit(void);
+	void OnEdited(Component *pSender);
+	void OnEditStopped(Component *pSender);
+	void OnPartMenu(Component *pSender);
+	void OnEditItem(Component *pSender) { this->EditPart(); }
+	void OnInsertItem(Component *pSender) { this->InsertPart(false); }
+	void OnSeparatorItem(Component *pSender) { this->InsertPart(true); }
+	void OnBackItem(Component *pSender) { this->StepPart(-1); }
+	void OnForwardItem(Component *pSender) { this->StepPart(1); }
 	void OnTool(Component *pSender);
 	void OnToolDrag(Component *pSender);
 	void OnToolActivated(Component *pSender);
 	void OnBar(Component *pSender);
 	void OnScroll(Component *pSender);
+	void ScrollTo(const Rect &rArea);
 	void OnMenu(Component *pSender);
 	void OnCommand(Component *pSender);
 	void OnHandlerItem(Component *pSender) { this->OpenHandler(); }
@@ -144,6 +179,18 @@ private:
 	MenuItem *pGridItem;
 	MenuItem *pOrderItem;
 	List<MenuItem *> Commands;					//The tag is a DESIGNCOMMAND.
+
+	ContextMenu PartMenu;						//While a part is selected.
+	MenuItem *pPartCodeItem;
+	MenuItem *pEditItem;
+	MenuItem *pSeparatorItem;
+	MenuItem *pPartPasteItem;
+	TreeListBox PartBox;						//For the text of a part, over the surface.
+	bool bEditing;
+	bool bNameByText;									//The item is new: it gets its name from what is typed.
+	String EditOwner;
+	String EditName;							//Empty for a new one.
+	uint uEditPlace;
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

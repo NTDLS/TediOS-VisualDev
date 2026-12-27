@@ -29,6 +29,7 @@
 #define TRAY_HEIGHT			24
 #define TRAY_GAP			8
 #define NO_TARGET			(-2)
+#define MIN_PART_WIDTH		16			//Of a column or panel.
 
 static int Max(int iFirst, int iSecond)
 {
@@ -83,7 +84,7 @@ void DesignOverlay::OnPaint(Painter *pPainter)
 	this->pSurface->PaintOver(pPainter);
 }
 
-DesignSurface::DesignSurface(FormDesigner *pOwner)
+DesignSurface::DesignSurface(FormDesigner *pOwner) : Parts(this, pOwner)
 {
 	this->pOwner = pOwner;
 	this->bOrdering = false;
@@ -131,12 +132,15 @@ void DesignSurface::AddItems(const FormItem &Parent, Control *pParent, int iPare
 	{
 		const FormItem &Child = Parent.Children[uChild];
 		char sNumber[16];
-		uNumber += FormFile::TypeOf(Parent.Children[uChild])->bVisible ? 1 : 0; //Not for a Timer.
-		snprintf(sNumber, sizeof(sNumber), "%u", uNumber);
 		DESIGNITEM Item;
 		Item.Name = Child.Name;
-		Item.Number = Before + sNumber;
 		Item.pType = FormFile::TypeOf(Child);
+		Item.bDocked = FormFile::IsDocked(Child);
+		if(FormDesigner::IsOrdered(Item.pType))
+		{
+			snprintf(sNumber, sizeof(sNumber), "%u", ++uNumber);
+			Item.Number = Before + sNumber;
+		}
 		Item.iParent = iParent;
 		Item.pControl = DesignControls::Create(Child);
 		if(Item.pControl)
@@ -152,12 +156,71 @@ void DesignSurface::AddItems(const FormItem &Parent, Control *pParent, int iPare
 				Image *pImage = (Properties[uProperty]->eKind == PROPERTY_IMAGE) ? this->pOwner->FindImage(Value) : NULL;
 				DesignControls::Set(Item.pControl, Child, Properties[uProperty], Value, pImage);
 			}
+			if(Item.pType->sParts)
+			{
+				List<const Image *> Images;
+				for(uint uPart = 0; uPart < Child.Children.Count(); uPart++)
+				{
+					Images.Add(this->pOwner->PictureOf(Child.Children[uPart]));
+				}
+				DesignControls::AddParts(Item.pControl, Child, Images);
+			}
 			Item.rBuilt = Item.pControl->Bounds();
 			pParent->Add(Item.pControl);
 		}
 		this->Items.Add(Item);
-		this->AddItems(Child, Item.pControl, (int)this->Items.Count() - 1, Item.Number + ".");
+		if(!Item.pType->sParts)
+		{
+			this->AddItems(Child, Item.pControl, (int)this->Items.Count() - 1, Item.Number + ".");
+		}
 	}
+}
+
+//The main menu at the top, the tool bars below it, and the status bar at the bottom. On a Panel, only a tool bar.
+void DesignSurface::Dock(void)
+{
+	for(int iParent = -1; iParent < (int)this->Items.Count(); iParent++)
+	{
+		Control *pParent = (iParent >= 0) ? this->Items[iParent].pControl : (Control *)&this->Canvas;
+		int iTop = 0;
+		for(uint uPlace = 0; uPlace < 2 * this->Items.Count(); uPlace++)
+		{
+			const DESIGNITEM &Item = this->Items[uPlace % this->Items.Count()];
+			const bool bTool = Item.pControl && Item.pType->sParts && strcmp(Item.pType->sName, "ToolBar") == 0;
+			if(!Item.bDocked || Item.iParent != iParent || bTool != (uPlace >= this->Items.Count()))
+			{
+				continue;
+			}
+			const int iHeight = Item.pControl->Height();
+			const bool bBottom = strcmp(Item.pType->sName, "StatusBar") == 0;
+			Item.pControl->SetBounds(0, bBottom ? pParent->ClientHeight() - iHeight : iTop, pParent->ClientWidth(), iHeight);
+			Item.pControl->SetAnchor(ANCHOR_LEFT | ANCHOR_RIGHT | (bBottom ? ANCHOR_BOTTOM : ANCHOR_TOP));
+			const bool bHidden = !bTool && this->pOwner->File()->Find(Item.Name.Text())->Value("Visible").Is("false");
+			iTop += (bBottom || bHidden) ? 0 : iHeight;
+		}
+	}
+}
+
+Rect DesignSurface::ContentArea(void)
+{
+	Rect rArea = this->Canvas.Bounds();
+	for(uint uItem = 0; uItem < this->Items.Count(); uItem++)
+	{
+		if(this->Items[uItem].bDocked && this->Items[uItem].iParent < 0)
+		{
+			const Rect rBar = this->AreaOf(uItem);
+			if(strcmp(this->Items[uItem].pType->sName, "StatusBar") == 0)
+			{
+				rArea.iHeight = rBar.iY - rArea.iY;
+			}
+			else if(rBar.Bottom() > rArea.iY)
+			{
+				rArea.iHeight -= rBar.Bottom() - rArea.iY;
+				rArea.iY = rBar.Bottom();
+			}
+		}
+	}
+	return rArea;
 }
 
 void DesignSurface::Build(void)
@@ -174,13 +237,22 @@ void DesignSurface::Build(void)
 	const Rect rSize = this->pOwner->SizeOf(Form);
 	this->Canvas.SetSize(rSize.iWidth, rSize.iHeight);
 	this->AddItems(Form, &this->Canvas, -1, String());
+	this->Dock();
 
 	List<String> Still;
 	for(uint uName = 0; uName < this->Selected.Count(); uName++)
 	{
-		if(this->IndexOf(this->Selected[uName]) >= 0)
+		if(this->pOwner->File()->Find(this->Selected[uName].Text()))
 		{
 			Still.Add(this->Selected[uName]);
+		}
+	}
+	for(uint uName = 0; uName < this->Outer.Count() && !Still.Count(); uName++)
+	{
+		//A part is gone, by an undo: its menu stays open.
+		if(this->pOwner->File()->Find(this->Outer[uName].Text()))
+		{
+			Still.Add(this->Outer[uName]);
 		}
 	}
 	this->Selected = Still;
@@ -213,7 +285,7 @@ int DesignSurface::ContentWidth(void)
 		iTray += this->Items[uItem].pControl ? 0 : TRAY_WIDTH + TRAY_GAP;
 	}
 	iWidth = Max(iWidth, iTray);
-	return iWidth + 2 * FORM_MARGIN;
+	return Max(iWidth, this->Parts.Bounds().Right() + this->iScrollX - FORM_MARGIN) + 2 * FORM_MARGIN;
 }
 
 int DesignSurface::ContentHeight(void)
@@ -223,7 +295,16 @@ int DesignSurface::ContentHeight(void)
 	{
 		bTray = bTray || !this->Items[uItem].pControl;
 	}
-	return this->Canvas.Height() + 2 * FRAME_SIZE + this->TitleHeight() + (bTray ? TRAY_HEIGHT + FORM_MARGIN : 0) + 2 * FORM_MARGIN;
+	const int iHeight = this->Canvas.Height() + 2 * FRAME_SIZE + this->TitleHeight() + (bTray ? TRAY_HEIGHT + FORM_MARGIN : 0);
+	return Max(iHeight, this->Parts.Bounds().Bottom() + this->iScrollY - FORM_MARGIN) + 2 * FORM_MARGIN;
+}
+
+Rect DesignSurface::SelectedArea(void)
+{
+	const String Name = this->Selected.Count() ? this->Selected[this->Selected.Count() - 1] : String();
+	const int iItem = this->IndexOf(Name);
+	DESIGNPART Part;
+	return (iItem >= 0) ? this->AreaOf(iItem) : this->Parts.Find(Name, &Part) ? Part.rArea : Rect();
 }
 
 void DesignSurface::SetScroll(int iX, int iY)
@@ -293,7 +374,7 @@ Rect DesignSurface::Bounds(const String &Name)
 
 void DesignSurface::SetItemBounds(uint uItem, const Rect &rNew)
 {
-	if(this->Items[uItem].pControl)
+	if(this->Items[uItem].pControl && !this->Items[uItem].bDocked)
 	{
 		this->Items[uItem].pControl->SetBounds(rNew.iX, rNew.iY, Max(rNew.iWidth, MIN_SIZE), Max(rNew.iHeight, MIN_SIZE));
 	}
@@ -313,7 +394,7 @@ bool DesignSurface::Store(void)
 	{
 		const DESIGNITEM &Item = this->Items[uItem];
 		FormItem *pItem = pFile->Find(Item.Name.Text());
-		if(!Item.pControl || !pItem)
+		if(!Item.pControl || !pItem || Item.bDocked)
 		{
 			continue;
 		}
@@ -371,7 +452,28 @@ void DesignSurface::Select(const String &Name, bool bAdd)
 
 void DesignSurface::SetSelection(const List<String> &Names)
 {
-	this->Selected = Names;
+	//A part is alone: the last one decides whether it is one, or some controls.
+	List<String> New;
+	const bool bPart = Names.Count() && this->IndexOf(Names[Names.Count() - 1]) < 0;
+	for(uint uName = bPart ? Names.Count() - 1 : 0; uName < Names.Count(); uName++)
+	{
+		if(bPart || this->IndexOf(Names[uName]) >= 0)
+		{
+			New.Add(Names[uName]);
+		}
+	}
+	this->Selected = New;
+	this->Outer.Clear();
+	for(String Name = bPart ? New[0] : String(); !Name.IsEmpty(); )
+	{
+		uint uIgnored = 0;
+		const FormItem *pParent = this->pOwner->File()->ParentOf(Name.Text(), &uIgnored);
+		Name = pParent ? pParent->Name : String();
+		if(!Name.IsEmpty())
+		{
+			this->Outer.Add(Name);
+		}
+	}
 	this->Invalidate();
 	this->pOwner->OnSelection();
 }
@@ -422,8 +524,18 @@ void DesignSurface::SelectNext(int iStep)
 	const int iCount = (int)this->Items.Count();
 	if(iCount)
 	{
-		const int iNow = this->Selected.Count() ? this->IndexOf(this->Selected[this->Selected.Count() - 1]) : (iStep > 0) ? -1 : iCount;
+		int iNow = this->Selected.Count() ? this->IndexOf(this->Selected[this->Selected.Count() - 1]) : (iStep > 0) ? -1 : iCount;
+		if(this->Selected.Count() && iNow < 0)
+		{
+			//From a part: the control that it is in.
+			uint uIgnored = 0;
+			for(String Name = this->Selected[0]; iNow < 0; iNow = this->IndexOf(Name))
+			{
+				Name = this->pOwner->File()->ParentOf(Name.Text(), &uIgnored)->Name;
+			}
+		}
 		this->Select(this->Items[(iNow + iStep + iCount) % iCount].Name);
+		this->pOwner->ScrollToSelected();
 	}
 }
 
@@ -466,7 +578,8 @@ void DesignSurface::PlaceIn(const String &Container, int *pX, int *pY)
 
 bool DesignSurface::CanSize(void)
 {
-	return !this->bOrdering && (!this->Selected.Count() || (this->Selected.Count() == 1 && this->Items[this->IndexOf(this->Selected[0])].pControl));
+	const int iItem = (this->Selected.Count() == 1) ? this->IndexOf(this->Selected[0]) : -1;
+	return !this->bOrdering && (!this->Selected.Count() || (iItem >= 0 && this->Items[iItem].pControl && !this->Items[iItem].bDocked));
 }
 
 Rect DesignSurface::HandleArea(int iHandle)
@@ -627,7 +740,7 @@ void DesignSurface::EndMove(void)
 		for(uint uName = 0; uName < Names.Count(); uName++)
 		{
 			const int iItem = this->IndexOf(Names[uName]);
-			if(this->Items[iItem].pControl && this->Items[iItem].iParent != iContainer)
+			if(this->Items[iItem].pControl && this->Items[iItem].iParent != iContainer && !this->Items[iItem].bDocked)
 			{
 				this->pOwner->MoveInto(Names[uName], Target, PairOf(Areas[uName].iX - iLeft, Areas[uName].iY - iTop));
 			}
@@ -656,6 +769,56 @@ void DesignSurface::EndBox(bool bAdd)
 	this->SetSelection(New);
 }
 
+//A column or a panel has an edge for its width. Everything else of it can be dragged to another place.
+void DesignSurface::PressPart(const DESIGNPART &Part, int iX)
+{
+	this->Pressed = Part;
+	if(Part.Name.IsEmpty())
+	{
+		this->eAction = DESIGN_NONE;
+		this->pOwner->NewPart(Part);
+		return;
+	}
+	if(!this->IsSelected(Part.Name))
+	{
+		this->Select(Part.Name);
+	}
+	this->eAction = this->Parts.IsOnEdge(Part, iX) ? DESIGN_EDGE : DESIGN_PART;
+}
+
+//Displays what a drop would do.
+void DesignSurface::DragPart(int iX, int iY)
+{
+	String Target;
+	uint uPlace = 0;
+	this->Guides[0] = this->Guides[1] = Rect();
+	if(this->eAction == DESIGN_EDGE)
+	{
+		this->Guides[0] = Rect(iX, this->Pressed.rArea.iY, 1, this->Pressed.rArea.iHeight);
+	}
+	else if(!this->Parts.DropAt(this->Pressed.Name, iX, iY, &Target, &uPlace, &this->Guides[0]))
+	{
+		this->Guides[0] = Rect();
+	}
+	this->Invalidate();
+}
+
+void DesignSurface::EndPart(int iX, int iY)
+{
+	const int iDelta = iX - this->iPressX;
+	if(iDelta * iDelta + (iY - this->iPressY) * (iY - this->iPressY) < DRAG_START * DRAG_START)
+	{
+		return;
+	}
+	String Target;
+	uint uPlace = 0;
+	Rect rIgnored;
+	if(this->Parts.DropAt(this->Pressed.Name, iX, iY, &Target, &uPlace, &rIgnored))
+	{
+		this->pOwner->MovePart(this->Pressed.Name, Target, uPlace);
+	}
+}
+
 void DesignSurface::Cancel(void)
 {
 	const bool bDragged = this->eAction == DESIGN_MOVE || this->eAction == DESIGN_SIZE;
@@ -682,6 +845,23 @@ void DesignSurface::OnMouseDown(const MOUSEEVENT *pMouse)
 	this->iPressY = pMouse->iY;
 	this->iTarget = NO_TARGET;
 	this->rBox = Rect(pMouse->iX, pMouse->iY, 0, 0);
+	DESIGNPART Part;
+	if(!this->bOrdering && this->sTool.IsEmpty() && this->Parts.At(pMouse->iX, pMouse->iY, &Part))
+	{
+		if(bLeft)
+		{
+			this->PressPart(Part, pMouse->iX);
+		}
+		else if(!Part.Name.IsEmpty())
+		{
+			this->Select(Part.Name);
+		}
+		return;
+	}
+	if(!this->bOrdering && this->sTool.IsEmpty() && this->Parts.IsOnMenu(pMouse->iX, pMouse->iY))
+	{
+		return;
+	}
 	if(!bLeft)
 	{
 		if((pMouse->uChanged & MOUSEBUTTON_RIGHT) && !this->IsSelected(Name))
@@ -692,7 +872,7 @@ void DesignSurface::OnMouseDown(const MOUSEEVENT *pMouse)
 	}
 	if(this->bOrdering)
 	{
-		if(iItem >= 0 && this->Items[iItem].pType->bVisible)
+		if(iItem >= 0 && !this->Items[iItem].Number.IsEmpty())
 		{
 			this->pOwner->GiveOrder(Name);
 		}
@@ -723,7 +903,7 @@ void DesignSurface::OnMouseDown(const MOUSEEVENT *pMouse)
 	{
 		this->Select(Name, bAdd);
 	}
-	this->eAction = (this->IsSelected(Name) && this->Items[iItem].pControl) ? DESIGN_PRESSED : DESIGN_NONE;
+	this->eAction = (this->IsSelected(Name) && this->Items[iItem].pControl && !this->Items[iItem].bDocked) ? DESIGN_PRESSED : DESIGN_NONE;
 }
 
 void DesignSurface::OnMouseMove(const MOUSEEVENT *pMouse)
@@ -750,6 +930,10 @@ void DesignSurface::OnMouseMove(const MOUSEEVENT *pMouse)
 	else if(this->eAction == DESIGN_SIZE)
 	{
 		this->SizeTo(iDeltaX, iDeltaY, bFree);
+	}
+	else if((this->eAction == DESIGN_PART || this->eAction == DESIGN_EDGE) && bFar)
+	{
+		this->DragPart(pMouse->iX, pMouse->iY);
 	}
 	else if(this->eAction == DESIGN_BOX || this->eAction == DESIGN_NEW)
 	{
@@ -780,6 +964,22 @@ void DesignSurface::OnMouseUp(const MOUSEEVENT *pMouse)
 				this->pOwner->Commit();
 			}
 			break;
+		case DESIGN_PART:
+			this->EndPart(pMouse->iX, pMouse->iY);
+			break;
+		case DESIGN_EDGE:
+		{
+			//A panel is dragged at its left, because it stays at the right.
+			const bool bPanel = this->Pressed.pOwnerType->sPart && strcmp(this->Pressed.pOwnerType->sPart, "StatusBarPanel") == 0;
+			const int iDelta = bPanel ? this->iPressX - pMouse->iX : pMouse->iX - this->iPressX;
+			if(iDelta != 0)
+			{
+				char sWidth[16];
+				snprintf(sWidth, sizeof(sWidth), "%d", Max(this->Pressed.rArea.iWidth + iDelta, MIN_PART_WIDTH));
+				this->pOwner->SetProperty("Width", String(sWidth));
+			}
+			break;
+		}
 		case DESIGN_BOX:
 			if(this->rBox.iWidth >= DRAG_START || this->rBox.iHeight >= DRAG_START)
 			{
@@ -808,7 +1008,8 @@ void DesignSurface::OnMouseUp(const MOUSEEVENT *pMouse)
 void DesignSurface::OnDoubleClick(void)
 {
 	Control::OnDoubleClick();
-	if(!this->bOrdering && this->sTool.IsEmpty())
+	this->eAction = DESIGN_NONE;
+	if(!this->bOrdering && this->sTool.IsEmpty() && !this->pOwner->IsEditing())
 	{
 		this->pOwner->OpenHandler();
 	}
@@ -843,7 +1044,7 @@ void DesignSurface::OnDropped(Component *pSender)
 void DesignSurface::MoveByKey(int iX, int iY, bool bSize)
 {
 	const List<String> Names = this->Outermost();
-	if(!Names.Count() && bSize)
+	if(!this->Selected.Count() && bSize)
 	{
 		this->Canvas.SetSize(Max(this->Canvas.Width() + iX, MIN_SIZE), Max(this->Canvas.Height() + iY, MIN_SIZE));
 	}
@@ -871,6 +1072,10 @@ bool DesignSurface::OnKeyDown(const KEYPRESS *pKey)
 	if(this->eAction != DESIGN_NONE && pKey->uKey != KEY_ESCAPE)
 	{
 		return true; //Nothing else while something is dragged.
+	}
+	if(this->eAction == DESIGN_NONE && !this->bOrdering && this->pOwner->PartKey(pKey))
+	{
+		return true;
 	}
 	switch(pKey->uKey)
 	{
@@ -1006,7 +1211,7 @@ void DesignSurface::PaintOver(Painter *pPainter)
 				pPainter->DrawFocusRect(rItem.iX, rItem.iY, Max(rItem.iWidth, MIN_SIZE), rItem.iHeight, COLOR_GRAY_TEXT);
 			}
 		}
-		if(this->bOrdering && Item.pType->bVisible)
+		if(this->bOrdering && !Item.Number.IsEmpty())
 		{
 			const char *sNumber = Item.Number.Text();
 			const Rect rNumber(rItem.iX, rItem.iY, Painter::TextWidth(sNumber) + 8, Painter::LineHeight() + 2);
@@ -1025,6 +1230,10 @@ void DesignSurface::PaintOver(Painter *pPainter)
 		const Rect rTarget = (this->iTarget >= 0) ? this->AreaOf(this->iTarget) : this->Canvas.Bounds();
 		pPainter->DrawRect(rTarget, COLOR_ERROR);
 		pPainter->DrawRect(rTarget.iX + 1, rTarget.iY + 1, rTarget.iWidth - 2, rTarget.iHeight - 2, COLOR_ERROR);
+	}
+	if(!this->bOrdering)
+	{
+		this->Parts.Paint(pPainter);
 	}
 	for(int iGuide = 0; iGuide < 2; iGuide++)
 	{

@@ -3,7 +3,7 @@
 #define _VISUALDEV_PROPERTYFORMS_H_
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /*
-    The dialogs of the forms designer: a text of several lines, a color, and a control of the application.
+    The dialogs of the forms designer: a text of several lines, a color, an icon, a shortcut, and a control of the application.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -41,6 +41,51 @@ private:
 	ColorPicker Picker;
 	List<Image *> Samples;
 	String Chosen;
+};
+
+//One of System\Icons.
+class IconForm : public DialogForm {
+public:
+	IconForm(const String &Value);
+	String Chosen(void) { return String(this->Icons.SelectedText()); }	//After DIALOG_OK.
+
+private:
+	void Fill(const String &Selected);
+	void OnFilter(Component *pSender);
+	void OnActivated(Component *pSender);
+	void OnOk(Component *pSender);
+
+	Label FilterLabel;
+	TextBox Filter;
+	ListBox Icons;
+	List<String> Names;					//All of them.
+};
+
+//Displays the keys that are pressed.
+class ShortcutBox : public Control {
+public:
+	virtual const char *TypeName(void) { return "ShortcutBox"; }
+	ShortcutBox(void);
+
+protected:
+	virtual void OnPaint(Painter *pPainter);
+	virtual bool TakesKey(const KEYPRESS *pKey);
+	virtual bool OnKeyDown(const KEYPRESS *pKey);
+	virtual void OnMouseDown(const MOUSEEVENT *) { (void)this->Focus(); }
+	virtual void OnTextChanged(void);
+};
+
+class ShortcutForm : public DialogForm {
+public:
+	ShortcutForm(const String &Value);
+	String Entered(void) { return String(this->Keys.Text()); }	//After DIALOG_OK. Empty for none.
+
+private:
+	void OnNone(Component *pSender);
+
+	Label HintLabel;
+	ShortcutBox Keys;
+	Button NoneButton;
 };
 
 class OwnControlForm : public DialogForm {

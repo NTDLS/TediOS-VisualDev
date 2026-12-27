@@ -11,6 +11,7 @@
 #include "Common/String.H"
 #include "Common/sprintf.H"
 #include "Common/Application/API.h"
+#include "Common/Imaging/Icons.h"
 
 #include "DesignControls.h"
 
@@ -110,14 +111,17 @@ Control *DesignControls::Create(const FormItem &Item)
 	CREATE(LineChart)
 	CREATE(ListBox)
 	CREATE(ListView)
+	CREATE(MainMenu)
 	CREATE(Panel)
 	CREATE(Picture)
 	CREATE(ProgressBar)
 	CREATE(RadioButton)
 	CREATE(Slider)
+	CREATE(StatusBar)
 	CREATE(TabStrip)
 	CREATE(TextBox)
 	CREATE(TextEditor)
+	CREATE(ToolBar)
 	CREATE(TreeList)
 	CREATE(TreeView)
 #undef CREATE
@@ -222,6 +226,11 @@ void DesignControls::Set(Control *pControl, const FormItem &Item, const PROPERTY
 	static const uint gAligns[] = { TEXTALIGN_LEFT, TEXTALIGN_CENTER, TEXTALIGN_RIGHT };
 	static const uint gBorders[] = { PANELBORDER_NONE, PANELBORDER_LINE, PANELBORDER_GROUP };
 	static const uint gModes[] = { PICTURE_NORMAL, PICTURE_CENTER, PICTURE_STRETCH, PICTURE_ZOOM, PICTURE_AUTOSIZE };
+	if(pType->eKind == PROPERTY_ICON && Type.Is("Button"))
+	{
+		((Button *)pControl)->SetImage(Icons::Get(Value.Text()));
+		return;
+	}
 	SET(Button, Image, pImage)
 	SET(CheckBox, AutoSize, bOn)
 	SET(CheckBox, Checked, bOn)
@@ -267,6 +276,45 @@ void DesignControls::Set(Control *pControl, const FormItem &Item, const PROPERTY
 #undef SET
 #undef SET_PAIR
 #undef SET_LINES
+}
+
+void DesignControls::AddParts(Control *pControl, const FormItem &Item, const List<const Image *> &Images)
+{
+	for(uint uPart = 0; uPart < Item.Children.Count(); uPart++)
+	{
+		const FormItem &Part = Item.Children[uPart];
+		const String Text = Part.Value("Text");
+		const String Width = Part.Value("Width");
+		const int iWidth = Number(Width);
+		if(Item.Type.Is("MainMenu"))
+		{
+			(void)((MainMenu *)pControl)->Add(Text.Text());
+		}
+		else if(Item.Type.Is("ToolBar"))
+		{
+			ToolBar *pBar = (ToolBar *)pControl;
+			if(Part.Type.Is(TYPE_SEPARATOR))
+			{
+				pBar->AddSeparator();
+			}
+			else{
+				pBar->Add(Images[uPart], "")->SetEnabled(!Part.Value("Enabled").Is("false"));
+			}
+		}
+		else if(Item.Type.Is("StatusBar"))
+		{
+			StatusBar *pBar = (StatusBar *)pControl;
+			pBar->SetPanelText(pBar->AddPanel(Width.IsEmpty() ? 100 : iWidth), Text.Text());
+		}
+		else if(Item.Type.Is("ListView"))
+		{
+			(void)((ListView *)pControl)->AddColumn(Text.Text(), iWidth, Part.Value("Right").Is("true"));
+		}
+		else if(Item.Type.Is("TreeList"))
+		{
+			(void)((TreeList *)pControl)->AddColumn(Text.Text(), iWidth);
+		}
+	}
 }
 
 String DesignControls::Default(const FormItem &Item, const PROPERTYTYPE *pType)

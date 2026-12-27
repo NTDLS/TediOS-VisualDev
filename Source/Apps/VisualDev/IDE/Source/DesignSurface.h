@@ -5,6 +5,8 @@
 /*
     DesignSurface: the form in the designer, with its real controls. They are only displayed: the mouse and the keys select, move and resize them here.
 
+        The parts of a control, like the items of a menu, can be selected too, but only one at a time and nothing else with it. See DesignParts.h.
+
         Build() makes the controls from the FormFile of the FormDesigner. A drag moves the controls themselves, and what it did is written to the FormFile
             when the button is released.
 */
@@ -13,6 +15,7 @@
 #include "Common/Forms/Forms.h"
 
 #include "../../Project/FormFile.h"
+#include "DesignParts.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -49,7 +52,8 @@ typedef struct _tag_Design_Item {
 	Control *pControl;		//NULL for one that can not be seen, like a Timer.
 	Rect rBuilt;			//Where the file has it, in its parent.
 	int iParent;			//The Panel that it is on, -1 for the form.
-	String Number;			//In the order of Tab: "2.1" is the first one on the second.
+	String Number;			//In the order of Tab: "2.1" is the first one on the second. Empty for what is not in it.
+	bool bDocked;			//The form decides where it is, see FormFile::IsDocked().
 } DESIGNITEM;
 
 enum DESIGNACTION {
@@ -58,7 +62,9 @@ enum DESIGNACTION {
 	DESIGN_MOVE,
 	DESIGN_SIZE,
 	DESIGN_BOX,				//Selects what it touches.
-	DESIGN_NEW				//Where a new control will be.
+	DESIGN_NEW,				//Where a new control will be.
+	DESIGN_PART,			//On a part, which can be dragged to another place.
+	DESIGN_EDGE				//Of a column or panel, for its width.
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -84,6 +90,10 @@ public:
 
 	int IndexOf(const String &Name);				//-1 if there is none.
 	const DESIGNITEM &Item(uint uItem) const { return this->Items[uItem]; }
+	uint ItemCount(void) const { return this->Items.Count(); }
+	Rect SelectedArea(void);						//Of the last one that is selected. Empty for the form itself.
+	Rect AreaOf(uint uItem);						//On the surface.
+	Rect ContentArea(void);							//The same, of what the bars leave of the form.
 	Rect Bounds(const String &Name);				//Now, in its parent. The size of the form when it is empty.
 	void SetItemBounds(uint uItem, const Rect &rNew);	//Until Store().
 	bool Store(void);								//What was moved or resized, to the FormFile. False if nothing was.
@@ -99,6 +109,8 @@ public:
 
 	void PaintOver(Painter *pPainter);				//For the DesignOverlay.
 
+	DesignParts Parts;
+
 protected:
 	virtual void OnPaint(Painter *pPainter);
 	virtual void OnMouseDown(const MOUSEEVENT *pMouse);
@@ -112,10 +124,10 @@ protected:
 private:
 	void Clear(void);
 	void AddItems(const FormItem &Parent, Control *pParent, int iParent, const String &Before);
+	void Dock(void);								//Gives the bars their place, as the code of the form does.
 	void Layout(void);								//The place of the form, with what is scrolled away.
 	Rect FormArea(void);							//With its frame, on the surface.
 	int TitleHeight(void);
-	Rect AreaOf(uint uItem);						//On the surface.
 	Rect Area(const String &Name);					//The same. The inside of the form when it is empty.
 	int ItemAt(int iX, int iY, bool bContainer = false, bool bNotSelected = false);	//-1 for the form, or outside.
 	bool IsUnderSelection(int iItem);				//It is selected, or on something selected.
@@ -128,6 +140,9 @@ private:
 	int SnapEdge(int iEdge, int iOther, bool bVertical, bool bFree, Rect *pGuide);	//To another control, or to the grid.
 	void EndMove(void);
 	void EndBox(bool bAdd);
+	void PressPart(const DESIGNPART &Part, int iX);
+	void DragPart(int iX, int iY);
+	void EndPart(int iX, int iY);
 	void Cancel(void);								//What is dragged goes back.
 	void MoveByKey(int iX, int iY, bool bSize);
 	void SelectNext(int iStep);
@@ -139,6 +154,7 @@ private:
 	DesignOverlay Overlay;
 	List<DESIGNITEM> Items;							//Each one before those on it.
 	List<String> Selected;
+	List<String> Outer;								//What the selected part is in, from the inside. Empty without one.
 	String sTool;
 	bool bOrdering;
 	int iScrollX;
@@ -153,6 +169,7 @@ private:
 	Rect rBox;										//What was dragged, on the surface.
 	Rect Guides[2];									//Lines to what it is aligned with, on the surface.
 	int iTarget;									//The Panel that it will be on, -2 when that does not change.
+	DESIGNPART Pressed;								//Of DESIGN_PART and DESIGN_EDGE.
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

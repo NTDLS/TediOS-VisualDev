@@ -60,6 +60,7 @@ goes back. When the text has a mistake, it stays the text, and the status bar sa
 | Change the size | Drag the white squares. The form has them too. Shift and the arrow keys do the same |
 | Write the function for an event | Double-click the control. For another event, choose it in *Events* |
 | Go to the code | Double-click the form |
+| Make a menu, or the buttons of a tool bar | See [Menus, tool bars and columns](#menus-tool-bars-and-columns) |
 
 While you drag, edges jump to those of the other controls, with a line that displays which one, and else to the dots of the grid. Hold Alt to go anywhere. The status bar has the place and the size.
 
@@ -74,11 +75,34 @@ The one with the blue squares, which was selected last, is the one that the othe
 | Delete, Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A | As always. What is copied is the text of the controls, so it can also be pasted in the text of a form. It goes into the `Panel` that is selected |
 | Ctrl+D | The order of Tab: each control has its number. Click them one after the other in the order that you want. Escape ends it |
 
-A `Timer` can not be seen on a form, so it is below it. A control of [your own](#your-own-controls) is a box with the name of its class.
+A `Timer` and a `ContextMenu` can not be seen on a form, so they are below it. A control of [your own](#your-own-controls) is a box with the name of its class.
+
+### Menus, tool bars and columns
+
+The items of a menu, the buttons of a `ToolBar`, the panels of a `StatusBar` and the columns of a `ListView` or a `TreeList` are edited where they are:
+
+- **A menu**: put a `MainMenu` on the form, or a `ContextMenu`, and type. Enter goes on to the next *Type here*, and `-` makes a line between items. Click an item to select it: its menu
+  stays open, and the place at its right is for a menu of its own.
+- **A tool bar**: the `+` displays the icons of TediOS to choose from. For one of your own, set `Image` afterwards.
+- **A status bar**: the `+` adds a panel. Type its text, and drag its left edge for the width.
+- **Columns**: select the list first. The `+` adds a column, and the right edge of a column is for its width. A width of 0 is the room that the others leave.
+
+Each one is a member of the form, like a control, and gets its name from its text: *Save &as...* is `SaveAsItem`. Its properties are at the right, and a double click writes the function for its `Click`.
+
+| Key | What it does with the one that is selected |
+|---|---|
+| Letters, F2 | Its text: a new one, or the one that it has. For a button, F2 is for the icon |
+| The arrow keys | The one next to it. At the end, a new one. Right or Down goes into a menu, Left or Up out of it |
+| Ctrl and the arrow keys | Moves it. You can also drag it, to another menu too: over the name of a menu it goes to the end of that one |
+| Insert | A new one before it |
+| Delete, Ctrl+X, Ctrl+C, Ctrl+V | As always. What is pasted comes after it |
+| Escape | Selects the menu, the bar or the list that it is in |
+
+To display a `ContextMenu` on a right click, choose it as the `ContextMenu` of the form or of a control.
 
 ### Its properties
 
-What is gray is what the control has by itself, and is not in the file. Type another value, or use the button at the right of it, also with Alt+Down: it has a list of what is possible, a dialog for a color or
+What is gray is what the control has by itself, and is not in the file. Type another value, or use the button at the right of it, also with Alt+Down: it has a list of what is possible, a dialog for a color, an icon, a shortcut or
 a text of several lines. An empty value, or *Default*, removes it from the file. *(Name)* is the name of the member. When you change it, the code of `MainForm` still has the old one.
 
 With more than one control selected, only what all of them have is there, and a change is for all.
@@ -103,25 +127,29 @@ the [controls](../Controls/README.md) say what each one does.
 | A color | `0xE0E0E0`, or one of the [theme](../API/Theme.md) like `COLOR_CONTENT`. Not `#E0E0E0`: that is a comment |
 | More than one | `Items: [One, "Two, and more"]` |
 | An image | The name of an image in the [resources](Resources.md): `Image: Open` |
+| An icon | One of `System\Icons`, without `_16.png`: `Icon: Save`. Nothing displays if the file is not there, so an icon that must be there is an `Image`. Only one of the two |
+| A shortcut | `Ctrl+S`, `Ctrl+Shift+F5`, `F2`: any of `Ctrl`, `Alt` and `Shift`, and a letter, a digit, `F1` to `F12`, or a key like `Enter`, `Delete` or `Left`. A key that types something needs `Ctrl` or `Alt` |
 | `Anchor` | `[Left, Right]`: any of `Left`, `Top`, `Right` and `Bottom` |
 
-The form itself has `BorderStyle` (`None`, `Fixed`, `Sizable`), `Text`, `ClientSize`, `MinimumSize`, `CanMinimize`, `CanMaximize`, `CanClose`, `CanActivate`, `ShowInTaskbar`, `Layer` (`Normal`, `Bottom`, `Topmost`), `BackColor`, `ForeColor`, `AllowDrop`, `AllowDropFiles`, `AcceptButton`, `CancelButton`, and the events `Closed`, `Activated` and `Deactivated`. `AcceptButton` and `CancelButton` are the name of a button.
+The form itself has `BorderStyle` (`None`, `Fixed`, `Sizable`), `Text`, `ClientSize`, `MinimumSize`, `CanMinimize`, `CanMaximize`, `CanClose`, `CanActivate`, `ShowInTaskbar`, `Layer` (`Normal`, `Bottom`, `Topmost`), `BackColor`, `ForeColor`, `AllowDrop`, `AllowDropFiles`, `AcceptButton`, `CancelButton`, `ContextMenu`, and the events `Closed`, `Activated` and `Deactivated`. `AcceptButton` and `CancelButton` are the name of a button, `ContextMenu` is that of a [`ContextMenu`](#menus-and-bars).
 
-All controls have `Text`, `Location`, `Size`, `Anchor`, `BackColor`, `ForeColor`, `Enabled`, `Visible`, `TabStop`, `AllowDrop`, `AllowDropFiles`, and the events `Click`, `DoubleClick`, `TextChanged`, `Resize`, `GotFocus`, `LostFocus`, `ItemDrag`, `DragOver`, `DragLeave`, `DragDrop`. These have more:
+All controls have `Text`, `Location`, `Size`, `Anchor`, `BackColor`, `ForeColor`, `Enabled`, `Visible`, `TabStop`, `AllowDrop`, `AllowDropFiles`, `ContextMenu`, and the events `Click`, `DoubleClick`, `TextChanged`, `Resize`, `GotFocus`, `LostFocus`, `ItemDrag`, `DragOver`, `DragLeave`, `DragDrop`. These have more:
 
 | Type | Properties | Events |
 |---|---|---|
-| [`Button`](../Controls/Button.md) | `Image`, `DialogResult` (`None`, `Ok`, `Cancel`, `Yes`, `No`) | - |
+| [`Button`](../Controls/Button.md) | `Icon`, `Image`, `DialogResult` (`None`, `Ok`, `Cancel`, `Yes`, `No`) | - |
 | [`CheckBox`](../Controls/CheckBox.md) | `AutoSize`, `Checked` | `CheckedChanged` |
 | [`ColorPicker`](../Controls/ColorPicker.md) | `Color` | `ColorChanged` |
 | [`ComboBox`](../Controls/ComboBox.md) | `Items`, `SelectedIndex` | `SelectedIndexChanged` |
 | [`ConsoleView`](../Controls/ConsoleView.md) | - | `Ended` |
+| [`ContextMenu`](../Controls/Menu.md) | [`Items`](#menus-and-bars) | `Opening` |
 | [`DataGrid`](../Controls/DataGrid.md) | - | `SelectedCellChanged`, `CellActivated`, `SortClicked` |
 | [`ImageBox`](../Controls/ImageBox.md) | `Image`, `Panning` | `ZoomChanged` |
 | [`Label`](../Controls/Label.md) | `AutoSize`, `TextAlign` (`Left`, `Center`, `Right`) | - |
 | [`LineChart`](../Controls/LineChart.md) | `ValueText` | - |
 | [`ListBox`](../Controls/ListBox.md) | `Border`, `AlignUnits`, `MultiSelect`, `Items`, `SelectedIndex` | `SelectedIndexChanged`, `ItemActivated` |
-| [`ListView`](../Controls/ListView.md) | `CheckBoxes`, `MultiSelect` | `SelectedRowChanged`, `RowActivated`, `RowCheckChanged`, `SortClicked`, `ColumnResized` |
+| [`ListView`](../Controls/ListView.md) | `CheckBoxes`, `MultiSelect`, [`Columns`](#columns) | `SelectedRowChanged`, `RowActivated`, `RowCheckChanged`, `SortClicked`, `ColumnResized` |
+| [`MainMenu`](../Controls/Menu.md) | [`Items`](#menus-and-bars) | - |
 | [`Panel`](../Controls/Panel.md) | `BorderStyle` (`None`, `Line`, `Group`) | - |
 | [`Picture`](../Controls/Picture.md) | `SizeMode` (`Normal`, `Center`, `Stretch`, `Zoom`, `AutoSize`), `Border`, `Image` | - |
 | [`ProgressBar`](../Controls/ProgressBar.md) | `Range`, `Value`, `ShowText` | - |
@@ -129,11 +157,13 @@ All controls have `Text`, `Location`, `Size`, `Anchor`, `BackColor`, `ForeColor`
 | [`ScrollBar`](../Controls/ScrollBar.md) | `Vertical`, `Range`, `SmallChange`, `Value` | `Scroll` |
 | [`Slider`](../Controls/Slider.md) | `Range`, `Steps`, `Value` | `Changed`, `Chosen` |
 | [`Splitter`](../Controls/Splitter.md) | `Vertical`, `Limits` | `Moved` |
+| [`StatusBar`](../Controls/StatusBar.md) | [`Panels`](#menus-and-bars) | - |
 | [`TabStrip`](../Controls/TabStrip.md) | `CloseButtons`, `Items`, `SelectedIndex` | `SelectedIndexChanged`, `CloseClicked` |
 | [`TextBox`](../Controls/TextBox.md) | `MaxLength`, `PasswordChar`, `ReadOnly` | - |
 | [`TextEditor`](../Controls/TextEditor.md) | `LineNumbers`, `ReadOnly` | `CursorMoved`, `Changed` |
 | [`Timer`](../Controls/Timer.md) | `Interval`, `Enabled` | `Tick` |
-| [`TreeList`](../Controls/TreeList.md) | - | `SelectedRowChanged`, `RowActivated`, `RowToggled`, `CellEdited` |
+| [`ToolBar`](../Controls/ToolBar.md) | [`Buttons`](#menus-and-bars) | `HintChanged` |
+| [`TreeList`](../Controls/TreeList.md) | [`Columns`](#columns) | `SelectedRowChanged`, `RowActivated`, `RowToggled`, `CellEdited`, `ButtonClicked` |
 | [`TreeView`](../Controls/TreeView.md) | `MultiSelect` | `AfterSelect`, `BeforeExpand`, `NodeActivated` |
 
 - `Controls` of a `Panel` are on it, with places that count from its corner. They are members of the form too, so all names on a form are different.
@@ -141,7 +171,87 @@ All controls have `Text`, `Location`, `Size`, `Anchor`, `BackColor`, `ForeColor`
 - The order of the controls is the order of Tab, which Ctrl+D changes in the designer. The last one is on top of the others.
 - A `Timer` has no place. `Enabled: true` starts it.
 - `Vertical` of a `ScrollBar` and a `Splitter` is for its constructor.
-- Menus, toolbars, a status bar and the columns of a list are not in the file yet: add them in the constructor of `MainForm`, which runs after the controls are there.
+- The columns of a `DataGrid` come from its data, so they are not in the file.
+
+## Menus and bars
+
+```yaml
+ContextMenu: FormMenu
+Controls:
+  Menu:
+    Type: MainMenu
+    Items:
+      FileMenu:
+        Text: "&File"
+        Items:
+          OpenItem:
+            Text: "&Open..."
+            Icon: Folder
+            Shortcut: Ctrl+O
+            Click: OnOpen
+          RecentItem:
+            Text: "&Recent"
+            Items:
+              ClearItem: {Text: Clear the list, Click: OnClear}
+          Separator1:
+            Type: Separator
+          ExitItem: {Text: "E&xit", Click: OnExit}
+  Tools:
+    Type: ToolBar
+    HintChanged: OnHint
+    Buttons:
+      OpenButton: {Icon: Folder, Hint: Open a file, Click: OnOpen}
+  Status:
+    Type: StatusBar
+    Text: Ready
+    Panels:
+      LinePanel: {Text: Line 1, Width: 90}
+  FormMenu:
+    Type: ContextMenu
+    Items:
+      AboutItem: {Text: "&About", Click: OnAbout}
+```
+
+| In | Is | Its properties | Events | In the class |
+|---|---|---|---|---|
+| `Items` of a `MainMenu` | A menu, at most 12 | `Text`, `Items` | `Opening` | `ContextMenu *FileMenu` |
+| `Items` of a menu | An item | `Text`, `Shortcut`, `Icon`, `Image`, `Checked`, `Enabled`, `Items` for a menu of its own | `Click` | `MenuItem *OpenItem` |
+| `Buttons` | A button | `Icon`, `Image`, `Hint`, `Enabled` | `Click` | `ToolBarButton *OpenButton` |
+| `Panels` | A panel, at most 6 | `Text`, `Width` (100) | - | `int LinePanel` |
+
+`Type: Separator` is a line between items or buttons. The others need no `Type`. The code uses them by name:
+
+```cpp
+void MainForm::OnOpen(Component *pSender)
+{
+	this->ExitItem->SetEnabled(false);
+	this->Status.SetPanelText(this->LinePanel, "Line 2");
+	this->RecentItem->AddSubMenu()->Add("Notes.txt", this, &MainForm::OnRecent);		//Into the menu that it has.
+}
+```
+
+- A form has at most one `MainMenu` and one `StatusBar`. They are on the form itself, and have no `Location` and no `Size`.
+- A `ToolBar` without `Location` and `Size` is below the menu, as wide as the form, and a second one is below the first. On a `Panel` it is at the top of that. With them, it is where you want it.
+- `[0, 0]` of the form is the corner above the menu, so the first control needs a place below the bars. A menu is 22 pixels high, and a tool bar 28.
+
+## Columns
+
+```yaml
+  Files:
+    Type: ListView
+    Location: [8, 60]
+    Size: [400, 200]
+    Columns:
+      NameColumn: {Text: Name}
+      SizeColumn: {Text: Size, Width: 80, Right: true, Units: true}
+```
+
+| Type | Properties of a column | At most |
+|---|---|---|
+| `ListView` | `Text`, `Width`, `Right`: the text is at the right, `Units`: for texts like `12 KB`, see `SetColumnUnits()` | 10 |
+| `TreeList` | `Text`, `Width`, `Editable`: the user can type in it | 6 |
+
+A column without `Width` gets the room that the others leave. The members are numbers, so the code does not have to count: `this->Files.SetCell(0, this->SizeColumn, "12 KB")`.
 
 ## Your own controls
 

@@ -229,6 +229,8 @@ void PropertyPane::Fill(void)
 					//Typing in one line would lose the others.
 					eButton = (IndexOf(Value.Text(), '\n') >= 0) ? TREELISTBUTTON_ONLY : TREELISTBUTTON_MORE;
 					break;
+				case PROPERTY_ICON:
+				case PROPERTY_SHORTCUT:
 				case PROPERTY_COLOR:		eButton = TREELISTBUTTON_MORE;	break;
 				case PROPERTY_LINES:		eButton = TREELISTBUTTON_ONLY;	break;
 				default:					break;
@@ -259,10 +261,16 @@ void PropertyPane::OnKind(Component *pSender)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //Changing it.
 
-//What the user can also type: "20 60" and "[20, 60]" are "20, 60", and "#E0E0E0" is 0xE0E0E0.
+//What the user can also type: "20 60" and "[20, 60]" are "20, 60", "#E0E0E0" is 0xE0E0E0, and "ctrl+s" is Ctrl+S.
 static String Normal(const String &Text, const PROPERTYTYPE *pType)
 {
 	const char *sText = Text.Text();
+	if(pType->eKind == PROPERTY_SHORTCUT)
+	{
+		String Name;
+		String Ignored;
+		return ControlTypes::ReadShortcut(Text, &Name, &Ignored) ? Name : Text;
+	}
 	if(pType->eKind == PROPERTY_COLOR)
 	{
 		return (sText[0] == '#') ? String("0x") + (sText + 1) : Text;
@@ -363,6 +371,25 @@ void PropertyPane::OnButton(Component *pSender)
 		return;
 	}
 
+	if(pType && pType->eKind == PROPERTY_ICON)
+	{
+		IconForm Dialog(Now);
+		if(Dialog.ShowDialog(this->FindForm()) == DIALOG_OK)
+		{
+			this->Apply(uRow, Dialog.Chosen());
+		}
+		return;
+	}
+	if(pType && pType->eKind == PROPERTY_SHORTCUT)
+	{
+		ShortcutForm Dialog(Now);
+		if(Dialog.ShowDialog(this->FindForm()) == DIALOG_OK)
+		{
+			this->Apply(uRow, Dialog.Entered());
+		}
+		return;
+	}
+
 	this->uChoiceRow = uRow;
 	this->Choices.Clear();
 	this->ChoiceValues.Clear();
@@ -386,7 +413,7 @@ void PropertyPane::OnButton(Component *pSender)
 		}
 		else if(pType->eKind == PROPERTY_CONTROL)
 		{
-			All = this->pOwner->Buttons();
+			All = this->pOwner->NamesOf(pType->sOptions);
 		}
 		else if(!All.Count())
 		{
