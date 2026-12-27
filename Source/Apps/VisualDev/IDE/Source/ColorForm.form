@@ -1,0 +1,40 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Color
+BorderStyle: Fixed
+ClientSize: [380, 360]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  ThemeButton:
+    Type: RadioButton
+    Text: Of the theme of the user
+    Location: [12, 12]
+  Names:
+    Type: ListBox
+    Location: [32, 38]
+    Size: [336, 170]
+    ItemActivated: OnActivated
+  FixedButton:
+    Type: RadioButton
+    Text: Always the same
+    Location: [12, 216]
+    CheckedChanged: OnKind
+  Picker:
+    Type: ColorPicker
+    Location: [32, 244]
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [176, 322]
+    Size: [90, 26]
+    Click: OnOk
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [278, 322]
+    Size: [90, 26]
+    DialogResult: Cancel

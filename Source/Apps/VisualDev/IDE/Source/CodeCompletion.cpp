@@ -10,9 +10,9 @@
 #include "Common/STDLib.H"
 #include "Common/String.H"
 #include "Common/Application/API.h"
-#include "Common/Imaging/Icons.h"
 #include "Common/Scintilla/Original/lexilla/include/SciLexer.h"
 
+#include "Resources.h"
 #include "CodeCompletion.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -30,23 +30,23 @@ static const Image *PictureOf(int iKind)
 	{
 		case CODEKIND_METHOD:
 		case CODEKIND_FUNCTION:
-		case CODEKIND_CONSTRUCTOR:	return Icons::Get("Functions");
+		case CODEKIND_CONSTRUCTOR:	return Resources::FunctionsKind.GetImage();
 		case CODEKIND_FIELD:
 		case CODEKIND_PROPERTY:
 		case CODEKIND_VARIABLE:
 		case CODEKIND_VALUE:
-		case CODEKIND_REFERENCE:	return Icons::Get("Box");
+		case CODEKIND_REFERENCE:	return Resources::BoxKind.GetImage();
 		case CODEKIND_CLASS:
 		case CODEKIND_STRUCT:
 		case CODEKIND_INTERFACE:
-		case CODEKIND_TYPEPARAMETER:	return Icons::Get("Cubes");
-		case CODEKIND_MODULE:		return Icons::Get("Codes");
+		case CODEKIND_TYPEPARAMETER:	return Resources::CubesKind.GetImage();
+		case CODEKIND_MODULE:		return Resources::CodesKind.GetImage();
 		case CODEKIND_ENUM:
-		case CODEKIND_ENUMMEMBER:	return Icons::Get("Properties");
-		case CODEKIND_CONSTANT:		return Icons::Get("NumberFormats");
-		case CODEKIND_FILE:			return Icons::Get("CodeFile");
-		case CODEKIND_DIRECTORY:	return Icons::Get("Folder");
-		default:					return Icons::Get("Text");
+		case CODEKIND_ENUMMEMBER:	return Resources::PropertiesKind.GetImage();
+		case CODEKIND_CONSTANT:		return Resources::NumberFormatsKind.GetImage();
+		case CODEKIND_FILE:			return Resources::CodeFileKind.GetImage();
+		case CODEKIND_DIRECTORY:	return Resources::FolderKind.GetImage();
+		default:					return Resources::TextKind.GetImage();
 	}
 }
 
