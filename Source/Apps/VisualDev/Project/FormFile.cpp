@@ -330,12 +330,13 @@ class FormComments {
 public:
 	FormComments(const String &Text, uint uFirst);		//uFirst: how many lines at the start are something else.
 	String Above(uint uLine);							//Those between the last call and this line, which counts from 1.
-	String Behind(uint uLine) const;					//With its #, empty without one.
+	String Behind(uint uLine);							//With its #. Only for the first call for this line: in { } more than one can be in it.
 	String Rest(void) { return this->Above(this->Lines.Count() + 1); }
 
 private:
 	List<String> Lines;
 	uint uUsed;
+	uint uNoted;										//The last line whose comment Behind() returned.
 };
 
 FormComments::FormComments(const String &Text, uint uFirst)
@@ -358,6 +359,7 @@ FormComments::FormComments(const String &Text, uint uFirst)
 		this->Lines.Add(Line);
 	}
 	this->uUsed = uFirst;
+	this->uNoted = 0;
 }
 
 String FormComments::Above(uint uLine)
@@ -376,8 +378,12 @@ String FormComments::Above(uint uLine)
 	return All;
 }
 
-String FormComments::Behind(uint uLine) const
+String FormComments::Behind(uint uLine)
 {
+	if(uLine <= this->uNoted)
+	{
+		return String();
+	}
 	const char *sText = (uLine && uLine <= this->Lines.Count()) ? this->Lines[uLine - 1].Text() : "";
 	char cQuote = '\0';
 	char cBefore = ' ';			//The last one that is no space.
@@ -395,6 +401,7 @@ String FormComments::Behind(uint uLine) const
 		}
 		else if(cChar == '#' && uChar && (sText[uChar - 1] == ' ' || sText[uChar - 1] == '\t'))
 		{
+			this->uNoted = uLine;
 			return String(sText + uChar);
 		}
 		cBefore = (cChar == ' ') ? cBefore : cChar;

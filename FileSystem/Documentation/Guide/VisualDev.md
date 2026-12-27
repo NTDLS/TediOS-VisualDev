@@ -43,6 +43,7 @@ They are those of Visual C++ 6.0. F1 displays them.
 | Shift+F9 | [QuickWatch](#values) |
 | Alt+F7 | The settings of the project |
 | Alt+0, Alt+2 | The project and the output. Again hides it |
+| Shift+F7 | A form in the [designer](Forms.md#the-designer), or as text |
 | Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S | A new file, open, save, save all |
 | Ctrl+Shift+N, Ctrl+Shift+O | A new project, another project |
 | Ctrl+Tab, Ctrl+F6 | The next tab. With Shift the previous one |
@@ -206,7 +207,7 @@ All [libraries of TediOS](../Libraries/README.md) are there without any setting,
 ## The forms
 
 What is on a form is in a file like `MainForm.form`, and Visual Dev makes the class `MainFormDesign` from it, from which yours inherits. *Project*, *Add new form...* makes
-a new one. See [Forms](Forms.md).
+a new one. It opens in a [designer](Forms.md#the-designer), where you put the controls on it with the mouse, and a double click on one writes the function for its event. See [Forms](Forms.md).
 
 ## The resources
 
@@ -297,7 +298,7 @@ that is `$name$` in the `layout`, and `_name_` on the disk.
 |---|---|
 | `Project` | `Project`: reads and writes the `.vdproj` file. `ResourceFile`: the same for `Resources.yaml`, and makes the code from it. `FormFile`: the same for a form, with the properties of `ControlTypes`. Both applications compile them |
 | `Compiler` | `ProjectBuilder`. It uses the library [BuildTools](../Libraries/BuildTools.md), which runs compilers and knows what has changed |
-| `IDE` | `CodeServer` talks to `clangd`, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. `MainForm`, in five files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `DebugPane`, `ValueList`, `ProjectPane`, and the dialogs |
+| `IDE` | `CodeServer` talks to `clangd`, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `DebugPane`, `ValueList`, `ProjectPane`, and the dialogs |
 
 The debugger is the library [Debugger](../Libraries/Debugger.md) of `TediOS-System`.
 

@@ -749,7 +749,13 @@ void FormDesigner::GiveOrder(const String &Name)
 	pParent->Children.Insert(uNew, Moved);
 	this->Ordered.Add(Name);
 	this->Commit();
-	if(this->Ordered.Count() == this->Form.Names().Count())
+	const List<String> Names = this->Form.Names();
+	uint uAll = 0;
+	for(uint uName = 0; uName < Names.Count(); uName++)
+	{
+		uAll += FormFile::TypeOf(*this->Form.Find(Names[uName].Text()))->bVisible ? 1 : 0;
+	}
+	if(this->Ordered.Count() == uAll)
 	{
 		this->Surface.SetOrdering(false);
 	}
@@ -837,12 +843,36 @@ void FormDesigner::Paste(void)
 		FormItem *pMain = this->Form.Find(Main.Text());
 		pParent = FormFile::TypeOf(*pMain)->bContainer ? pMain : this->Form.ParentOf(Main.Text(), &uIgnored);
 	}
+	//On a smaller parent than before they could be outside: then all of them go to its corner, as they were to each other.
+	const Rect rParent = this->Surface.Bounds(pParent->Name);
+	int iLeft = rParent.iWidth;
+	int iTop = rParent.iHeight;
+	bool bOutside = false;
+	for(uint uChild = 0; uChild < Pasted.Form.Children.Count(); uChild++)
+	{
+		const String Location = Pasted.Form.Children[uChild].Value("Location");
+		const int iX = DesignControls::Number(Location, 0);
+		const int iY = DesignControls::Number(Location, 1);
+		if(!Location.IsEmpty())
+		{
+			iLeft = (iX < iLeft) ? iX : iLeft;
+			iTop = (iY < iTop) ? iY : iTop;
+			bOutside = bOutside || iX + PASTE_STEP > rParent.iWidth || iY + PASTE_STEP > rParent.iHeight;
+		}
+	}
 	List<String> Taken = this->Form.Names();
 	List<String> New;
 	for(uint uChild = 0; uChild < Pasted.Form.Children.Count(); uChild++)
 	{
 		FormItem Item = Pasted.Form.Children[uChild];
 		this->NameCopies(&Item, &Taken);
+		const String Location = Item.Value("Location");
+		if(bOutside && !Location.IsEmpty())
+		{
+			char sPlace[32];
+			snprintf(sPlace, sizeof(sPlace), "%d, %d", DesignControls::Number(Location, 0) - iLeft + PASTE_STEP, DesignControls::Number(Location, 1) - iTop + PASTE_STEP);
+			Item.Set("Location", String(sPlace));
+		}
 		MoveAway(pParent, &Item);
 		New.Add(Item.Name);
 		pParent->Children.Add(Item);

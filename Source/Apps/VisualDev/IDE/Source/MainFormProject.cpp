@@ -150,14 +150,21 @@ void MainForm::LoadTabs(void)
 	String Why;
 	if(!FileTools::ReadText(this->TabsPath(), &Text, &Why))
 	{
-		//A new project: its first file.
+		//A new project: its first form, or else its first file.
+		String First;
+		bool bForm = false;
 		for(uint uFolder = 0; uFolder < this->Work.Folders.Count(); uFolder++)
 		{
-			if(this->Work.Folders[uFolder].Files.Count())
+			for(uint uFile = 0; uFile < this->Work.Folders[uFolder].Files.Count() && !bForm; uFile++)
 			{
-				(void)this->OpenDocument(this->Work.FullPath(this->Work.Folders[uFolder].Files[0]), true);
-				return;
+				const String &File = this->Work.Folders[uFolder].Files[uFile];
+				bForm = FormFile::IsFormFile(File);
+				First = (bForm || First.IsEmpty()) ? File : First;
 			}
+		}
+		if(!First.IsEmpty())
+		{
+			(void)this->OpenDocument(this->Work.FullPath(First), true);
 		}
 		return;
 	}

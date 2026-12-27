@@ -126,11 +126,13 @@ void DesignSurface::Clear(void)
 
 void DesignSurface::AddItems(const FormItem &Parent, Control *pParent, int iParent, const String &Before)
 {
+	uint uNumber = 0;
 	for(uint uChild = 0; uChild < Parent.Children.Count(); uChild++)
 	{
 		const FormItem &Child = Parent.Children[uChild];
 		char sNumber[16];
-		snprintf(sNumber, sizeof(sNumber), "%u", uChild + 1);
+		uNumber += FormFile::TypeOf(Parent.Children[uChild])->bVisible ? 1 : 0; //Not for a Timer.
+		snprintf(sNumber, sizeof(sNumber), "%u", uNumber);
 		DESIGNITEM Item;
 		Item.Name = Child.Name;
 		Item.Number = Before + sNumber;
@@ -690,7 +692,7 @@ void DesignSurface::OnMouseDown(const MOUSEEVENT *pMouse)
 	}
 	if(this->bOrdering)
 	{
-		if(iItem >= 0)
+		if(iItem >= 0 && this->Items[iItem].pType->bVisible)
 		{
 			this->pOwner->GiveOrder(Name);
 		}
@@ -1004,7 +1006,7 @@ void DesignSurface::PaintOver(Painter *pPainter)
 				pPainter->DrawFocusRect(rItem.iX, rItem.iY, Max(rItem.iWidth, MIN_SIZE), rItem.iHeight, COLOR_GRAY_TEXT);
 			}
 		}
-		if(this->bOrdering)
+		if(this->bOrdering && Item.pType->bVisible)
 		{
 			const char *sNumber = Item.Number.Text();
 			const Rect rNumber(rItem.iX, rItem.iY, Painter::TextWidth(sNumber) + 8, Painter::LineHeight() + 2);

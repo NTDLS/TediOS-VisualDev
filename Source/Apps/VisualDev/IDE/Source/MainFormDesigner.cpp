@@ -92,6 +92,7 @@ bool MainForm::ShowDesign(Document *pDocument, bool bDesign)
 		pDocument->Focus();
 		this->OnCursor(this);
 	}
+	this->ShowMessage("");
 	if(!bOK)
 	{
 		char sLine[24];
