@@ -31,9 +31,11 @@ private:
 	ProjectBuilder(const ProjectBuilder &);
 	ProjectBuilder &operator=(const ProjectBuilder &);
 
-	bool AddJobs(bool bGenerate);			//One for each file that can be compiled. bGenerate: also makes the source of the resources.
+	bool AddJobs(bool bGenerate);			//One for each file that can be compiled. bGenerate: also makes the source of the resources and forms.
 	void AddJob(const String &Source, FILEKIND eKind);
 	bool AddResources(const String &Relative, bool bGenerate);	//False if there is a mistake in it.
+	bool AddForm(const String &Relative, bool bGenerate);
+	bool AddMade(const String &Relative, const String &Source, bool bOK, const String &Why, uint uLine);	//The source that was made from a file.
 	String ObjectPath(const String &Source) const;
 	String CompilerOptions(FILEKIND eKind) const;
 	void Clean(void);

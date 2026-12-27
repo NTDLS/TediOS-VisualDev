@@ -1,0 +1,14 @@
+# The form MainForm. Visual Dev makes MainFormDesign.h from it, see Documentation/Guide/Forms.md.
+Text: "$name$"
+ClientSize: [360, 140]
+Controls:
+  HelloLabel:
+    Type: Label
+    Text: Click the button.
+    Location: [20, 20]
+  HelloButton:
+    Type: Button
+    Text: "&Hello"
+    Location: [20, 60]
+    Size: [100, 28]
+    Click: OnHello

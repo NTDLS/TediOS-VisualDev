@@ -13,6 +13,7 @@
 #include "Common/Application/API.h"
 
 #include "Common/BuildTools/Files.h"
+#include "FormDesigner.h"
 #include "MainForm.h"
 #include "TOSVersion.H"
 
@@ -29,7 +30,7 @@ ScintillaEditor *MainForm::FocusedEditor(void)
 {
 	OutputView *pView = this->Output.View(this->Output.Current());
 	Document *pDocument = this->Current();
-	return pView->Focused() ? (ScintillaEditor *)pView : pDocument ? (ScintillaEditor *)&pDocument->Editor : NULL;
+	return pView->Focused() ? (ScintillaEditor *)pView : (pDocument && !pDocument->IsDesigned()) ? (ScintillaEditor *)&pDocument->Editor : NULL;
 }
 
 int MainForm::IndexOfPath(const String &Path)
@@ -48,7 +49,7 @@ Document *MainForm::AddDocument(void)
 {
 	Document *pDocument = new Document();
 	pDocument->Editor.SetLineNumbers(this->bLineNumbers);
-	pDocument->Editor.SetBounds(0, 0, this->Empty.Width(), this->Empty.Height());
+	pDocument->SetArea(this->Empty.Width(), this->Empty.Height());
 	pDocument->Editor.SetContextMenu(&this->CodeMenu);
 	pDocument->Editor.CursorMoved.Add(this, &MainForm::OnCursor);
 	pDocument->Editor.Changed.Add(this, &MainForm::OnChanged);
@@ -76,7 +77,7 @@ Document *MainForm::OpenDocument(const String &Path, bool bQuiet)
 	if(iOpen >= 0)
 	{
 		this->Tabs.SetSelectedIndex(iOpen);
-		(void)this->Documents[iOpen]->Editor.Focus();
+		this->Documents[iOpen]->Focus();
 		return this->Documents[iOpen];
 	}
 	//Checked before there is a tab for it.
@@ -107,6 +108,10 @@ Document *MainForm::OpenDocument(const String &Path, bool bQuiet)
 	this->Completion.Show(pDocument);
 	this->MarkErrors(pDocument);
 	this->ShowBreakpoints(pDocument);
+	if(FormFile::IsFormFile(Path))
+	{
+		(void)this->ShowDesign(pDocument, true);
+	}
 	this->ShowTabText(this->Documents.Count() - 1);
 	this->OnCursor(this);
 	this->UpdateState();
@@ -126,13 +131,17 @@ void MainForm::OnTab(Component *pSender)
 	{
 		if(this->Documents[uDocument] != pCurrent)
 		{
-			this->Documents[uDocument]->Editor.SetVisible(false);
+			this->Documents[uDocument]->SetShown(false);
 		}
 	}
 	if(pCurrent)
 	{
-		pCurrent->Editor.SetVisible(true);
-		(void)pCurrent->Editor.Focus();
+		pCurrent->SetShown(true);
+		if(pCurrent->IsDesigned())
+		{
+			pCurrent->Designer()->SetResources(ResourceFile::FindIn(this->Work)); //There can be other images now.
+		}
+		pCurrent->Focus();
 	}
 	this->Completion.Show(pCurrent);
 	this->OnCursor(this);
@@ -143,7 +152,11 @@ void MainForm::OnCursor(Component *pSender)
 {
 	Document *pDocument = this->Current();
 	char sPlace[64] = "";
-	if(pDocument)
+	if(pDocument && pDocument->IsDesigned())
+	{
+		snprintf(sPlace, sizeof(sPlace), "%s", pDocument->Designer()->PlaceText().Text());
+	}
+	else if(pDocument)
 	{
 		//What is wrong there. Something else that was displayed since then stays.
 		const char *sProblem = pDocument->Editor.SquiggleText(pDocument->Editor.CursorPosition());
@@ -155,7 +168,7 @@ void MainForm::OnCursor(Component *pSender)
 		snprintf(sPlace, sizeof(sPlace), "Ln %d, Col %d", pDocument->Editor.CursorLine() + 1, pDocument->Editor.CursorColumn() + 1);
 	}
 	this->Status.SetPanelText(this->iPlacePanel, sPlace);
-	this->Status.SetPanelText(this->iModePanel, !pDocument ? "" : pDocument->Editor.Overwrite() ? "OVR" : "INS");
+	this->Status.SetPanelText(this->iModePanel, (!pDocument || pDocument->IsDesigned()) ? "" : pDocument->Editor.Overwrite() ? "OVR" : "INS");
 }
 
 void MainForm::OnChanged(Component *pSender)
@@ -202,14 +215,9 @@ bool MainForm::SaveDocument(Document *pDocument, bool bAsk)
 	{
 		this->ShowTabText(uDocument);
 	}
-	if(ResourceFile::IsResourceFile(Path) && this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Path)))
+	if(this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Path)) && this->MakeCode(Path))
 	{
-		ResourceFile Resources;
-		uint uLine = 0;
-		if(Resources.Load(Path, &Why, &uLine)) //A mistake is one of the next build: it can still be typed.
-		{
-			this->MakeResources(Resources);
-		}
+		this->Completion.Restart();
 	}
 	this->UpdateState();
 	return true;
@@ -452,12 +460,15 @@ void MainForm::CheckDisk(void)
 
 EditTarget *MainForm::FocusedTarget(void)
 {
-	return this->Values.Editor() ? this->Values.Editor() : (EditTarget *)this->FocusedEditor();
+	Document *pDocument = this->Current();
+	EditTarget *pTarget = (pDocument && pDocument->IsDesigned()) ? pDocument->Designer()->Target() : NULL;
+	return this->Values.Editor() ? this->Values.Editor() : pTarget ? pTarget : (EditTarget *)this->FocusedEditor();
 }
 
 void MainForm::OnEditMenu(Component *pSender)
 {
-	ScintillaEditor *pEditor = this->FocusedEditor();
+	Document *pDocument = this->Current();
+	ScintillaEditor *pEditor = (pDocument && pDocument->IsDesigned()) ? (ScintillaEditor *)&pDocument->Editor : this->FocusedEditor();
 	this->pUndoItem->SetEnabled(pEditor && !pEditor->ReadOnly() && pEditor->CanUndo());
 	this->pRedoItem->SetEnabled(pEditor && !pEditor->ReadOnly() && pEditor->CanRedo());
 	EditTarget *pTarget = this->FocusedTarget();
@@ -468,17 +479,27 @@ void MainForm::OnEditMenu(Component *pSender)
 
 void MainForm::OnUndo(Component *pSender)
 {
-	if(this->Current())
+	Document *pDocument = this->Current();
+	if(pDocument && pDocument->IsDesigned())
 	{
-		this->Current()->Editor.Undo();
+		pDocument->Designer()->Undo(false);
+	}
+	else if(pDocument)
+	{
+		pDocument->Editor.Undo();
 	}
 }
 
 void MainForm::OnRedo(Component *pSender)
 {
-	if(this->Current())
+	Document *pDocument = this->Current();
+	if(pDocument && pDocument->IsDesigned())
 	{
-		this->Current()->Editor.Redo();
+		pDocument->Designer()->Undo(true);
+	}
+	else if(pDocument)
+	{
+		pDocument->Editor.Redo();
 	}
 }
 
@@ -630,8 +651,12 @@ void MainForm::GoTo(const String &Path, int iLine, int iColumn)
 		return;
 	}
 	this->History.Leave(From);
+	if(pDocument->IsDesigned())
+	{
+		(void)this->ShowDesign(pDocument, false);	//It has no lines.
+	}
 	pDocument->Editor.GoToPlace(iLine - 1, (iColumn > 0) ? iColumn - 1 : 0);
-	(void)pDocument->Editor.Focus();
+	pDocument->Focus();
 	this->UpdateState();
 }
 
@@ -856,7 +881,7 @@ bool MainForm::Return(const HistoryPlace &Place)
 	if(pDocument)
 	{
 		pDocument->Editor.GoToPlace(Place.iLine, Place.iColumn);
-		(void)pDocument->Editor.Focus();
+		pDocument->Focus();
 		this->ShowMessage("");
 	}
 	return pDocument != NULL;

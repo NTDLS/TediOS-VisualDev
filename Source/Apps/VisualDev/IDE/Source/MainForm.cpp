@@ -207,16 +207,34 @@ void MainForm::AddMenus(void)
 	pEdit->AddSeparator();
 
 	ContextMenu *pMarks = pEdit->AddSubMenu("Book&marks");
-	pMarks->Add("&Toggle", this, &MainForm::OnBookmark)->SetShortcut(KEY_F2, KEYMOD_CTRL);
-	pMarks->Add("&Next", this, &MainForm::OnNextBookmark)->SetShortcut(KEY_F2, 0);
-	pMarks->Add("&Previous", this, &MainForm::OnPreviousBookmark)->SetShortcut(KEY_F2, KEYMOD_SHIFT);
-	pMarks->Add("&Clear all", this, &MainForm::OnClearBookmarks)->SetShortcut(KEY_F2, KEYMOD_CTRL | KEYMOD_SHIFT);
+	pItem = pMarks->Add("&Toggle", this, &MainForm::OnBookmark);
+	pItem->SetShortcut(KEY_F2, KEYMOD_CTRL);
+	this->CodeItems.Add(pItem);
+	pItem = pMarks->Add("&Next", this, &MainForm::OnNextBookmark);
+	pItem->SetShortcut(KEY_F2, 0);
+	this->CodeItems.Add(pItem);
+	pItem = pMarks->Add("&Previous", this, &MainForm::OnPreviousBookmark);
+	pItem->SetShortcut(KEY_F2, KEYMOD_SHIFT);
+	this->CodeItems.Add(pItem);
+	pItem = pMarks->Add("&Clear all", this, &MainForm::OnClearBookmarks);
+	pItem->SetShortcut(KEY_F2, KEYMOD_CTRL | KEYMOD_SHIFT);
+	this->CodeItems.Add(pItem);
 	ContextMenu *pAdvanced = pEdit->AddSubMenu("A&dvanced");
-	pAdvanced->Add("Cu&t line", this, &MainForm::OnCutLine)->SetShortcut(KEY_L, KEYMOD_CTRL);
-	pAdvanced->Add("&Delete line", this, &MainForm::OnDeleteLine)->SetShortcut(KEY_L, KEYMOD_CTRL | KEYMOD_SHIFT);
-	pAdvanced->Add("&Lower case", this, &MainForm::OnLowerCase)->SetShortcut(KEY_U, KEYMOD_CTRL);
-	pAdvanced->Add("&Upper case", this, &MainForm::OnUpperCase)->SetShortcut(KEY_U, KEYMOD_CTRL | KEYMOD_SHIFT);
-	pAdvanced->Add("&Open the header of this #include", this, &MainForm::OnOpenHeader)->SetShortcut(KEY_G, KEYMOD_CTRL | KEYMOD_SHIFT);
+	pItem = pAdvanced->Add("Cu&t line", this, &MainForm::OnCutLine);
+	pItem->SetShortcut(KEY_L, KEYMOD_CTRL);
+	this->CodeItems.Add(pItem);
+	pItem = pAdvanced->Add("&Delete line", this, &MainForm::OnDeleteLine);
+	pItem->SetShortcut(KEY_L, KEYMOD_CTRL | KEYMOD_SHIFT);
+	this->CodeItems.Add(pItem);
+	pItem = pAdvanced->Add("&Lower case", this, &MainForm::OnLowerCase);
+	pItem->SetShortcut(KEY_U, KEYMOD_CTRL);
+	this->CodeItems.Add(pItem);
+	pItem = pAdvanced->Add("&Upper case", this, &MainForm::OnUpperCase);
+	pItem->SetShortcut(KEY_U, KEYMOD_CTRL | KEYMOD_SHIFT);
+	this->CodeItems.Add(pItem);
+	pItem = pAdvanced->Add("&Open the header of this #include", this, &MainForm::OnOpenHeader);
+	pItem->SetShortcut(KEY_G, KEYMOD_CTRL | KEYMOD_SHIFT);
+	this->CodeItems.Add(pItem);
 
 	ContextMenu *pView = this->Menu.Add("&View");
 	pView->Opening.Add(this, &MainForm::OnViewMenu);
@@ -224,14 +242,17 @@ void MainForm::AddMenus(void)
 	this->pPaneItem->SetShortcut(KEY_0, KEYMOD_ALT);
 	this->pOutputItem = pView->Add("&Output", this, &MainForm::OnShowOutput);
 	this->pOutputItem->SetShortcut(KEY_2, KEYMOD_ALT);
+	this->pDesignItem = pView->Add("&Designer", this, &MainForm::OnShowDesign);
+	this->pDesignItem->SetShortcut(KEY_F7, KEYMOD_SHIFT);
 	pView->AddSeparator();
 	this->pNumbersItem = pView->Add("&Line numbers", this, &MainForm::OnLineNumbers);
 	this->pAutomaticItem = pView->Add("&Complete while typing", this, &MainForm::OnAutomatic);
 	this->pCheckingItem = pView->Add("&Errors while typing", this, &MainForm::OnChecking);
-	this->pDescribingItem = pView->Add("&Descriptions at the mouse", this, &MainForm::OnDescribing);
+	this->pDescribingItem = pView->Add("De&scriptions at the mouse", this, &MainForm::OnDescribing);
 
 	ContextMenu *pProject = this->Menu.Add("&Project");
 	this->ProjectItems.Add(pProject->Add("Add &new file...", this, &MainForm::OnNewFile));
+	this->ProjectItems.Add(pProject->Add("Add new f&orm...", this, &MainForm::OnNewForm));
 	this->ProjectItems.Add(pProject->Add("&Add file...", this, &MainForm::OnAddFile));
 	this->ProjectItems.Add(pProject->Add("New &folder...", this, &MainForm::OnNewFolder));
 	pProject->AddSeparator();
@@ -315,6 +336,7 @@ void MainForm::AddMenus(void)
 	this->pOpenAsTextItem = this->PaneMenu.Add("Open as &text", this, &MainForm::OnOpenAsText);
 	this->PaneMenu.AddSeparator();
 	this->PaneMenu.Add("Add &new file...", this, &MainForm::OnNewFile);
+	this->PaneMenu.Add("Add new f&orm...", this, &MainForm::OnNewForm);
 	this->PaneMenu.Add("&Add file...", this, &MainForm::OnAddFile);
 	this->PaneMenu.Add("New &folder...", this, &MainForm::OnNewFolder);
 	this->PaneMenu.AddSeparator();
@@ -469,7 +491,7 @@ void MainForm::PlaceControls(void)
 	this->Empty.SetBounds(iLeft, iTop + TABSTRIP_HEIGHT, iWidth, iEnd - iTop - TABSTRIP_HEIGHT);
 	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
 	{
-		this->Documents[uDocument]->Editor.SetBounds(0, 0, this->Empty.Width(), this->Empty.Height());
+		this->Documents[uDocument]->SetArea(this->Empty.Width(), this->Empty.Height());
 	}
 }
 
@@ -521,6 +543,7 @@ void MainForm::ShowError(const String &Text)
 void MainForm::UpdateState(void)
 {
 	Document *pDocument = this->Current();
+	const bool bText = pDocument && !pDocument->IsDesigned();
 	const bool bProject = this->Work.IsOpen();
 	const bool bIdle = bProject && !this->pBuild;
 	bool bAnyModified = false;
@@ -545,13 +568,15 @@ void MainForm::UpdateState(void)
 	}
 
 	this->pSaveItem->SetEnabled(pDocument != NULL);
+	this->pDesignItem->SetEnabled(pDocument && FormFile::IsFormFile(pDocument->Path()));
+	this->pDesignItem->SetText(bText ? "&Designer" : "Form as te&xt");
 	this->pSaveAsItem->SetEnabled(pDocument != NULL);
 	this->pSaveAllItem->SetEnabled(bAnyModified);
 	this->pCloseItem->SetEnabled(pDocument != NULL);
 	this->pCloseProjectItem->SetEnabled(bIdle);
 	for(uint uItem = 0; uItem < this->CodeItems.Count(); uItem++)
 	{
-		this->CodeItems[uItem]->SetEnabled(pDocument != NULL);
+		this->CodeItems[uItem]->SetEnabled(bText);
 	}
 	for(uint uItem = 0; uItem < this->ProjectItems.Count(); uItem++)
 	{
@@ -589,7 +614,7 @@ void MainForm::UpdateState(void)
 	this->pSaveAllButton->SetEnabled(bAnyModified);
 	this->pUndoButton->SetEnabled(pDocument && pDocument->Editor.CanUndo());
 	this->pRedoButton->SetEnabled(pDocument && pDocument->Editor.CanRedo());
-	this->pFindButton->SetEnabled(pDocument != NULL);
+	this->pFindButton->SetEnabled(bText);
 	this->pCompileButton->SetEnabled(bCompile);
 	this->pBuildButton->SetEnabled(bIdle);
 	this->pStopBuildButton->SetEnabled(this->pBuild != NULL);
@@ -600,7 +625,7 @@ void MainForm::UpdateState(void)
 	this->pStepOverButton->SetEnabled(bCanGo);
 	this->pStepOutButton->SetEnabled(bStopped);
 	this->pQuickWatchButton->SetEnabled(bStopped);
-	this->pBreakpointButton->SetEnabled(pDocument != NULL);
+	this->pBreakpointButton->SetEnabled(bText);
 	this->pStopButton->SetEnabled(this->IsRunning());
 	this->pSettingsButton->SetEnabled(bProject);
 	this->pBackItem->SetEnabled(this->History.CanGoBack());
@@ -630,7 +655,7 @@ void MainForm::OnShowProject(Component *pSender)
 	}
 	else if(this->Current())
 	{
-		(void)this->Current()->Editor.Focus();
+		this->Current()->Focus();
 	}
 }
 
@@ -645,7 +670,7 @@ void MainForm::OnShowOutput(Component *pSender)
 	}
 	else if(this->Current())
 	{
-		(void)this->Current()->Editor.Focus();
+		this->Current()->Focus();
 	}
 }
 
@@ -715,6 +740,7 @@ void MainForm::OnKeyHelp(Component *pSender)
 		"Ctrl+Tab, Ctrl+F6:  Next file\n"
 		"Ctrl+F4:  Close file\n"
 		"Alt+0, Alt+2:  Workspace, output\n"
+		"Shift+F7:  A form in the designer, or as text\n"
 		"\n"
 		"Ctrl+F, F3, Shift+F3:  Find, next, previous\n"
 		"Ctrl+F3:  Find the word at the cursor\n"

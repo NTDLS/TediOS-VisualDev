@@ -13,6 +13,8 @@
 
 #include "Common/BuildTools/Files.h"
 #include "../../Project/Project.h"
+#include "../../Project/FormFile.h"
+#include "FormDesigner.h"
 #include "Document.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -37,6 +39,10 @@ static const char *LanguageOf(const String &Path)
 	{
 		return "json";
 	}
+	if(FormFile::IsFormFile(Path))
+	{
+		return "yaml";
+	}
 	const char *sLanguage = ScintillaEditor::LanguageOfFile(Path.Text());
 	return (!sLanguage && IndexOf(Files::Name(Path).Text(), '.') < 0) ? "cpp" : sLanguage; //Without an extension it is a header of C++, like "vector".
 }
@@ -47,7 +53,62 @@ Document::Document(void)
 	this->uSize = 0;
 	this->uChanges = 1;
 	this->uToldChanges = 0;
+	this->pDesigner = NULL;
+	this->bDesigned = false;
+	this->bShown = false;
 	this->Editor.Changed.Add(this, &Document::OnChanged);
+}
+
+Document::~Document(void)
+{
+	delete this->pDesigner;
+}
+
+FormDesigner *Document::Designer(void)
+{
+	if(!this->pDesigner && FormFile::IsFormFile(this->sPath))
+	{
+		this->pDesigner = new FormDesigner(&this->Editor);
+	}
+	return this->pDesigner;
+}
+
+bool Document::ShowDesign(bool bDesign, String *pWhy, uint *pLine)
+{
+	const bool bOK = !bDesign || (this->Designer() && this->pDesigner->Read(this->sPath, pWhy, pLine));
+	this->bDesigned = bDesign && bOK;
+	this->SetShown(this->bShown);
+	return bOK;
+}
+
+void Document::SetShown(bool bShown)
+{
+	this->bShown = bShown;
+	this->Editor.SetVisible(bShown && !this->bDesigned);
+	if(this->pDesigner)
+	{
+		this->pDesigner->SetVisible(bShown && this->bDesigned);
+	}
+}
+
+void Document::SetArea(int iWidth, int iHeight)
+{
+	this->Editor.SetBounds(0, 0, iWidth, iHeight);
+	if(this->pDesigner)
+	{
+		this->pDesigner->SetBounds(0, 0, iWidth, iHeight);
+	}
+}
+
+void Document::Focus(void)
+{
+	if(this->bDesigned)
+	{
+		this->pDesigner->FocusSurface();
+	}
+	else{
+		(void)this->Editor.Focus();
+	}
 }
 
 void Document::Remember(void)
@@ -85,6 +146,12 @@ bool Document::Load(const char *sPath, String *pWhy)
 		const long iCursor = this->Editor.Send(SCI_FINDCOLUMN, iLine, iColumn);
 		this->Editor.Select(iCursor, iCursor);
 	}
+	if(this->bDesigned)
+	{
+		String Mistake;
+		uint uMistake = 0;
+		(void)this->ShowDesign(true, &Mistake, &uMistake); //With a mistake the text is displayed.
+	}
 	return true;
 }
 
@@ -103,9 +170,16 @@ bool Document::Save(const char *sPath, String *pWhy)
 
 void Document::SetPath(const String &Path)
 {
+	const bool bOther = !this->sPath.Is(Path.Text());
 	this->sPath = Path;
 	this->sName = Files::Name(this->sPath);
 	(void)this->Editor.SetLanguage(LanguageOf(this->sPath));
+	if(bOther && this->bDesigned)
+	{
+		String Mistake;
+		uint uMistake = 0;
+		(void)this->ShowDesign(FormFile::IsFormFile(Path), &Mistake, &uMistake); //The class has another name.
+	}
 }
 
 void Document::SetUntitled(const char *sName)

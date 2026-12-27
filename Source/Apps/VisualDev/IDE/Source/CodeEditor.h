@@ -38,6 +38,9 @@ public:
 	//A click on a word while Ctrl is down. The cursor is there then. The word is underlined before that, if the text is code.
 	EventHandler LinkClicked;
 
+	//Only changes what is different, as one step to undo: the cursor and the marks stay where they are.
+	void ReplaceText(const String &New);
+
 	static String LineText(ScintillaEditor *pEditor, int iLine);	//Without the line break.
 
 protected:

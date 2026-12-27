@@ -17,6 +17,7 @@
 #include "Common/BuildTools/ObjectState.h"
 #include "ProjectBuilder.h"
 #include "../../Project/ResourceFile.h"
+#include "../../Project/FormFile.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -172,18 +173,34 @@ bool ProjectBuilder::AddResources(const String &Relative, bool bGenerate)
 	String Why;
 	uint uLine = 0;
 	Resources.Start(this->pProject->FullPath(Relative));
-	if(bGenerate && (!Resources.Load(Resources.Path, &Why, &uLine) || !Resources.Generate(&Why, &uLine)))
+	const bool bOK = !bGenerate || (Resources.Load(Resources.Path, &Why, &uLine) && Resources.Generate(&Why, &uLine));
+	return this->AddMade(Relative, Resources.SourcePath(), bOK, Why, uLine);
+}
+
+//The same for MainForm.form.
+bool ProjectBuilder::AddForm(const String &Relative, bool bGenerate)
+{
+	FormFile Form;
+	String Why;
+	uint uLine = 0;
+	Form.Start(this->pProject->FullPath(Relative));
+	const bool bOK = !bGenerate || (Form.Load(Form.Path, &Why, &uLine) && Form.Generate(ResourceFile::FindIn(*this->pProject), &Why, &uLine));
+	return this->AddMade(Relative, Form.SourcePath(), bOK, Why, uLine);
+}
+
+bool ProjectBuilder::AddMade(const String &Relative, const String &Source, bool bOK, const String &Why, uint uLine)
+{
+	const String Name = this->pProject->RelativePath(Source);
+	if(!bOK)
 	{
 		printf("%s:%u: error: %s\n", Relative.Text(), uLine ? uLine : 1, Why.Text());
 		this->uErrors++;
-		return false;
 	}
-	const String Source = this->pProject->RelativePath(Resources.SourcePath());
-	if(!this->pProject->FindFile(Source))
+	else if(!this->pProject->FindFile(Name))
 	{
-		this->AddJob(Source, FILEKIND_CPP);
+		this->AddJob(Name, FILEKIND_CPP);
 	}
-	return true;
+	return bOK;
 }
 
 bool ProjectBuilder::AddJobs(bool bGenerate)
@@ -196,7 +213,8 @@ bool ProjectBuilder::AddJobs(bool bGenerate)
 		{
 			const FILEKIND eKind = Project::KindOf(Sources[uFile]);
 			const bool bResources = ResourceFile::IsResourceFile(Sources[uFile]);
-			if(!bResources && !Project::IsCompiled(eKind))
+			const bool bForm = FormFile::IsFormFile(Sources[uFile]);
+			if(!bResources && !bForm && !Project::IsCompiled(eKind))
 			{
 				continue;
 			}
@@ -210,6 +228,10 @@ bool ProjectBuilder::AddJobs(bool bGenerate)
 			if(bResources)
 			{
 				bAll = this->AddResources(Sources[uFile], bGenerate) && bAll;
+			}
+			else if(bForm)
+			{
+				bAll = this->AddForm(Sources[uFile], bGenerate) && bAll;
 			}
 			else{
 				this->AddJob(Sources[uFile], eKind);
