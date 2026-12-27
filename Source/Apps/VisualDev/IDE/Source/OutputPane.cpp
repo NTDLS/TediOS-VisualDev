@@ -137,6 +137,14 @@ void OutputPane::OnResize(void)
 	}
 }
 
+void OutputPane::SetTextFont(const Font *pFont)
+{
+	for(int iTab = 0; iTab < OUTPUT_COUNT; iTab++)
+	{
+		this->Views[iTab].SetFont(pFont);
+	}
+}
+
 void OutputPane::OnTab(Component *pSender)
 {
 	for(int iTab = 0; iTab < OUTPUT_COUNT; iTab++)

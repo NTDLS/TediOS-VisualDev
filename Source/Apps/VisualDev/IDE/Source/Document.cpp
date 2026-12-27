@@ -13,6 +13,7 @@
 
 #include "Common/BuildTools/Files.h"
 #include "Common/CodeTools/Project.h"
+#include "Common/CodeTools/Solution.h"
 #include "Common/FormFiles/FormFile.h"
 #include "FormDesigner.h"
 #include "Document.h"
@@ -35,9 +36,13 @@ static const char *LanguageOf(const String &Path)
 		case FILEKIND_GAS:		return "gas";
 		default:				break;
 	}
-	if(Files::Extension(Path).IsSameName(PROJECT_EXTENSION))
+	static const char * const gJson[] = { PROJECT_EXTENSION, SOLUTION_EXTENSION, PROJECT_USER_EXTENSION };
+	for(uint uExtension = 0; uExtension < sizeof(gJson) / sizeof(gJson[0]); uExtension++)
 	{
-		return "json";
+		if(Files::Extension(Path).IsSameName(gJson[uExtension]))
+		{
+			return "json";
+		}
 	}
 	if(FormFile::IsFormFile(Path))
 	{
@@ -49,6 +54,8 @@ static const char *LanguageOf(const String &Path)
 
 Document::Document(void)
 {
+	this->pOptions = NULL;
+	this->sLanguage = NULL;
 	this->uTime = 0;
 	this->uSize = 0;
 	this->uChanges = 1;
@@ -177,7 +184,7 @@ void Document::SetPath(const String &Path)
 	const bool bOther = !this->sPath.Is(Path.Text());
 	this->sPath = Path;
 	this->sName = Files::Name(this->sPath);
-	(void)this->Editor.SetLanguage(LanguageOf(this->sPath));
+	this->SetLanguage(LanguageOf(this->sPath));
 	if(bOther && this->bDesigned)
 	{
 		String Mistake;
@@ -186,10 +193,26 @@ void Document::SetPath(const String &Path)
 	}
 }
 
+void Document::SetLanguage(const char *sNew)
+{
+	this->sLanguage = sNew;
+	(void)this->Editor.SetLanguage(sNew);
+	this->SetOptions(this->pOptions);
+}
+
+void Document::SetOptions(const Options *pOptions)
+{
+	this->pOptions = pOptions;
+	if(pOptions)
+	{
+		pOptions->Apply(&this->Editor, this->sLanguage);
+	}
+}
+
 void Document::SetUntitled(const char *sName)
 {
 	this->sName = sName;
-	(void)this->Editor.SetLanguage("cpp");
+	this->SetLanguage("cpp");
 }
 
 bool Document::IsUnused(void)

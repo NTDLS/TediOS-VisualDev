@@ -427,10 +427,21 @@ bool MainForm::ShowValueAtMouse(void)
 	{
 		return false;
 	}
+	if(bValue && Reader.HasChildren(Value))
+	{
+		this->Tip.Show(pEditor, iStart, iLength, &this->Target, pFrame, Expression, this->Current()->Path(), (uint)pEditor->Send(SCI_LINEFROMPOSITION, iStart) + 1);
+		return true;
+	}
 	const String Text = Expression + (bValue ? " = " : ": ") + Reader.Format(Value);
 	const EDITORHINT Tip = { Text.Text(), 0, 0, Value.TypeName.Text() };
 	pEditor->ShowTip(&Tip, iStart, iLength);
 	return true;
+}
+
+void MainForm::OnTipValue(Component *pSender)
+{
+	this->Values.Refresh();
+	this->Tip.ShowAgain();
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

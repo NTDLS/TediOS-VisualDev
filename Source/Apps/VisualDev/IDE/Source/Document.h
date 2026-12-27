@@ -8,6 +8,7 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #include "CodeEditor.h"
+#include "Options.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -40,6 +41,9 @@ public:
 	void SetArea(int iWidth, int iHeight);
 	void Focus(void);
 
+	//For its editor, now and after each change of the language. It has to stay there. They have changed: call it again.
+	void SetOptions(const Options *pOptions);
+
 	CodeEditor Editor;
 	String ServerPath;		//As CodeCompletion told it to clangd. Empty if it did not.
 	uint uToldChanges;		//Changes() at that time.
@@ -49,9 +53,12 @@ private:
 	Document &operator=(const Document &);
 
 	void OnChanged(Component *pSender) { this->uChanges++; }
+	void SetLanguage(const char *sNew);
 
 	String sPath;
 	String sName;
+	const Options *pOptions;
+	const char *sLanguage;	//Of the editor, NULL for none.
 	ui64 uTime;			//When it was changed, see Files::TimeNumber().
 	ui64 uSize;
 	uint uChanges;

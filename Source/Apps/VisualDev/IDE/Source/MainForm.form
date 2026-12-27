@@ -222,6 +222,12 @@ Controls:
           NumbersItem:
             Text: "&Line numbers"
             Click: OnLineNumbers
+          WrapItem:
+            Text: "&Word wrap"
+            Click: OnWrap
+          WhiteSpaceItem:
+            Text: "&Spaces and tabs"
+            Click: OnWhiteSpace
           AutomaticItem:
             Text: "&Complete while typing"
             Click: OnAutomatic
@@ -377,6 +383,12 @@ Controls:
             Text: Remove &all breakpoints
             Shortcut: Ctrl+Shift+F9
             Click: OnClearBreakpoints
+      ToolsMenu:
+        Text: "&Tools"
+        Items:
+          OptionsItem:
+            Text: "&Options..."
+            Click: OnOptions
       FormsMenu:
         Text: F&orms
         Items:

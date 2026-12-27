@@ -14,16 +14,11 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#define COLUMN_NAME		0
-#define COLUMN_VALUE	1
-#define COLUMN_TYPE		2
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 ValueList::ValueList(void)
 {
 	this->pTarget = NULL;
 	this->pFrame = NULL;
+	this->uPlaceLine = 0;
 	this->pBefore = new StringSet();
 	this->pOpen = new StringSet();
 	this->bFilling = false;
@@ -62,6 +57,22 @@ void ValueList::SetFrame(Debugger *pTarget, const STACKFRAME *pFrame)
 	this->pTarget = pTarget;
 	this->pFrame = pFrame;
 	this->SetEnabled(pFrame != NULL);
+}
+
+void ValueList::SetPlace(const String &Path, uint uLine)
+{
+	this->PlacePath = Path;
+	this->uPlaceLine = uLine;
+}
+
+bool ValueList::Evaluate(const String &Expression, bool bChange, DEBUGVALUE *pOut)
+{
+	ValueReader Reader(this->pTarget, this->pFrame);
+	if(!this->PlacePath.IsEmpty())
+	{
+		Reader.SetPlace(this->PlacePath.Text(), this->uPlaceLine);
+	}
+	return Reader.Evaluate(Expression.Text(), bChange, pOut);
 }
 
 void ValueList::Forget(void)
@@ -170,8 +181,7 @@ void ValueList::ShowExpressions(const List<String> &Expressions, bool bEmpty, bo
 	for(uint uExpression = 0; uExpression < Expressions.Count() && this->pFrame; uExpression++)
 	{
 		DEBUGVALUE Value;
-		ValueReader Reader(this->pTarget, this->pFrame);
-		if(!Reader.Evaluate(Expressions[uExpression].Text(), bChange, &Value))
+		if(!this->Evaluate(Expressions[uExpression], bChange, &Value))
 		{
 			Value.TypeName = "";
 		}
@@ -255,8 +265,7 @@ void ValueList::OnEdited(Component *pSender)
 		return;
 	}
 	DEBUGVALUE Value;
-	ValueReader Reader(this->pTarget, this->pFrame);
-	if(!Reader.Evaluate((pValue->Expression + " = " + this->EditedText()).Text(), true, &Value))
+	if(!this->Evaluate(pValue->Expression + " = " + this->EditedText(), true, &Value))
 	{
 		this->SetCell(this->EditedRow(), COLUMN_VALUE, Value.Error.Text());
 		return;

@@ -1,0 +1,177 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Options
+BorderStyle: Fixed
+ClientSize: [560, 430]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  Pages:
+    Type: TabStrip
+    Location: [12, 12]
+    Size: [536, 24]
+    Items: [Text editor, Code, Environment]
+    SelectedIndexChanged: OnPage
+  # Only the page of the tab is visible.
+  EditorPage:
+    Type: Panel
+    Location: [12, 36]
+    Size: [536, 346]
+    Controls:
+      FontLabel:
+        Type: Label
+        Text: "Font:"
+        Location: [12, 10]
+      FontBox:
+        Type: ComboBox
+        Location: [12, 30]
+        Size: [240, 24]
+        SelectedIndexChanged: OnChanged
+      SizeLabel:
+        Type: Label
+        Text: "Size:"
+        Location: [266, 10]
+      SizeBox:
+        Type: ComboBox
+        Location: [266, 30]
+        Size: [90, 24]
+        SelectedIndexChanged: OnChanged
+      BoldBox:
+        Type: CheckBox
+        Text: Bold
+        Location: [372, 32]
+        CheckedChanged: OnChanged
+      OutputFontBox:
+        Type: CheckBox
+        Text: Also for the output
+        Location: [372, 54]
+        CheckedChanged: OnChanged
+      TabLabel:
+        Type: Label
+        Text: "Size of a tab:"
+        Location: [12, 66]
+      TabBox:
+        Type: ComboBox
+        Location: [12, 86]
+        Size: [112, 24]
+        Items: [2, 3, 4, 8]
+        SelectedIndexChanged: OnChanged
+      RulerLabel:
+        Type: Label
+        Text: "Line at column:"
+        Location: [140, 66]
+      RulerBox:
+        Type: ComboBox
+        Location: [140, 86]
+        Size: [112, 24]
+        Items: [None, 80, 100, 120, 150]
+        SelectedIndexChanged: OnChanged
+      SpacesBox:
+        Type: CheckBox
+        Text: Insert spaces in place of tabs
+        Location: [266, 88]
+        CheckedChanged: OnChanged
+      NumbersBox:
+        Type: CheckBox
+        Text: Line numbers
+        Location: [12, 126]
+        CheckedChanged: OnChanged
+      FoldingBox:
+        Type: CheckBox
+        Text: Boxes to close blocks
+        Location: [180, 126]
+        CheckedChanged: OnChanged
+      CursorLineBox:
+        Type: CheckBox
+        Text: Color the current line
+        Location: [372, 126]
+        CheckedChanged: OnChanged
+      WrapBox:
+        Type: CheckBox
+        Text: Word wrap
+        Location: [12, 150]
+        CheckedChanged: OnChanged
+      WhiteSpaceBox:
+        Type: CheckBox
+        Text: Display spaces and tabs
+        Location: [180, 150]
+        CheckedChanged: OnChanged
+      GuidesBox:
+        Type: CheckBox
+        Text: Lines at the indentation
+        Location: [372, 150]
+        CheckedChanged: OnChanged
+      # With all of the above, before OK.
+      Sample:
+        Type: ScintillaEditor
+        Include: Common/Scintilla/ScintillaEditor.h
+        Location: [12, 180]
+        Size: [512, 154]
+  CodePage:
+    Type: Panel
+    Location: [12, 36]
+    Size: [536, 346]
+    Visible: false
+    Controls:
+      AutomaticBox:
+        Type: CheckBox
+        Text: Complete names while typing
+        Location: [12, 14]
+        CheckedChanged: OnChanged
+      CheckingBox:
+        Type: CheckBox
+        Text: Mark errors while typing
+        Location: [12, 40]
+        CheckedChanged: OnChanged
+      DescribingBox:
+        Type: CheckBox
+        Text: Describe the name at the mouse
+        Location: [12, 66]
+        CheckedChanged: OnChanged
+      TrimBox:
+        Type: CheckBox
+        Text: Remove the spaces and tabs at the end of lines when a file is saved
+        Location: [12, 92]
+        CheckedChanged: OnChanged
+  EnvironmentPage:
+    Type: Panel
+    Location: [12, 36]
+    Size: [536, 346]
+    Visible: false
+    Controls:
+      OpenLastBox:
+        Type: CheckBox
+        Text: Open the last solution when Visual Dev starts
+        Location: [12, 14]
+        CheckedChanged: OnChanged
+      ShowOutputBox:
+        Type: CheckBox
+        Text: Display the output when a build starts
+        Location: [12, 40]
+        CheckedChanged: OnChanged
+      ShowErrorsBox:
+        Type: CheckBox
+        Text: Display the error list after a build with errors
+        Location: [12, 66]
+        CheckedChanged: OnChanged
+  DefaultsButton:
+    Type: Button
+    Text: "&Defaults"
+    Location: [12, 392]
+    Size: [90, 26]
+    Click: OnDefaults
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [356, 392]
+    Size: [90, 26]
+    Click: OnOk
+  StopButton:
+    Type: Button
+    Text: Cancel
+    DialogResult: Cancel
+    Location: [458, 392]
+    Size: [90, 26]

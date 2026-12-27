@@ -49,9 +49,12 @@ bool MainForm::Build(const Project *pOnly, const String &Option, AFTERBUILD eAft
 		this->ShowError("\\" BUILDER " was not found. It comes with TediOS.");
 		return false;
 	}
-	this->bOutput = true;
-	this->PlaceControls();
-	this->Output.Show(OUTPUT_BUILD);
+	if(this->Chosen.bShowOutput)
+	{
+		this->bOutput = true;
+		this->PlaceControls();
+		this->Output.Show(OUTPUT_BUILD);
+	}
 	this->Output.ClearText(OUTPUT_BUILD);
 	this->Output.Errors.ClearEntries();
 	this->BuildLine = String();
@@ -186,8 +189,10 @@ void MainForm::EndBuild(int iExitCode)
 	this->ShowMessage(String(sLast, (iEnd >= 0) ? iEnd : strlen(sLast)).Text());
 	const AFTERBUILD eAfter = this->eAfterBuild;
 	this->eAfterBuild = AFTER_NOTHING;
-	if(this->Output.Errors.ErrorCount())
+	if(this->Output.Errors.ErrorCount() && this->Chosen.bShowErrors)
 	{
+		this->bOutput = true;
+		this->PlaceControls();
 		this->Output.Show(OUTPUT_ERRORS);
 	}
 	this->UpdateState();

@@ -13,6 +13,10 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#define COLUMN_NAME		0
+#define COLUMN_VALUE	1
+#define COLUMN_TYPE		2
+
 class ValueList : public TreeList {
 public:
 	ValueList(void);
@@ -20,6 +24,8 @@ public:
 
 	//The function to look at, which has to stay there. NULL when nothing is stopped: then the values stay, but in gray, and nothing can be opened.
 	void SetFrame(Debugger *pTarget, const STACKFRAME *pFrame);
+	//The expressions are in this line of the source, see ValueReader::SetPlace(). Without it, they are in the function of the frame.
+	void SetPlace(const String &Path, uint uLine);
 	void ShowLocals(void);
 	//bEmpty: a row at the end to type another one. Without a frame they have no values.
 	void ShowExpressions(const List<String> &Expressions, bool bEmpty, bool bChange = false);
@@ -40,11 +46,14 @@ private:
 	void ShowAgain(int iRow);			//Opens what was open.
 	void ClearRows(void);
 	static String KeyOf(const DEBUGVALUE &Value);
+	bool Evaluate(const String &Expression, bool bChange, DEBUGVALUE *pOut);
 	void OnToggled(Component *pSender);
 	void OnEdited(Component *pSender);
 
 	Debugger *pTarget;
 	const STACKFRAME *pFrame;
+	String PlacePath;					//Empty for the function of the frame.
+	uint uPlaceLine;
 	StringSet *pBefore;					//The values that were displayed, by the expressions.
 	List<String> Texts;
 	StringSet *pOpen;					//The expressions that were open.

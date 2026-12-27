@@ -22,8 +22,10 @@
 #include "Document.h"
 #include "FindDialog.h"
 #include "FileSearch.h"
+#include "Options.h"
 #include "OutputPane.h"
 #include "SolutionTree.h"
+#include "ValueTip.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -56,6 +58,7 @@ private:
 	void ShowError(const String &Text);
 	void LoadSettings(void);
 	void SaveSettings(void);
+	void UseOptions(void);					//Everywhere, after they were changed.
 	void OnBar(Component *pSender);
 	void OnOutputBar(Component *pSender);
 	void OnValueBar(Component *pSender);
@@ -71,6 +74,9 @@ private:
 	void OnAutomatic(Component *pSender);
 	void OnChecking(Component *pSender);
 	void OnDescribing(Component *pSender);
+	void OnWrap(Component *pSender);
+	void OnWhiteSpace(Component *pSender);
+	void OnOptions(Component *pSender);
 	void OnViewMenu(Component *pSender);
 	void OnActivated(Component *pSender);
 	void OnExit(Component *pSender);
@@ -301,6 +307,7 @@ private:
 	void OnQuickWatch(Component *pSender);
 	void OnMouseRested(Component *pSender);
 	bool ShowValueAtMouse(void);		//False if there is none.
+	void OnTipValue(Component *pSender);
 
 	Solution Work;							//What is open. A project alone is a solution without a file.
 	bool bFilling;							//The lists and tabs are not changed by the user now.
@@ -337,7 +344,8 @@ private:
 	bool bValues;
 	bool bPane;
 	bool bOutput;
-	bool bLineNumbers;
+	Options Chosen;
+	ValueTip Tip;							//What the mouse rests on, while the application is stopped.
 
 	//The items that are not always possible.
 	List<MenuItem *> CodeItems;				//Those that need a document.

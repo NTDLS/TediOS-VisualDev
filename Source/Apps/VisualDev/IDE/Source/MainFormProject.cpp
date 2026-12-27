@@ -1252,7 +1252,7 @@ void MainForm::OnNewForm(Component *pSender)
 	}
 	const String Class(sName);
 	const String Inside = String("\r\n#include \"") + Class + FORM_DESIGN ".h\"\r\n\r\n" CODEFILE_LINE "\r\nclass " + Class + " : public " + Class + FORM_DESIGN
-		+ " {\r\npublic:\r\n\t" + Class + "(void);\r\n};\r\n\r\n";
+		+ " {\r\npublic:\r\n" + this->Chosen.Indent() + Class + "(void);\r\n};\r\n\r\n";
 	const Project *pProject = this->CurrentProject();
 	const String First = (pProject && pProject->bSystem) ? "#include \"Common/STDLib.H\"\r\n#include \"Common/String.H\"\r\n\r\n" : "";
 	const String Body = NewText(Class + ".cpp") + First + "#include \"" + Class + ".h\"\r\n\r\n" CODEFILE_LINE "\r\n" + Class + "::" + Class

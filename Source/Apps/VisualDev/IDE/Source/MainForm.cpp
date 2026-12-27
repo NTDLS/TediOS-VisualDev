@@ -13,6 +13,7 @@
 #include "Common/Application/API.h"
 
 #include "MainForm.h"
+#include "OptionsForm.h"
 #include "TOSVersion.H"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -55,7 +56,6 @@ MainForm::MainForm(void)
 	this->iOutputHeight = 150;
 	this->bPane = true;
 	this->bOutput = true;
-	this->bLineNumbers = true;
 	this->Completion.SetSolution(&this->Work);
 	this->Pane.SetSolution(&this->Work);
 	this->Completion.PlacesFound.Add(this, &MainForm::OnPlacesFound);
@@ -119,6 +119,7 @@ MainForm::MainForm(void)
 	this->Output.LineActivated.Add(this, &MainForm::OnOutputLine);
 	this->Values.SetTarget(&this->Target);
 	this->Values.FrameChosen.Add(this, &MainForm::OnFrameChosen);
+	this->Tip.ValueChanged.Add(this, &MainForm::OnTipValue);
 	this->PlaceControls();
 	this->UpdateState();
 }
@@ -152,7 +153,7 @@ void MainForm::Start(const char *sFile)
 		return;
 	}
 	SYSFILEINFO Info;
-	if(this->Recent.Count() && FileSystem::GetFileInfo(this->Recent[0].Text(), &Info))
+	if(this->Chosen.bOpenLast && this->Recent.Count() && FileSystem::GetFileInfo(this->Recent[0].Text(), &Info))
 	{
 		(void)this->OpenSolution(this->Recent[0]);
 	}
@@ -166,10 +167,8 @@ void MainForm::LoadSettings(void)
 	this->iValueWidth = Saved.Get("value_width", this->iValueWidth);
 	this->bPane = Saved.Get("pane", 1) != 0;
 	this->bOutput = Saved.Get("output", 1) != 0;
-	this->bLineNumbers = Saved.Get("line_numbers", 1) != 0;
-	this->Completion.SetAutomatic(Saved.Get("completion", 1) != 0);
-	this->Completion.SetChecking(Saved.Get("checking", 1) != 0);
-	this->Completion.SetDescribing(Saved.Get("describing", 1) != 0);
+	this->Chosen.Load(Saved);
+	this->UseOptions();
 }
 
 void MainForm::SaveSettings(void)
@@ -180,11 +179,20 @@ void MainForm::SaveSettings(void)
 	Saved.Set("value_width", this->iValueWidth);
 	Saved.Set("pane", this->bPane);
 	Saved.Set("output", this->bOutput);
-	Saved.Set("line_numbers", this->bLineNumbers);
-	Saved.Set("completion", this->Completion.Automatic());
-	Saved.Set("checking", this->Completion.Checking());
-	Saved.Set("describing", this->Completion.Describing());
+	this->Chosen.Save(&Saved);
 	(void)Saved.Save(); //On a CD it is not possible.
+}
+
+void MainForm::UseOptions(void)
+{
+	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
+	{
+		this->Documents[uDocument]->SetOptions(&this->Chosen);
+	}
+	this->Output.SetTextFont(this->Chosen.bOutputFont ? this->Chosen.CodeFont() : NULL);
+	this->Completion.SetAutomatic(this->Chosen.bAutomatic);
+	this->Completion.SetChecking(this->Chosen.bChecking);
+	this->Completion.SetDescribing(this->Chosen.bDescribing);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -495,10 +503,12 @@ void MainForm::OnViewMenu(Component *pSender)
 	this->OutputItem->SetChecked(this->bOutput && this->Output.Current() == OUTPUT_BUILD);
 	this->ErrorsItem->SetChecked(this->bOutput && this->Output.Current() == OUTPUT_ERRORS);
 	this->SyncItem->SetEnabled(this->Current() && this->ProjectOf(this->Current()->Path()));
-	this->NumbersItem->SetChecked(this->bLineNumbers);
-	this->AutomaticItem->SetChecked(this->Completion.Automatic());
-	this->CheckingItem->SetChecked(this->Completion.Checking());
-	this->DescribingItem->SetChecked(this->Completion.Describing());
+	this->NumbersItem->SetChecked(this->Chosen.bLineNumbers);
+	this->WrapItem->SetChecked(this->Chosen.bWrap);
+	this->WhiteSpaceItem->SetChecked(this->Chosen.bWhiteSpace);
+	this->AutomaticItem->SetChecked(this->Chosen.bAutomatic);
+	this->CheckingItem->SetChecked(this->Chosen.bChecking);
+	this->DescribingItem->SetChecked(this->Chosen.bDescribing);
 }
 
 //Displays it and goes there, or hides it when it has the focus already.
@@ -549,26 +559,49 @@ void MainForm::FocusDocument(void)
 
 void MainForm::OnLineNumbers(Component *pSender)
 {
-	this->bLineNumbers = !this->bLineNumbers;
-	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
+	this->Chosen.bLineNumbers = !this->Chosen.bLineNumbers;
+	this->UseOptions();
+}
+
+void MainForm::OnWrap(Component *pSender)
+{
+	this->Chosen.bWrap = !this->Chosen.bWrap;
+	this->UseOptions();
+}
+
+void MainForm::OnWhiteSpace(Component *pSender)
+{
+	this->Chosen.bWhiteSpace = !this->Chosen.bWhiteSpace;
+	this->UseOptions();
+}
+
+void MainForm::OnOptions(Component *pSender)
+{
+	OptionsForm Form(this->Chosen);
+	if(Form.ShowDialog(this) == DIALOG_OK)
 	{
-		this->Documents[uDocument]->Editor.SetLineNumbers(this->bLineNumbers);
+		this->Chosen = Form.Chosen();
+		this->UseOptions();
+		this->SaveSettings();
 	}
 }
 
 void MainForm::OnAutomatic(Component *pSender)
 {
-	this->Completion.SetAutomatic(!this->Completion.Automatic());
+	this->Chosen.bAutomatic = !this->Chosen.bAutomatic;
+	this->UseOptions();
 }
 
 void MainForm::OnChecking(Component *pSender)
 {
-	this->Completion.SetChecking(!this->Completion.Checking());
+	this->Chosen.bChecking = !this->Chosen.bChecking;
+	this->UseOptions();
 }
 
 void MainForm::OnDescribing(Component *pSender)
 {
-	this->Completion.SetDescribing(!this->Completion.Describing());
+	this->Chosen.bDescribing = !this->Chosen.bDescribing;
+	this->UseOptions();
 }
 
 //While typing, so no message box. Without it, nobody knows why there is no list.

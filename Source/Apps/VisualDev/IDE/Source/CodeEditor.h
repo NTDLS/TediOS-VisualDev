@@ -26,6 +26,7 @@ public:
 	//The same for the mouse, after MouseRested. Empty if a part of it is missing, like in "Find()->iCount": what is there is not iCount.
 	//	*pStart and *pLength are the word, or the selection.
 	String ExpressionAtMouse(long *pStart, long *pLength);
+	void TrimLines(void);				//Removes the spaces and tabs at their ends, as one step to undo.
 	void ToggleBookmark(void);
 	bool GoToBookmark(bool bForward);	//Wraps. False if there is none.
 	bool IncludeAtCursor(String *pName, bool *pSystem);	//The file of an #include in this line. *pSystem: with "<".

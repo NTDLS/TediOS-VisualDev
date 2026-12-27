@@ -127,7 +127,7 @@ static const char *BreakOf(const String &Text)
 }
 
 //In the class, after the last one that handles an event. False if there is no such class.
-static bool AddDeclaration(String *pText, const String &Class, const String &Name)
+static bool AddDeclaration(String *pText, const String &Class, const String &Name, const String &Indent)
 {
 	const String Break(BreakOf(*pText));
 	const int iClass = FindWord(*pText, String("class ") + Class, 0);
@@ -167,12 +167,12 @@ static bool AddDeclaration(String *pText, const String &Class, const String &Nam
 		uAt = uFrom;
 		New = String();
 	}
-	*pText = pText->Start(uAt) + New + "\tvirtual void " + Name + "(Component *pSender);" + Break + pText->From(uAt);
+	*pText = pText->Start(uAt) + New + Indent + "virtual void " + Name + "(Component *pSender);" + Break + pText->From(uAt);
 	return true;
 }
 
 //At the end of a source, but before the lines that close it. Returns the line inside of the function, from 0.
-static int AddFunction(String *pText, const String &Class, const String &Name)
+static int AddFunction(String *pText, const String &Class, const String &Name, const String &Indent)
 {
 	const String Break(BreakOf(*pText));
 	uint uAt = 0;
@@ -198,7 +198,7 @@ static int AddFunction(String *pText, const String &Class, const String &Name)
 	{
 		iLine += (*sText == '\n') ? 1 : 0;
 	}
-	*pText = Before + "\t" + Break + "}" + Break + pText->From(uAt);
+	*pText = Before + Indent + Break + "}" + Break + pText->From(uAt);
 	return iLine;
 }
 
@@ -262,7 +262,7 @@ void MainForm::OnHandlerWanted(Component *pSender)
 	else{
 		bOK = FileTools::ReadText(Header, &HeaderText, &Why);
 	}
-	if(bOK && !AddDeclaration(&HeaderText, Class, Name))
+	if(bOK && !AddDeclaration(&HeaderText, Class, Name, this->Chosen.Indent()))
 	{
 		Why = Header + " has no class " + Class + ". Add \"virtual void " + Name + "(Component *pSender);\" to it.";
 		bOK = false;
@@ -277,10 +277,10 @@ void MainForm::OnHandlerWanted(Component *pSender)
 		bOK = FileTools::WriteText(Header, HeaderText, &Why);
 	}
 
-	const int iLine = AddFunction(&Text, Class, Name);
+	const int iLine = AddFunction(&Text, Class, Name, this->Chosen.Indent());
 	pSource->Editor.ReplaceText(Text);
 	pSource->Editor.GoToLine(iLine);
-	pSource->Editor.GoToPlace(iLine, 1);
+	pSource->Editor.GoToPlace(iLine, (int)this->Chosen.Indent().Length());
 	pSource->Focus();
 	this->UpdateState();
 	if(!bOK)

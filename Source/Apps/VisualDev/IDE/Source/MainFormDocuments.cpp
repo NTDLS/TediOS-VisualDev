@@ -48,7 +48,7 @@ int MainForm::IndexOfPath(const String &Path)
 Document *MainForm::AddDocument(void)
 {
 	Document *pDocument = new Document();
-	pDocument->Editor.SetLineNumbers(this->bLineNumbers);
+	pDocument->SetOptions(&this->Chosen);
 	pDocument->SetArea(this->Empty.Width(), this->Empty.Height());
 	pDocument->Editor.SetContextMenu(&this->CodeMenu);
 	pDocument->Editor.CursorMoved.Add(this, &MainForm::OnCursor);
@@ -237,6 +237,10 @@ bool MainForm::SaveDocument(Document *pDocument, bool bAsk)
 			this->ShowError(Path + " is open in another tab. Close that one first.");
 			return false;
 		}
+	}
+	if(this->Chosen.bTrim && !pDocument->IsDesigned() && !pDocument->Editor.ReadOnly() && !Files::Extension(Path).IsSameName(".md")) //There, two spaces are a line break.
+	{
+		pDocument->Editor.TrimLines();
 	}
 	String Why;
 	if(!pDocument->Save(Path.Text(), &Why))
@@ -523,7 +527,7 @@ EditTarget *MainForm::FocusedTarget(void)
 {
 	Document *pDocument = this->Current();
 	EditTarget *pTarget = (pDocument && pDocument->IsDesigned()) ? pDocument->Designer()->Target() : NULL;
-	return this->Values.Editor() ? this->Values.Editor() : pTarget ? pTarget : (EditTarget *)this->FocusedEditor();
+	return this->Tip.Editor() ? this->Tip.Editor() : this->Values.Editor() ? this->Values.Editor() : pTarget ? pTarget : (EditTarget *)this->FocusedEditor();
 }
 
 void MainForm::OnEditMenu(Component *pSender)

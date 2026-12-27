@@ -107,7 +107,7 @@ bool CodeEditor::GoToMatchingBrace(void)
 	return iOther >= 0;
 }
 
-//One tab more after a "{".
+//One tab more after a "{", or as many spaces.
 void CodeEditor::IndentLine(long iPosition, char *sText, int *pLength, int iSize)
 {
 	do
@@ -116,8 +116,35 @@ void CodeEditor::IndentLine(long iPosition, char *sText, int *pLength, int iSize
 	} while(iPosition >= 0 && IsBlank((char)this->Send(SCI_GETCHARAT, iPosition)));
 	if(iPosition >= 0 && this->Send(SCI_GETCHARAT, iPosition) == '{' && *pLength < iSize)
 	{
-		sText[(*pLength)++] = '\t';
+		if(this->Send(SCI_GETUSETABS))
+		{
+			sText[(*pLength)++] = '\t';
+			return;
+		}
+		for(long iSpaces = this->Send(SCI_GETTABWIDTH); iSpaces > 0 && *pLength < iSize; iSpaces--)
+		{
+			sText[(*pLength)++] = ' ';
+		}
 	}
+}
+
+void CodeEditor::TrimLines(void)
+{
+	this->Send(SCI_BEGINUNDOACTION);
+	for(int iLine = 0; iLine < this->LineCount(); iLine++)
+	{
+		const String Line = LineText(this, iLine);
+		uint uLength = Line.Length();
+		while(uLength && IsBlank(Line.Text()[uLength - 1]))
+		{
+			uLength--;
+		}
+		if(uLength < Line.Length())
+		{
+			this->Send(SCI_DELETERANGE, this->Send(SCI_POSITIONFROMLINE, iLine) + uLength, (long)(Line.Length() - uLength));
+		}
+	}
+	this->Send(SCI_ENDUNDOACTION);
 }
 
 //The first one in its line gets the indentation of the line with its "{".
