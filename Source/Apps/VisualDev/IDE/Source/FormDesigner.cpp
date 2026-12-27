@@ -24,7 +24,7 @@
 #define TOOL_POINTER		"Pointer"
 #define TOOL_OWN			"Your own..."
 #define TOOL_WIDTH			112
-#define PANE_WIDTH			230
+#define PANE_WIDTH			250
 #define MIN_WIDTH			80			//Of each part.
 #define DEFAULT_WIDTH		120			//Of a control that has no size by itself, like an ImageBox.
 #define DEFAULT_HEIGHT		80

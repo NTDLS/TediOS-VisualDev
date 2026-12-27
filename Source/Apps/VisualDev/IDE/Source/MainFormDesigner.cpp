@@ -21,6 +21,39 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+//Where a word starts that is not a part of a longer one, -1 if it is not there.
+static int FindWord(const String &Text, const String &Word, uint uFrom)
+{
+	while(uFrom < Text.Length())
+	{
+		const int iFound = InStr(Word.Text(), Text.Text() + uFrom);
+		if(iFound < 0)
+		{
+			return -1;
+		}
+		const uint uStart = uFrom + iFound;
+		const char cBefore = uStart ? Text.Text()[uStart - 1] : ' ';
+		const char cAfter = Text.Text()[uStart + Word.Length()];
+		if(!CodeFile::IsLetter(cBefore) && !CodeFile::IsDigit(cBefore) && !CodeFile::IsLetter(cAfter) && !CodeFile::IsDigit(cAfter))
+		{
+			return (int)uStart;
+		}
+		uFrom = uStart + 1;
+	}
+	return -1;
+}
+
+static String TextOf(Document *pDocument)
+{
+	long iLength = 0;
+	char *pText = pDocument->Editor.Text(&iLength);
+	const String Text(pText ? pText : "", pText ? (uint)iLength : 0);
+	free(pText);
+	return Text;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 bool MainForm::ShowDesign(Document *pDocument, bool bDesign)
 {
 	FormDesigner *pDesigner = pDocument->Designer();
@@ -48,6 +81,12 @@ bool MainForm::ShowDesign(Document *pDocument, bool bDesign)
 	{
 		pDocument->Editor.GoToLine(uLine ? uLine - 1 : 0);
 	}
+	else if(!bDesign && pDesigner && pDesigner->Selection().Count())
+	{
+		//At the control that is selected.
+		const int iName = FindWord(TextOf(pDocument), pDesigner->Selection()[pDesigner->Selection().Count() - 1] + ":", 0);
+		pDocument->Editor.GoToLine((iName >= 0) ? (int)pDocument->Editor.Send(SCI_LINEFROMPOSITION, iName) : 0);
+	}
 	if(pDocument == this->Current())
 	{
 		pDocument->Focus();
@@ -74,28 +113,6 @@ void MainForm::OnShowDesign(Component *pSender)
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //The function for an event, in the class of the application.
-
-//Where a word starts that is not a part of a longer one, -1 if it is not there.
-static int FindWord(const String &Text, const String &Word, uint uFrom)
-{
-	while(uFrom < Text.Length())
-	{
-		const int iFound = InStr(Word.Text(), Text.Text() + uFrom);
-		if(iFound < 0)
-		{
-			return -1;
-		}
-		const uint uStart = uFrom + iFound;
-		const char cBefore = uStart ? Text.Text()[uStart - 1] : ' ';
-		const char cAfter = Text.Text()[uStart + Word.Length()];
-		if(!CodeFile::IsLetter(cBefore) && !CodeFile::IsDigit(cBefore) && !CodeFile::IsLetter(cAfter) && !CodeFile::IsDigit(cAfter))
-		{
-			return (int)uStart;
-		}
-		uFrom = uStart + 1;
-	}
-	return -1;
-}
 
 static uint EndOfLine(const String &Text, uint uFrom)
 {
@@ -182,15 +199,6 @@ static int AddFunction(String *pText, const String &Class, const String &Name)
 	}
 	*pText = Before + "\t" + Break + "}" + Break + pText->From(uAt);
 	return iLine;
-}
-
-static String TextOf(Document *pDocument)
-{
-	long iLength = 0;
-	char *pText = pDocument->Editor.Text(&iLength);
-	const String Text(pText ? pText : "", pText ? (uint)iLength : 0);
-	free(pText);
-	return Text;
 }
 
 void MainForm::OnHandlerWanted(Component *pSender)

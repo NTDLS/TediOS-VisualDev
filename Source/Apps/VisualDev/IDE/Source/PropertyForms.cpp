@@ -30,6 +30,7 @@ LinesForm::LinesForm(const String &Title, const String &Hint, const String &Text
 	this->Add(&this->Lines);
 	this->AddOkCancel("OK");
 	this->OkButton.SetDialogResult(DIALOG_OK);
+	this->Lines.SelectAll();
 	(void)this->Lines.Focus();
 }
 
@@ -82,6 +83,7 @@ ColorForm::ColorForm(const String &Title, const String &Value) : DialogForm(Titl
 	this->AddOkCancel("OK");
 	this->OkButton.Click.Add(this, &ColorForm::OnOk);
 	this->OnKind(this);
+	(void)(bFixed ? this->FixedButton : this->ThemeButton).Focus();
 }
 
 ColorForm::~ColorForm(void)
