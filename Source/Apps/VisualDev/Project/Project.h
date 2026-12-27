@@ -70,6 +70,10 @@ public:
 
 	String ResourcesPath(void) const;					//Of its Resources.yaml, empty without one.
 
+	//What is made from Resources.yaml or a form: the header and the source, next to it. Without those that are files of the project themselves.
+	List<String> MadeFrom(const String &Relative) const;
+	bool IsMade(const String &Relative) const;			//From one of its files.
+
 	bool FindFile(const String &Relative, uint *pFolder = NULL, uint *pFile = NULL) const;
 	ProjectFolder *FindFolder(const char *sName, bool bCreate);	//NULL if there is none.
 	void AddFile(const String &Relative, const char *sFolder = NULL);	//NULL: the folder for this kind of file. Nothing if it is there already.

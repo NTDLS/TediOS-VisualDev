@@ -27,7 +27,7 @@ Controls:
 |---|---|
 | `MainForm.form` | Yours: the form and its controls |
 | `MainForm.h`, `MainForm.cpp` | Yours: the class `MainForm`, which inherits from `MainFormDesign` |
-| `MainFormDesign.h`, `MainFormDesign.cpp` | Made from `MainForm.form`: do not change them. They are written again when the form is saved, when the project is opened, and by a build |
+| `MainFormDesign.h`, `MainFormDesign.cpp` | Made from `MainForm.form`: do not change them. In the project pane they are below the form. They are written again when the form is saved, when the project is opened, and by a build |
 
 The controls are members of `MainFormDesign`, so `MainForm` uses them by name:
 

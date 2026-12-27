@@ -27,13 +27,18 @@ PROJECTITEM ProjectPane::ItemOf(TreeNode *pNode, uint *pFolder, uint *pFile)
 	const int iLevel = pNode->Level();
 	if(pFolder && iLevel > 0)
 	{
-		*pFolder = (uint)(size_t)((iLevel == 1) ? pNode : pNode->Parent())->Tag();
+		TreeNode *pOwner = pNode;
+		while(pOwner->Level() > 1)
+		{
+			pOwner = pOwner->Parent();
+		}
+		*pFolder = (uint)(size_t)pOwner->Tag();
 	}
-	if(pFile && iLevel == 2)
+	if(pFile && iLevel > 1)
 	{
-		*pFile = (uint)(size_t)pNode->Tag();
+		*pFile = (uint)(size_t)((iLevel == 2) ? pNode : pNode->Parent())->Tag();
 	}
-	return (iLevel == 0) ? ITEM_PROJECT : (iLevel == 1) ? ITEM_FOLDER : ITEM_FILE;
+	return (iLevel == 0) ? ITEM_PROJECT : (iLevel == 1) ? ITEM_FOLDER : (iLevel == 2) ? ITEM_FILE : ITEM_MADE;
 }
 
 PROJECTITEM ProjectPane::Selected(uint *pFolder, uint *pFile)
@@ -41,10 +46,15 @@ PROJECTITEM ProjectPane::Selected(uint *pFolder, uint *pFile)
 	return ItemOf(this->SelectedNode(), pFolder, pFile);
 }
 
+uint ProjectPane::SelectedMade(void)
+{
+	return (uint)(size_t)this->SelectedNode()->Tag();
+}
+
 bool ProjectPane::DropFolder(uint *pFolder)
 {
 	const PROJECTITEM eItem = ItemOf(this->DropNode(), pFolder, NULL);
-	return eItem == ITEM_FOLDER || eItem == ITEM_FILE;
+	return eItem == ITEM_FOLDER || eItem == ITEM_FILE || eItem == ITEM_MADE;
 }
 
 bool ProjectPane::OnKeyDown(const KEYPRESS *pKey)
@@ -109,15 +119,29 @@ static int CompareFiles(const FILEPLACE &First, const FILEPLACE &Second)
 	return CompareNames(First.Name.Text(), Second.Name.Text());
 }
 
+//A name can be in more than one folder.
+static String OpenName(TreeNode *pFolder, const String &File)
+{
+	return String(pFolder->Text()) + "\\" + File;
+}
+
 void ProjectPane::Fill(const Project *pProject)
 {
 	StringSet Closed(true);
+	StringSet Opened(true);
 	TreeNode *pOld = this->FirstNode();
 	for(TreeNode *pFolder = pOld ? pOld->FirstChild() : NULL; pFolder; pFolder = pFolder->Next())
 	{
 		if(!pFolder->Expanded() && pFolder->HasChildren())
 		{
 			(void)Closed.Add(pFolder->Text());
+		}
+		for(TreeNode *pFile = pFolder->FirstChild(); pFile; pFile = pFile->Next())
+		{
+			if(pFile->Expanded() && pFile->HasChildren())
+			{
+				(void)Opened.Add(OpenName(pFolder, pFile->Text()).Text());
+			}
 		}
 	}
 
@@ -142,7 +166,16 @@ void ProjectPane::Fill(const Project *pProject)
 		Sorted.Sort(CompareFiles);
 		for(uint uFile = 0; uFile < Sorted.Count(); uFile++)
 		{
-			(void)pFolder->Add(Sorted[uFile].Name.Text(), (void *)(size_t)Sorted[uFile].uFile, ICON_FILE);
+			TreeNode *pFile = pFolder->Add(Sorted[uFile].Name.Text(), (void *)(size_t)Sorted[uFile].uFile, ICON_FILE);
+			const List<String> Made = pProject->MadeFrom(Folder.Files[Sorted[uFile].uFile]);
+			for(uint uMade = 0; uMade < Made.Count(); uMade++)
+			{
+				(void)pFile->Add(Files::Name(Made[uMade]).Text(), (void *)(size_t)uMade, ICON_FILE);
+			}
+			if(Made.Count() && Opened.Has(OpenName(pFolder, Sorted[uFile].Name).Text()))
+			{
+				pFile->Expand();
+			}
 		}
 		if(!Closed.Has(Folder.Name.Text()))
 		{

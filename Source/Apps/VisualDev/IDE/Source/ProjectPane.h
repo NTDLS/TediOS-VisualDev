@@ -16,13 +16,15 @@ enum PROJECTITEM {
 	ITEM_NONE = 0,
 	ITEM_PROJECT,
 	ITEM_FOLDER,
-	ITEM_FILE
+	ITEM_FILE,
+	ITEM_MADE		//What is made from the file that it is below, like MainFormDesign.h.
 };
 
 class ProjectPane : public TreeView {
 public:
-	void Fill(const Project *pProject);			//Folders that were closed stay closed.
-	PROJECTITEM Selected(uint *pFolder = NULL, uint *pFile = NULL);
+	void Fill(const Project *pProject);			//Folders that were closed stay closed, and files that were open stay open.
+	PROJECTITEM Selected(uint *pFolder = NULL, uint *pFile = NULL);	//For ITEM_MADE, pFile is the file that it is made from.
+	uint SelectedMade(void);					//Which one of Project::MadeFrom(), for ITEM_MADE.
 	bool DropFolder(uint *pFolder);				//Where something is dragged to: the folder, or that of the file. False if it is on none.
 	void SelectFile(uint uFolder, uint uFile);
 	void SelectFolder(uint uFolder);

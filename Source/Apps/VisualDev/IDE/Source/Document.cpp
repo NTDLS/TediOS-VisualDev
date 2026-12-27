@@ -134,7 +134,11 @@ bool Document::Load(const char *sPath, String *pWhy)
 	const int iColumn = this->Editor.CursorColumn();
 	const bool bAgain = this->sPath.IsSameName(sPath);
 	char sWhy[TEXTFILE_WHY_SIZE];
-	if(!this->Editor.LoadFile(sPath, MAX_FILE_SIZE, sWhy))
+	const bool bReadOnly = this->Editor.ReadOnly();
+	this->Editor.SetReadOnly(false);
+	const bool bLoaded = this->Editor.LoadFile(sPath, MAX_FILE_SIZE, sWhy);
+	this->Editor.SetReadOnly(bReadOnly);
+	if(!bLoaded)
 	{
 		*pWhy = sWhy;
 		return false;

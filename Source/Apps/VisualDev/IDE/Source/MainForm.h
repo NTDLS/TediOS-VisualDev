@@ -133,6 +133,7 @@ private:
 	void OnDeclaration(Component *pSender);
 	void Locate(bool bDeclaration);
 	void OnPlacesFound(Component *pSender);
+	void OnNoCompletion(Component *pSender);
 	HistoryPlace Here(void);
 	void Leave(void);						//Before a jump: OnBack() comes back here.
 	bool Return(const HistoryPlace &Place);
@@ -140,6 +141,7 @@ private:
 	void OnForward(Component *pSender);
 	void OnOpenHeader(Component *pSender);
 	void OnCodeMenu(Component *pSender);
+	void ShowMade(void);
 	void CheckDisk(void);					//Files that another application has changed.
 
 	//MainFormDesigner.cpp
@@ -157,6 +159,7 @@ private:
 	String TabsPath(void);					//The file with the tabs that were open.
 	void SaveTabs(void);
 	void LoadTabs(void);
+	String SelectedPath(void);				//Of the selected file, also of one that is made from another. Empty if it is none.
 	bool PickFolder(uint *pFolder);			//The one of the selected item.
 	void OnNewProject(Component *pSender);
 	void OnOpenProject(Component *pSender);
@@ -245,6 +248,7 @@ private:
 	uint uUntitled;							//For their names.
 	FINDSETTINGS FindWhat;
 	FileSearch Search;
+	bool bMadeShown;						//The status bar has the text of ShowMade().
 	bool bBusy;								//A message is open: it does not ask twice.
 
 	PipedProcess *pBuild;					//vdbuild, NULL when there is none.

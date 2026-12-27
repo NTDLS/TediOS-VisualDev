@@ -48,6 +48,9 @@ public:
 	//	name. False with the reason if it can not look.
 	bool Locate(bool bDeclaration, String *pWhy);
 	EventHandler PlacesFound;
+
+	bool CanAsk(String *pWhy) const;	//False with the reason: another language, or clangd is not installed.
+	EventHandler Impossible;			//A name was typed that could not be completed, because clangd is not there or did not start.
 	const List<CodePlace> &Places(void) const { return this->FoundPlaces; }
 	bool WentOn(void) const { return this->bWentOn; }		//The cursor or the text is not the same any more: there is nowhere to go.
 	const String &PlaceName(void) const { return this->FoundName; }			//What was at the cursor. It can be empty.
@@ -69,7 +72,6 @@ private:
 	static bool IsTextStyle(long iStyle);
 	bool IsAfterMember(void);			//A "." or "->" or "::" is before the word.
 	static bool IsCode(Document *pDocument);
-	bool CanAsk(String *pWhy) const;
 
 	//The parameters, in CodeParameters.cpp:
 	bool AskForHint(void);

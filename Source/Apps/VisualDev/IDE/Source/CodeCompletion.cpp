@@ -380,7 +380,7 @@ bool CodeCompletion::CanAsk(String *pWhy) const
 	}
 	if(!CodeServer::IsInstalled())
 	{
-		*pWhy = "\\Development\\Compilers\\clang is not there: this does not work without it.";
+		*pWhy = "Code can not be completed: clangd is not installed in \\Development\\Compilers\\clang.";
 		return false;
 	}
 	return true;
@@ -438,7 +438,10 @@ void CodeCompletion::OnTyped(Component *pSender)
 	if(bAsk)
 	{
 		const bool bByUser = this->bAskedByUser;
-		(void)this->AskServer(cAsks);
+		if(!this->AskServer(cAsks))
+		{
+			this->Impossible.Raise(NULL);
+		}
 		this->bAskedByUser = bByUser;
 	}
 	else{

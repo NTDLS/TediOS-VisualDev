@@ -115,6 +115,11 @@ Document *MainForm::OpenDocument(const String &Path, bool bQuiet)
 	this->ShowTabText(this->Documents.Count() - 1);
 	this->OnCursor(this);
 	this->UpdateState();
+	if(this->Work.IsOpen() && this->Work.IsMade(this->Work.RelativePath(Path)))
+	{
+		pDocument->Editor.SetReadOnly(true); //It would be written again.
+		this->ShowMade();
+	}
 	return pDocument;
 }
 
@@ -124,9 +129,22 @@ void MainForm::ShowTabText(uint uDocument)
 	this->Tabs.SetTabText(uDocument, (pDocument->Name() + (pDocument->IsModified() ? " *" : "")).Text());
 }
 
+//In the status bar, why nothing can be typed. It goes away with the next tab.
+void MainForm::ShowMade(void)
+{
+	Document *pCurrent = this->Current();
+	const bool bMade = pCurrent && pCurrent->Editor.ReadOnly();
+	if(bMade || this->bMadeShown)
+	{
+		this->ShowMessage(bMade ? (pCurrent->Name() + " is made by Visual Dev: it can not be changed here.").Text() : "");
+	}
+	this->bMadeShown = bMade;
+}
+
 void MainForm::OnTab(Component *pSender)
 {
 	Document *pCurrent = this->Current();
+	this->ShowMade();
 	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
 	{
 		if(this->Documents[uDocument] != pCurrent)
@@ -215,9 +233,13 @@ bool MainForm::SaveDocument(Document *pDocument, bool bAsk)
 	{
 		this->ShowTabText(uDocument);
 	}
-	if(this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Path)) && this->MakeCode(Path))
+	if(this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Path)))
 	{
-		this->Completion.Restart();
+		if(this->MakeCode(Path))
+		{
+			this->Completion.Restart();
+		}
+		this->CheckDisk(); //What is made from it can be open too.
 	}
 	this->UpdateState();
 	return true;

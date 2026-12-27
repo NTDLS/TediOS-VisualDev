@@ -427,6 +427,7 @@ void MainForm::MakeResources(const ResourceFile &Resources)
 		this->ShowError(Why);
 		return;
 	}
+	this->CheckDisk();
 	(void)FileTools::ReadText(Resources.HeaderPath(), &After, &Why);
 	if(!After.Is(Before.Text()))
 	{
@@ -480,7 +481,20 @@ void MainForm::MakeAllCode(void)
 bool MainForm::PickFolder(uint *pFolder)
 {
 	const PROJECTITEM eItem = this->Pane.Selected(pFolder);
-	return eItem == ITEM_FOLDER || eItem == ITEM_FILE;
+	return eItem == ITEM_FOLDER || eItem == ITEM_FILE || eItem == ITEM_MADE;
+}
+
+String MainForm::SelectedPath(void)
+{
+	uint uFolder;
+	uint uFile;
+	const PROJECTITEM eItem = this->Pane.Selected(&uFolder, &uFile);
+	if(eItem != ITEM_FILE && eItem != ITEM_MADE)
+	{
+		return String();
+	}
+	const String &Relative = this->Work.Folders[uFolder].Files[uFile];
+	return this->Work.FullPath((eItem == ITEM_FILE) ? Relative : this->Work.MadeFrom(Relative)[this->Pane.SelectedMade()]);
 }
 
 void MainForm::OnProjectMenu(Component *pSender)
@@ -491,8 +505,8 @@ void MainForm::OnProjectMenu(Component *pSender)
 	{
 		pItem->SetEnabled(bProject);
 	}
-	this->OpenItemItem->SetEnabled(eItem == ITEM_FILE);
-	this->OpenAsTextItem->SetEnabled(eItem == ITEM_FILE);
+	this->OpenItemItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_MADE);
+	this->OpenAsTextItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_MADE);
 	this->RenameItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
 	this->RemoveItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
 	this->DeleteItem->SetEnabled(eItem == ITEM_FILE);
@@ -500,7 +514,8 @@ void MainForm::OnProjectMenu(Component *pSender)
 
 void MainForm::OnItemActivated(Component *pSender)
 {
-	if(this->Pane.Selected() == ITEM_FILE)
+	const PROJECTITEM eItem = this->Pane.Selected();
+	if(eItem == ITEM_FILE || eItem == ITEM_MADE)
 	{
 		this->OnOpenItem(pSender);
 	}
@@ -512,11 +527,9 @@ void MainForm::OnItemActivated(Component *pSender)
 
 void MainForm::OnOpenItem(Component *pSender)
 {
-	uint uFolder;
-	uint uFile;
-	if(this->Pane.Selected(&uFolder, &uFile) == ITEM_FILE)
+	const String Path = this->SelectedPath();
+	if(!Path.IsEmpty())
 	{
-		const String Path = this->Work.FullPath(this->Work.Folders[uFolder].Files[uFile]);
 		if(ResourceFile::IsResourceFile(Path))
 		{
 			this->EditResources(Path);
@@ -529,11 +542,10 @@ void MainForm::OnOpenItem(Component *pSender)
 
 void MainForm::OnOpenAsText(Component *pSender)
 {
-	uint uFolder;
-	uint uFile;
-	if(this->Pane.Selected(&uFolder, &uFile) == ITEM_FILE)
+	const String Path = this->SelectedPath();
+	if(!Path.IsEmpty())
 	{
-		Document *pDocument = this->OpenDocument(this->Work.FullPath(this->Work.Folders[uFolder].Files[uFile]));
+		Document *pDocument = this->OpenDocument(Path);
 		if(pDocument && pDocument->IsDesigned())
 		{
 			(void)this->ShowDesign(pDocument, false);
@@ -723,6 +735,7 @@ void MainForm::OnRenameItem(Component *pSender)
 	}
 	this->MoveBreakpoints(From, To);
 	pFolder->Files[uFile] = this->Work.RelativePath(To);
+	(void)this->MakeCode(To);
 	(void)this->SaveProject();
 	this->Pane.SelectFile(uFolder, uFile);
 }

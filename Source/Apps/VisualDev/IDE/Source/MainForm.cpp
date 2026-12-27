@@ -30,6 +30,7 @@ MainForm::MainForm(void)
 	this->uUntitled = 0;
 	this->FindWhat.uFlags = 0;
 	this->FindWhat.bSystem = false;
+	this->bMadeShown = false;
 	this->bBusy = false;
 	this->pBuild = NULL;
 	this->eAfterBuild = AFTER_NOTHING;
@@ -46,6 +47,7 @@ MainForm::MainForm(void)
 	this->bLineNumbers = true;
 	this->Completion.SetProject(&this->Work);
 	this->Completion.PlacesFound.Add(this, &MainForm::OnPlacesFound);
+	this->Completion.Impossible.Add(this, &MainForm::OnNoCompletion);
 	this->LoadSettings();
 	this->ReadRecent();
 	this->RecentProjectsItem->AddSubMenu()->Opening.Add(this, &MainForm::OnRecentMenu);
@@ -419,6 +421,14 @@ void MainForm::OnChecking(Component *pSender)
 void MainForm::OnDescribing(Component *pSender)
 {
 	this->Completion.SetDescribing(!this->Completion.Describing());
+}
+
+//While typing, so no message box. Without it, nobody knows why there is no list.
+void MainForm::OnNoCompletion(Component *pSender)
+{
+	String Why("Names can not be completed: clangd could not be started.");
+	(void)this->Completion.CanAsk(&Why);
+	this->ShowMessage(Why.Text());
 }
 
 void MainForm::OnActivated(Component *pSender)

@@ -14,6 +14,7 @@
 #include "Common/Text/Text.h"
 
 #include "Common/BuildTools/Files.h"
+#include "Common/FormFiles/FormFile.h"
 #include "Common/FormFiles/ResourceFile.h"
 #include "Project.h"
 
@@ -76,6 +77,53 @@ String Project::ResourcesPath(void) const
 		}
 	}
 	return String();
+}
+
+List<String> Project::MadeFrom(const String &Relative) const
+{
+	List<String> Made;
+	if(ResourceFile::IsResourceFile(Relative))
+	{
+		ResourceFile Resources;
+		Resources.Start(Relative);
+		Made.Add(Resources.HeaderPath());
+		Made.Add(Resources.SourcePath());
+	}
+	else if(FormFile::IsFormFile(Relative))
+	{
+		FormFile Form;
+		Form.Start(Relative);
+		Made.Add(Form.HeaderPath());
+		Made.Add(Form.SourcePath());
+	}
+	for(uint uFile = Made.Count(); uFile > 0; uFile--)
+	{
+		if(this->FindFile(Made[uFile - 1]))
+		{
+			Made.Remove(uFile - 1);
+		}
+	}
+	return Made;
+}
+
+bool Project::IsMade(const String &Relative) const
+{
+	for(uint uFolder = 0; uFolder < this->Folders.Count(); uFolder++)
+	{
+		const List<String> &Names = this->Folders[uFolder].Files;
+		for(uint uFile = 0; uFile < Names.Count(); uFile++)
+		{
+			const List<String> Made = this->MadeFrom(Names[uFile]);
+			for(uint uMade = 0; uMade < Made.Count(); uMade++)
+			{
+				if(Made[uMade].IsSameName(Relative.Text()))
+				{
+					return true;
+				}
+			}
+		}
+	}
+	return false;
 }
 
 bool Project::IsLibrary(void) const

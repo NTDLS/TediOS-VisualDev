@@ -86,7 +86,7 @@ Capitals do not matter, and not all letters have to be there: `hl` finds `HelloL
 It knows the headers, defines and options of the project, also right after they are changed, and what is in other tabs and not saved yet. A file that is in no project,
 or has no name yet, is C++17 with the headers of the SDK.
 
-*View*, *Complete while typing* turns it off, also for the [parameters](#parameters). Ctrl+Space and Ctrl+Shift+Space still work then. The names come from `clangd`, which runs next to Visual Dev and takes more than 100 MB. It starts
+*View*, *Complete while typing* turns it off, also for the [parameters](#parameters). Ctrl+Space and Ctrl+Shift+Space still work then. When `clangd` is not installed, the status bar says so while you type. The names come from `clangd`, which runs next to Visual Dev and takes more than 100 MB. It starts
 with the first file of C or C++. Reading the headers of a file for the first time takes up to half a second. Files of more than 4 MB are not completed.
 
 ### Parameters
@@ -187,6 +187,9 @@ The right button adds, renames and removes files and folders. **Removing a file 
 *Delete the file* also moves it to the [Trash Bin](Desktop.md#the-trash-bin) and closes its tab. It only asks when the file has changes that are not saved, or can not go there.
 Renaming a file also renames it on the disk. Its tab stays open, with its breakpoints and what was not saved. The
 folders are only there: they are no directories. A file can be dragged to another one.
+
+The files that Visual Dev makes are below the one that they are made from: `MainFormDesign.h` and `MainFormDesign.cpp` below `MainForm.form`, and `Resources.h` and
+`Resources.cpp` below `Resources.yaml`. The "+" displays them, and a double click opens them. They can not be changed, renamed or deleted there, because they are written again.
 
 ## The settings
 
