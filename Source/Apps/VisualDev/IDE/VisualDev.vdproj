@@ -6,7 +6,7 @@
     "warnings": false
   },
   "linker": {
-    "libraries": ["Forms", "Imaging", "Text", "Scintilla", "BuildTools", "FormFiles", "Trash", "Debugger", "CodeTools"]
+    "libraries": ["Forms", "Fonts", "Imaging", "Text", "Scintilla", "BuildTools", "FormFiles", "Trash", "Debugger", "CodeTools"]
   },
   "configurations": [
     {

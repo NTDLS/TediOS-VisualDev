@@ -96,6 +96,23 @@ They are those of Visual Studio. F1 displays them.
 
 Enter keeps the indentation, with a tab more after a `{`. A `}` gets the indentation of the line with its `{`.
 
+The boxes at the left of the text close and open a block. Files of the usual languages have colors, by their extension: C++, C#, JSON, YAML, SQL, batch files, HTML, CSS, JavaScript, XML,
+Python, Markdown and [many others](../Controls/ScintillaEditor.md#languages-and-colors).
+
+## Options
+
+*Tools*, *Options* has what you can choose for yourself. The example in it changes at once, and OK uses it for all files that are open.
+
+| Page | What is there |
+|---|---|
+| Text editor | The font and its size, also for the output, the size of a tab, spaces in place of tabs, a line at a column, line numbers, the boxes that close blocks, the color of the current line, word wrap, and how spaces, tabs and the indentation are displayed |
+| Code | [Completing](#completing-code), [errors](#errors-while-typing) and [descriptions](#descriptions-at-the-mouse), and whether the spaces at the end of lines are removed when a file is saved |
+| Environment | Opening the last solution at the start, and when the output and the Error List are displayed |
+
+*System* as the font or the size is that of all of TediOS, from *Display*. Only fonts with a fixed width are in the list. *Defaults* sets everything back.
+YAML files and forms always get spaces, two for each level, because they can not have tabs. A makefile always gets tabs. Spaces at the end of a line stay in Markdown, where they mean something.
+Some of the options are in the menu *View* too.
+
 ## Completing code
 
 While you type C or C++, a list under the cursor has the names that fit: variables, members, functions, types, macros and keywords, with their type or parameters at the
@@ -186,7 +203,10 @@ While the application is stopped, rest the mouse on a variable to see its value 
 it. A calculation has a value when it is selected and the mouse rests on it. The variables are those of the function that the arrow is in: choose another one in *Call Stack*
 to see its variables. In other functions only global and static variables have a value. Everything else still has its [description](#descriptions-at-the-mouse).
 
-A `+` opens what is in an object, an array, or what a pointer points to. A value that has changed since the last stop is red. A double click on a value changes it.
+For an object, an array or a pointer, move the mouse from the variable to its value and click on the `+` there: it opens what is in it, as deep as you like. It closes when
+the mouse leaves it, with Esc, and with the next step.
+
+In the lists too, a `+` opens what is in an object, an array, or what a pointer points to. A value that has changed since the last stop is red. A double click on a value changes it.
 
 Shift+F9 opens QuickWatch, with what is at the cursor, or what is selected. Recalculate, or Enter, displays the value of another expression, and *Add watch* keeps
 it. An expression has:
@@ -215,7 +235,7 @@ library as they are inside.
 - The linker can not replace an application that runs. Visual Dev asks to stop it when it started it.
 
 The *Error List* has the errors and warnings, with their project, file and line. A click on the name of a column sorts them. The check boxes hide the errors or the warnings, and the list
-at the left has only those of the current project or file. After a build with errors it is displayed by itself.
+at the left has only those of the current project or file. After a build with errors it is displayed by itself, unless you turn that off in the [options](#options).
 
 ## The Solution Explorer
 
@@ -390,7 +410,7 @@ Each directory in `\Apps\VisualDev\Templates` is a kind of project in *New proje
 | Directory | What is in it |
 |---|---|
 | `Compiler` | `ProjectBuilder` builds a project, and `SolutionBuilder` several of them in the right order. It uses the library [BuildTools](../Libraries/BuildTools.md), which runs compilers and knows what has changed |
-| `IDE` | `CodeServer` has the questions to `clangd` and their answers, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. Each dialog is a form with its own files, like `FindDialog.form`, and `IconForm` copies the icons to the project. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `ErrorList`, `DebugPane`, `ValueList` and `SolutionTree` |
+| `IDE` | `CodeServer` has the questions to `clangd` and their answers, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. Each dialog is a form with its own files, like `FindDialog.form`, and `IconForm` copies the icons to the project. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `ErrorList`, `DebugPane`, `ValueList`, `ValueTip` and `SolutionTree`. `Options` has what the user has chosen, and `OptionsForm` displays it |
 
 Libraries of `TediOS-System` do the rest: [CodeTools](../Libraries/CodeTools.md) reads the `.vdsln` and `.vdproj` files and talks to `clangd`, [FormFiles](../Libraries/FormFiles.md) has the forms and `Resources.yaml`, and
 [Debugger](../Libraries/Debugger.md) is the debugger.
