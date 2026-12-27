@@ -9,14 +9,14 @@
 
 #include "Common/Forms/Forms.h"
 
-#include "../../Project/FormFile.h"
+#include "Common/FormFiles/FormFile.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 namespace DesignControls {
 	//Without its properties, for the caller to delete. NULL if it can not be seen, like a Timer. A control of the application is a box with its name.
 	Control *Create(const FormItem &Item);
-	//Nothing when the value is wrong. pImage is for PROPERTY_IMAGE, and has to stay.
+	//Nothing when the value is wrong. pImage is for PROPERTY_IMAGE and PROPERTY_ICON, and has to stay.
 	void Set(Control *pControl, const FormItem &Item, const PROPERTYTYPE *pType, const String &Value, Image *pImage);
 
 	//Displays its parts in it. Images: of each one, NULL without one.

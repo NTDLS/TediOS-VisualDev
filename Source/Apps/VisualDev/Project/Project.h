@@ -13,12 +13,13 @@
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#include "Common/BuildTools/Strings.h"
+#include "Common/FormFiles/CodeFile.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #define PROJECT_EXTENSION		".vdproj"
 #define PROJECT_LIBRARY			".bxl"			//When the output ends in it, the project makes a library.
+
 
 #define FOLDER_SOURCES			"Source Files"	//Where Visual Dev puts new files.
 #define FOLDER_HEADERS			"Header Files"
@@ -66,6 +67,8 @@ public:
 	String RelativePath(const String &Full) const;
 	String OutputPath(void) const { return this->FullPath(this->Output); }
 	bool IsLibrary(void) const;
+
+	String ResourcesPath(void) const;					//Of its Resources.yaml, empty without one.
 
 	bool FindFile(const String &Relative, uint *pFolder = NULL, uint *pFile = NULL) const;
 	ProjectFolder *FindFolder(const char *sName, bool bCreate);	//NULL if there is none.

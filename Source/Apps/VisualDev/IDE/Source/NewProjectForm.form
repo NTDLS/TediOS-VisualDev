@@ -1,0 +1,56 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: New project
+BorderStyle: Fixed
+ClientSize: [520, 380]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  TemplateLabel:
+    Type: Label
+    Text: "Kind of project:"
+    Location: [12, 12]
+  Templates:
+    Type: ListBox
+    Location: [12, 34]
+    Size: [496, 150]
+    SelectedIndexChanged: OnTemplate
+    ItemActivated: OnOk
+  Description:
+    Type: Label
+    Location: [12, 190]
+    Size: [496, 20]
+    AutoSize: false
+  NameLabel:
+    Type: Label
+    Text: "Name:"
+    Location: [12, 218]
+  NameBox:
+    Type: TextBox
+    Location: [12, 238]
+    Size: [496, 24]
+    MaxLength: 64
+  LocationLabel:
+    Type: Label
+    Text: "Location, the project gets a directory of its own there:"
+    Location: [12, 272]
+  LocationBox:
+    Type: TextBox
+    Location: [12, 292]
+    Size: [496, 24]
+    MaxLength: 2000
+  OkButton:
+    Type: Button
+    Text: Create
+    Location: [316, 342]
+    Size: [90, 26]
+    Click: OnOk
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [418, 342]
+    Size: [90, 26]
+    DialogResult: Cancel

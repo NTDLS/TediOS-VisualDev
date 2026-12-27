@@ -13,16 +13,14 @@
 #include "Common/Application/API.h"
 
 #include "Common/BuildTools/Files.h"
-#include "../../Project/CodeFile.h"
+#include "Common/FormFiles/CodeFile.h"
+#include "FileTools.h"
+#include "IconForm.h"
+#include "ResourceItemForm.h"
 #include "ResourcesForm.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#define MARGIN				12
-#define BUTTON_WIDTH		110
-#define BUTTON_HEIGHT		26
-#define BUTTON_STEP			32
-#define BOX_HEIGHT			24
 #define PREVIEW_HEIGHT		84
 #define PREVIEW_WIDTH		120
 
@@ -34,152 +32,12 @@
 static const char * const gKindTexts[RESOURCE_COUNT + 1] = { "Image", "File", "String", "Icon" };
 static const uint gKindIcons[RESOURCE_COUNT + 1] = { ICON_FILE, ICON_FILE, ICON_FILE, ICON_APPLICATION };
 
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//One resource.
-
-ResourceItemForm::ResourceItemForm(const ResourceFile *pFile, const ResourceItem &Item, bool bNew)
-	: DialogForm((String(bNew ? "New " : "") + ((Item.eKind == RESOURCE_IMAGE) ? "image" : (Item.eKind == RESOURCE_FILE) ? "file" : "string")).Text(), 480,
-		(Item.eKind == RESOURCE_STRING) ? 270 : 164)
-{
-	const int iWidth = 480 - 2 * MARGIN;
-	this->pFile = pFile;
-	this->Edited = Item;
-	this->OldName = bNew ? String() : Item.Name;
-	this->AddLabel(this, &this->NameLabel, "Name, as the code has it after Resources::", MARGIN, MARGIN);
-	this->AddText(this, &this->NameBox, MARGIN, 32, iWidth, Item.Name.Text());
-	this->AddLabel(this, &this->ValueLabel, (Item.eKind == RESOURCE_STRING) ? "Text:" : "File, from the directory of " RESOURCES_FILE ":", MARGIN, 66);
-	if(Item.eKind == RESOURCE_STRING)
-	{
-		this->TextBoxes.SetBounds(MARGIN, 86, iWidth, 270 - 86 - BUTTON_HEIGHT - 2 * MARGIN);
-		(void)this->TextBoxes.LoadText(Item.Value.Text(), Item.Value.Length());
-		this->Add(&this->TextBoxes);
-	}
-	else{
-		this->AddText(this, &this->PathBox, MARGIN, 86, iWidth - 80 - MARGIN, Item.Value.Text());
-		this->BrowseButton.SetText("&Browse...");
-		this->BrowseButton.SetBounds(MARGIN + iWidth - 80, 86, 80, BOX_HEIGHT);
-		this->BrowseButton.Click.Add(this, &ResourceItemForm::OnBrowse);
-		this->Add(&this->BrowseButton);
-	}
-	this->AddOkCancel("OK");
-	this->OkButton.Click.Add(this, &ResourceItemForm::OnOk);
-	(void)this->NameBox.Focus();
-	this->NameBox.SelectAll();
-}
-
-void ResourceItemForm::OnBrowse(Component *pSender)
-{
-	OpenFileDialog Dialog;
-	Dialog.SetDirectory(Files::Directory(this->pFile->FullPath(this->PathBox.Text())).Text());
-	if(Dialog.ShowDialog(this) == DIALOG_OK)
-	{
-		this->PathBox.SetText(Files::Relative(Files::Directory(this->pFile->Path), Dialog.FileName()).Text());
-	}
-}
-
-void ResourceItemForm::OnOk(Component *pSender)
-{
-	const String Name = this->NameBox.Text();
-	if(!CodeFile::IsName(Name.Text()))
-	{
-		this->Warn("The name must be one that C++ can have: letters, digits and _, starting with a letter, and no word of the language.");
-		return;
-	}
-	if(!Name.Is(this->OldName.Text()) && this->pFile->HasName(Name.Text()))
-	{
-		this->Warn((Name + " is there already. Images, files and strings share their names.").Text());
-		return;
-	}
-	if(this->Edited.eKind == RESOURCE_STRING)
-	{
-		TextDocument *pText = this->TextBoxes.Document();
-		String Value;
-		for(int iLine = 0; iLine < pText->LineCount(); iLine++)
-		{
-			Value += iLine ? "\n" : "";
-			Value += String(pText->LineText(iLine), pText->LineLength(iLine));
-		}
-		this->Edited.Value = Value;
-	}
-	else{
-		const String Path = this->PathBox.Text();
-		if(Path.IsEmpty() || !Files::Exists(this->pFile->FullPath(Path)))
-		{
-			this->Warn("This file does not exist.");
-			return;
-		}
-		this->Edited.Value = Path;
-	}
-	this->Edited.Name = Name;
-	this->SetDialogResult(DIALOG_OK);
-}
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//All of them.
-
-ResourcesForm::ResourcesForm(ResourceFile *pFile) : DialogForm("Resources", 680, 440)
+ResourcesForm::ResourcesForm(ResourceFile *pFile)
 {
 	this->pFile = pFile;
 	this->Edited = *pFile;
-	this->SetBorderStyle(FORMBORDER_SIZABLE);
-	this->SetCanMaximize(true);
-	this->SetMinimumSize(480, 360);
-	this->List.AddColumn("Name", 150);
-	this->List.AddColumn("Kind", 60);
-	this->List.AddColumn("Size", 80, true);
-	this->List.AddColumn("File or text", 0);
-	this->List.SelectedRowChanged.Add(this, &ResourcesForm::OnSelected);
-	this->List.RowActivated.Add(this, &ResourcesForm::OnEdit);
-	this->Add(&this->List);
-
-	const struct {
-		Button *pButton;
-		const char *sText;
-		void (ResourcesForm::*pClick)(Component *);
-	} Buttons[] = {
-		{ &this->AddImageButton, "Add &image...", &ResourcesForm::OnAddImage },
-		{ &this->AddFileButton, "Add &file...", &ResourcesForm::OnAddFile },
-		{ &this->AddStringButton, "Add &string...", &ResourcesForm::OnAddString },
-		{ &this->AddIconButton, "Add i&con...", &ResourcesForm::OnAddIcon },
-		{ &this->EditButton, "&Edit...", &ResourcesForm::OnEdit },
-		{ &this->RemoveButton, "&Remove", &ResourcesForm::OnRemove }
-	};
-	for(uint uButton = 0; uButton < sizeof(Buttons) / sizeof(Buttons[0]); uButton++)
-	{
-		Buttons[uButton].pButton->SetText(Buttons[uButton].sText);
-		Buttons[uButton].pButton->SetSize(BUTTON_WIDTH, BUTTON_HEIGHT);
-		Buttons[uButton].pButton->Click.Add(this, Buttons[uButton].pClick);
-		this->Add(Buttons[uButton].pButton);
-	}
-	this->Preview.SetBorder(true);
-	this->Preview.SetSizeMode(PICTURE_CENTER);
-	this->Add(&this->Preview);
-	this->Info.SetAutoSize(false);
-	this->Add(&this->Info);
-	this->AddOkCancel("OK");
-	this->OkButton.SetAnchor(ANCHOR_RIGHT | ANCHOR_BOTTOM);
-	this->StopButton.SetAnchor(ANCHOR_RIGHT | ANCHOR_BOTTOM);
-	this->SetAcceptButton(NULL); //Enter is for the list.
-	this->OkButton.Click.Add(this, &ResourcesForm::OnOk);
-	this->OnResize();
 	this->Fill(0);
-	(void)this->List.Focus();
-}
-
-void ResourcesForm::OnResize(void)
-{
-	DialogForm::OnResize();
-	const int iButtons = this->ClientWidth() - MARGIN - BUTTON_WIDTH;
-	const int iBottom = this->ClientHeight() - 2 * MARGIN - BUTTON_HEIGHT;
-	const int iPreview = iBottom - PREVIEW_HEIGHT;
-	this->List.SetBounds(MARGIN, MARGIN, iButtons - 2 * MARGIN, iPreview - 2 * MARGIN);
-	Button * const pButtons[] = { &this->AddImageButton, &this->AddFileButton, &this->AddStringButton, &this->AddIconButton, &this->EditButton, &this->RemoveButton };
-	for(uint uButton = 0; uButton < sizeof(pButtons) / sizeof(pButtons[0]); uButton++)
-	{
-		pButtons[uButton]->SetLocation(iButtons, MARGIN + (int)uButton * BUTTON_STEP + ((uButton >= 4) ? MARGIN : 0));
-	}
-	this->Preview.SetBounds(MARGIN, iPreview, PREVIEW_WIDTH, PREVIEW_HEIGHT);
-	this->Info.SetBounds(2 * MARGIN + PREVIEW_WIDTH, iPreview, this->ClientWidth() - 3 * MARGIN - PREVIEW_WIDTH, PREVIEW_HEIGHT);
+	(void)this->Rows.Focus();
 }
 
 //The rows are the icons, and then the others.
@@ -197,7 +55,7 @@ int ResourcesForm::KindOfRow(int iRow, uint *pIndex)
 void ResourcesForm::Fill(int iSelect)
 {
 	const int iRows = (int)(this->Edited.Icons.Count() + this->Edited.Items.Count());
-	this->List.SetRowCount(iRows);
+	this->Rows.SetRowCount(iRows);
 	for(int iRow = 0; iRow < iRows; iRow++)
 	{
 		uint uIndex;
@@ -208,26 +66,26 @@ void ResourcesForm::Fill(int iSelect)
 		SYSFILEINFO File;
 		const bool bThere = iKind == RESOURCE_STRING || FileSystem::GetFileInfo(this->Edited.FullPath(Value).Text(), &File);
 		snprintf(sSize, sizeof(sSize), bThere ? "%llu" : "not found", (iKind == RESOURCE_STRING) ? (ui64)Value.Length() : bThere ? (ui64)File.uSize : 0ull);
-		this->List.SetRowIcon(iRow, gKindIcons[iKind]);
-		this->List.SetCell(iRow, COLUMN_NAME, bIcon ? "(the application)" : this->Edited.Items[uIndex].Name.Text());
-		this->List.SetCell(iRow, COLUMN_KIND, gKindTexts[iKind]);
-		this->List.SetCell(iRow, COLUMN_SIZE, sSize);
+		this->Rows.SetRowIcon(iRow, gKindIcons[iKind]);
+		this->Rows.SetCell(iRow, COLUMN_NAME, bIcon ? "(the application)" : this->Edited.Items[uIndex].Name.Text());
+		this->Rows.SetCell(iRow, COLUMN_KIND, gKindTexts[iKind]);
+		this->Rows.SetCell(iRow, COLUMN_SIZE, sSize);
 		String Line;
 		for(const char *sText = Value.Text(); *sText; sText++)
 		{
 			Line += (*sText == '\n' || *sText == '\t') ? ' ' : *sText;
 		}
-		this->List.SetCell(iRow, COLUMN_VALUE, Line.Text());
+		this->Rows.SetCell(iRow, COLUMN_VALUE, Line.Text());
 	}
-	this->List.SetSelectedRow((iSelect < iRows) ? iSelect : iRows - 1);
-	this->List.EnsureVisible(this->List.SelectedRow());
+	this->Rows.SetSelectedRow((iSelect < iRows) ? iSelect : iRows - 1);
+	this->Rows.EnsureVisible(this->Rows.SelectedRow());
 	this->OnSelected(this);
 }
 
 void ResourcesForm::OnSelected(Component *pSender)
 {
 	uint uIndex;
-	const int iKind = this->KindOfRow(this->List.SelectedRow(), &uIndex);
+	const int iKind = this->KindOfRow(this->Rows.SelectedRow(), &uIndex);
 	this->EditButton.SetEnabled(iKind >= 0);
 	this->RemoveButton.SetEnabled(iKind >= 0);
 	String Text;
@@ -272,13 +130,18 @@ void ResourcesForm::AddFileOf(RESOURCEKIND eKind)
 	}
 	ResourceItem New;
 	New.eKind = eKind;
-	New.Value = Files::Relative(Files::Directory(this->Edited.Path), Dialog.FileName());
+	String Why;
+	if(!FileTools::TakeFile(Dialog.FileName(), Files::Directory(this->Edited.Path), &New.Value, &Why))
+	{
+		this->Warn(Why.Text());
+		return;
+	}
 	New.Name = ResourceFile::NameFor(New.Value);
 	ResourceItemForm Form(&this->Edited, New, true);
 	if(Form.ShowDialog(this) == DIALOG_OK)
 	{
 		this->Edited.Items.Add(Form.Item());
-		this->Fill(this->List.RowCount());
+		this->Fill(this->Rows.RowCount());
 	}
 }
 
@@ -290,27 +153,40 @@ void ResourcesForm::OnAddString(Component *pSender)
 	if(Form.ShowDialog(this) == DIALOG_OK)
 	{
 		this->Edited.Items.Add(Form.Item());
-		this->Fill(this->List.RowCount());
+		this->Fill(this->Rows.RowCount());
 	}
 }
 
+//One of each size. The files are copied to the project.
 void ResourcesForm::OnAddIcon(Component *pSender)
 {
-	OpenFileDialog Dialog;
-	Dialog.SetDirectory(Files::Directory(this->Edited.Path).Text());
-	Dialog.SetExtension(".png");
-	if(Dialog.ShowDialog(this) == DIALOG_OK)
+	IconForm Form(Files::Directory(this->Edited.Path), String(), true);
+	if(Form.ShowDialog(this) != DIALOG_OK)
 	{
-		this->Edited.Icons.Add(Files::Relative(Files::Directory(this->Edited.Path), Dialog.FileName()));
-		this->Fill((int)this->Edited.Icons.Count() - 1);
+		return;
 	}
+	const List<String> &Paths = Form.All();
+	for(uint uPath = 0; uPath < Paths.Count(); uPath++)
+	{
+		const String Path = CodeFile::Replaced(Paths[uPath], '/', '\\'); //As in Icons.
+		bool bThere = false;
+		for(uint uIcon = 0; uIcon < this->Edited.Icons.Count(); uIcon++)
+		{
+			bThere = bThere || this->Edited.Icons[uIcon].IsSameName(Path.Text());
+		}
+		if(!bThere)
+		{
+			this->Edited.Icons.Add(Path);
+		}
+	}
+	this->Fill((int)this->Edited.Icons.Count() - 1);
 }
 
 //An icon only has its file.
 void ResourcesForm::OnEdit(Component *pSender)
 {
 	uint uIndex;
-	const int iRow = this->List.SelectedRow();
+	const int iRow = this->Rows.SelectedRow();
 	const int iKind = this->KindOfRow(iRow, &uIndex);
 	if(iKind == RESOURCE_ICON)
 	{
@@ -319,7 +195,11 @@ void ResourcesForm::OnEdit(Component *pSender)
 		Dialog.SetExtension(".png");
 		if(Dialog.ShowDialog(this) == DIALOG_OK)
 		{
-			this->Edited.Icons[uIndex] = Files::Relative(Files::Directory(this->Edited.Path), Dialog.FileName());
+			String Why;
+			if(!FileTools::TakeIcon(Dialog.FileName(), Files::Directory(this->Edited.Path), &this->Edited.Icons[uIndex], &Why))
+			{
+				this->Warn(Why.Text());
+			}
 			this->Fill(iRow);
 		}
 	}
@@ -338,10 +218,10 @@ void ResourcesForm::OnEdit(Component *pSender)
 void ResourcesForm::OnRemove(Component *pSender)
 {
 	uint uIndex;
-	const int iRow = this->List.SelectedRow();
+	const int iRow = this->Rows.SelectedRow();
 	const int iKind = this->KindOfRow(iRow, &uIndex);
-	::List<String> Icons;
-	::List<ResourceItem> Items;
+	List<String> Icons;
+	List<ResourceItem> Items;
 	for(uint uIcon = 0; uIcon < this->Edited.Icons.Count(); uIcon++)
 	{
 		if(iKind != RESOURCE_ICON || uIcon != uIndex)

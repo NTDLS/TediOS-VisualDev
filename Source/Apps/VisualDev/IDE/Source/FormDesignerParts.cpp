@@ -12,9 +12,8 @@
 #include "Common/sprintf.H"
 #include "Common/Application/API.h"
 
-#include "Common/Imaging/Icons.h"
-#include "../../Project/CodeFile.h"
-#include "PropertyForms.h"
+#include "Common/FormFiles/CodeFile.h"
+#include "IconForm.h"
 #include "FormDesigner.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -31,13 +30,13 @@ FormItem *FormDesigner::SelectedPart(void)
 const Image *FormDesigner::PictureOf(const FormItem &Item)
 {
 	const Image *pOwn = this->FindImage(Item.Value("Image"));
-	const String Icon = Item.Value("Icon");
-	return (pOwn || Icon.IsEmpty()) ? pOwn : Icons::Get(Icon.Text());
+	return pOwn ? pOwn : this->FindIcon(Item.Value("Icon"));
 }
 
-//Of an icon like "SaveAs": "Save as".
-static String WordsOf(const String &Name)
+//Of an icon like "Icons/SaveAs_16.png": "Save as".
+static String WordsOf(const String &Path)
 {
+	const String Name = IconForm::NameOf(Path);
 	String Words;
 	for(const char *sText = Name.Text(); *sText; sText++)
 	{
@@ -104,7 +103,7 @@ void FormDesigner::AddPart(const String &Owner, uint uPlace, FormItem New)
 	const CONTROLTYPE *pType = FormFile::TypeOf(*pOwner);
 	New.bPart = true;
 	New.Type = New.Type.IsEmpty() ? String(pType->sPart) : New.Type;
-	New.Name = this->PartName(New, New.Type.Is(TYPE_SEPARATOR) ? String() : New.Type.Is("ToolBarButton") ? New.Value("Icon") : New.Value("Text"));
+	New.Name = this->PartName(New, New.Type.Is(TYPE_SEPARATOR) ? String() : New.Type.Is("ToolBarButton") ? IconForm::NameOf(New.Value("Icon")) : New.Value("Text"));
 	if(ControlTypes::FindProperty(FormFile::TypeOf(New), "Width") && !New.Type.Is("StatusBarPanel") && pOwner->Children.Count())
 	{
 		New.Set("Width", COLUMN_WIDTH);
@@ -118,7 +117,7 @@ void FormDesigner::AddPart(const String &Owner, uint uPlace, FormItem New)
 bool FormDesigner::AskButton(FormItem *pButton)
 {
 	const String Old = pButton->Value("Icon");
-	IconForm Dialog(Old);
+	IconForm Dialog(this->Directory(), Old);
 	if(Dialog.ShowDialog(this->FindForm()) != DIALOG_OK)
 	{
 		return false;

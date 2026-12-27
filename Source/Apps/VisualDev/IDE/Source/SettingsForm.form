@@ -1,0 +1,163 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Project settings
+BorderStyle: Fixed
+ClientSize: [560, 380]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  Pages:
+    Type: TabStrip
+    Location: [12, 12]
+    Size: [536, 24]
+    Items: [General, C/C++, Link]
+    SelectedIndexChanged: OnPage
+  # Only the page of the tab is visible.
+  GeneralPage:
+    Type: Panel
+    Location: [12, 36]
+    Size: [536, 290]
+    Controls:
+      NameLabel:
+        Type: Label
+        Text: "Name of the project:"
+        Location: [12, 10]
+      NameBox:
+        Type: TextBox
+        Location: [12, 30]
+        Size: [512, 24]
+        MaxLength: 2000
+      OutputLabel:
+        Type: Label
+        Text: "Output file, .bxe for an application or .bxl for a library:"
+        Location: [12, 64]
+      OutputBox:
+        Type: TextBox
+        Location: [12, 84]
+        Size: [512, 24]
+        MaxLength: 2000
+      IntermediateLabel:
+        Type: Label
+        Text: "Directory for the objects:"
+        Location: [12, 118]
+      IntermediateBox:
+        Type: TextBox
+        Location: [12, 138]
+        Size: [512, 24]
+        MaxLength: 2000
+      ArgumentsLabel:
+        Type: Label
+        Text: "Arguments to run it with:"
+        Location: [12, 172]
+      ArgumentsBox:
+        Type: TextBox
+        Location: [12, 192]
+        Size: [512, 24]
+        MaxLength: 2000
+  CompilerPage:
+    Type: Panel
+    Location: [12, 36]
+    Size: [536, 290]
+    Visible: false
+    Controls:
+      HeadersLabel:
+        Type: Label
+        Text: "Header directories, with \";\" between them:"
+        Location: [12, 10]
+      HeadersBox:
+        Type: TextBox
+        Location: [12, 30]
+        Size: [512, 24]
+        MaxLength: 2000
+      DefinesLabel:
+        Type: Label
+        Text: "Defines, like DEBUG; SIZE=10:"
+        Location: [12, 64]
+      DefinesBox:
+        Type: TextBox
+        Location: [12, 84]
+        Size: [512, 24]
+        MaxLength: 2000
+      CompilerLabel:
+        Type: Label
+        Text: "More options for the compiler:"
+        Location: [12, 118]
+      CompilerBox:
+        Type: TextBox
+        Location: [12, 138]
+        Size: [512, 24]
+        MaxLength: 2000
+      StandardLabel:
+        Type: Label
+        Text: "Standard of C++:"
+        Location: [12, 172]
+      OptimizeLabel:
+        Type: Label
+        Text: "Optimize:"
+        Location: [268, 172]
+      StandardBox:
+        Type: ComboBox
+        Location: [12, 192]
+        Size: [244, 24]
+        Items: ["gnu++98", "gnu++11", "gnu++14", "gnu++17", "gnu++20", "gnu++23"]
+      OptimizeBox:
+        Type: ComboBox
+        Location: [268, 192]
+        Size: [256, 24]
+        Items: ["Nothing, compiles faster", Speed, Size]
+      WarningsBox:
+        Type: CheckBox
+        Text: Warnings (-Wall)
+        Location: [12, 226]
+      DebugBox:
+        Type: CheckBox
+        Text: Debug information (-g)
+        Location: [268, 226]
+  LinkerPage:
+    Type: Panel
+    Location: [12, 36]
+    Size: [536, 290]
+    Visible: false
+    Controls:
+      LibrariesLabel:
+        Type: Label
+        Text: "Libraries besides those of TediOS, like MYLIB for MYLIB.BXL:"
+        Location: [12, 10]
+      LibrariesBox:
+        Type: TextBox
+        Location: [12, 30]
+        Size: [512, 24]
+        MaxLength: 2000
+      DirectoriesLabel:
+        Type: Label
+        Text: "Directories with libraries:"
+        Location: [12, 64]
+      DirectoriesBox:
+        Type: TextBox
+        Location: [12, 84]
+        Size: [512, 24]
+        MaxLength: 2000
+      LinkerLabel:
+        Type: Label
+        Text: "More options for the linker:"
+        Location: [12, 118]
+      LinkerBox:
+        Type: TextBox
+        Location: [12, 138]
+        Size: [512, 24]
+        MaxLength: 2000
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [356, 342]
+    Size: [90, 26]
+    Click: OnOk
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [458, 342]
+    Size: [90, 26]
+    DialogResult: Cancel

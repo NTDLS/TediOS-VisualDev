@@ -83,7 +83,7 @@ The items of a menu, the buttons of a `ToolBar`, the panels of a `StatusBar` and
 
 - **A menu**: put a `MainMenu` on the form, or a `ContextMenu`, and type. Enter goes on to the next *Type here*, and `-` makes a line between items. Click an item to select it: its menu
   stays open, and the place at its right is for a menu of its own.
-- **A tool bar**: the `+` displays the icons of TediOS to choose from. For one of your own, set `Image` afterwards.
+- **A tool bar**: the `+` displays the icons to choose from. The project gets [its own copy](Resources.md#the-icons-of-a-project) of the one that you choose, and *Browse...* is for a file of your own.
 - **A status bar**: the `+` adds a panel. Type its text, and drag its left edge for the width.
 - **Columns**: select the list first. The `+` adds a column, and the right edge of a column is for its width. A width of 0 is the room that the others leave.
 
@@ -127,11 +127,11 @@ the [controls](../Controls/README.md) say what each one does.
 | A color | `0xE0E0E0`, or one of the [theme](../API/Theme.md) like `COLOR_CONTENT`. Not `#E0E0E0`: that is a comment |
 | More than one | `Items: [One, "Two, and more"]` |
 | An image | The name of an image in the [resources](Resources.md): `Image: Open` |
-| An icon | One of `System\Icons`, without `_16.png`: `Icon: Save`. Nothing displays if the file is not there, so an icon that must be there is an `Image`. Only one of the two |
-| A shortcut | `Ctrl+S`, `Ctrl+Shift+F5`, `F2`: any of `Ctrl`, `Alt` and `Shift`, and a letter, a digit, `F1` to `F12`, or a key like `Enter`, `Delete` or `Left`. A key that types something needs `Ctrl` or `Alt` |
+| An icon | A `.png` file, from the directory of the form: `Icon: Icons/Save_16.png`. It is compiled into the application, and a file that is not there is an error of the build. Only one of `Icon` and `Image` |
+| A shortcut | `Ctrl+S`, `Ctrl+Shift+F5`, `F2`: any of `Ctrl`, `Alt` and `Shift`, and a letter, a digit, `F1` to `F12`, or a key like `Enter`, `Delete` or `Left`. A key without `Ctrl` or `Alt`, like `H` in a game, does not get to the controls of the form any more |
 | `Anchor` | `[Left, Right]`: any of `Left`, `Top`, `Right` and `Bottom` |
 
-The form itself has `BorderStyle` (`None`, `Fixed`, `Sizable`), `Text`, `ClientSize`, `MinimumSize`, `CanMinimize`, `CanMaximize`, `CanClose`, `CanActivate`, `ShowInTaskbar`, `Layer` (`Normal`, `Bottom`, `Topmost`), `BackColor`, `ForeColor`, `AllowDrop`, `AllowDropFiles`, `AcceptButton`, `CancelButton`, `ContextMenu`, and the events `Closed`, `Activated` and `Deactivated`. `AcceptButton` and `CancelButton` are the name of a button, `ContextMenu` is that of a [`ContextMenu`](#menus-and-bars).
+The form itself has `BorderStyle` (`None`, `Fixed`, `Sizable`), `Text`, `ClientSize`, `MinimumSize`, [`Icon`, `Image`, `ShowIcon`](#the-icon-of-a-form), `CanMinimize`, `CanMaximize`, `CanClose`, `CanActivate`, `ShowInTaskbar`, `Layer` (`Normal`, `Bottom`, `Topmost`), `BackColor`, `ForeColor`, `AllowDrop`, `AllowDropFiles`, `AcceptButton`, `CancelButton`, `ContextMenu`, and the events `Closed`, `Activated` and `Deactivated`. `AcceptButton` and `CancelButton` are the name of a button, `ContextMenu` is that of a [`ContextMenu`](#menus-and-bars).
 
 All controls have `Text`, `Location`, `Size`, `Anchor`, `BackColor`, `ForeColor`, `Enabled`, `Visible`, `TabStop`, `AllowDrop`, `AllowDropFiles`, `ContextMenu`, and the events `Click`, `DoubleClick`, `TextChanged`, `Resize`, `GotFocus`, `LostFocus`, `ItemDrag`, `DragOver`, `DragLeave`, `DragDrop`. These have more:
 
@@ -186,7 +186,7 @@ Controls:
         Items:
           OpenItem:
             Text: "&Open..."
-            Icon: Folder
+            Icon: Icons/Folder_16.png
             Shortcut: Ctrl+O
             Click: OnOpen
           RecentItem:
@@ -200,7 +200,7 @@ Controls:
     Type: ToolBar
     HintChanged: OnHint
     Buttons:
-      OpenButton: {Icon: Folder, Hint: Open a file, Click: OnOpen}
+      OpenButton: {Icon: Icons/Folder_16.png, Hint: Open a file, Click: OnOpen}
   Status:
     Type: StatusBar
     Text: Ready
@@ -234,6 +234,20 @@ void MainForm::OnOpen(Component *pSender)
 - A `ToolBar` without `Location` and `Size` is below the menu, as wide as the form, and a second one is below the first. On a `Panel` it is at the top of that. With them, it is where you want it.
 - `[0, 0]` of the form is the corner above the menu, so the first control needs a place below the bars. A menu is 22 pixels high, and a tool bar 28.
 
+## The icon of a form
+
+```yaml
+Text: Hello
+Icon: Icons/Hello_16.png
+```
+
+It is at the left of the title bar, and in the task bar and the list of Alt+Tab. In the designer, click the form and choose `Icon`. `Image` is the same with a picture of the [resources](Resources.md), for one that the code uses too.
+
+A form without one has [that of the application](Resources.md#the-icon-of-the-application). A dialog, with `ShowInTaskbar: false`, has none then. `ShowIcon: false` leaves the title bar without an icon, but not the task bar.
+Both have 16 x 16 pixels, and a larger picture is made smaller.
+
+The code can change it while the application runs, with [`SetIcon()`](../Forms/Form.md).
+
 ## Columns
 
 ```yaml
@@ -265,6 +279,18 @@ Controls:
     Location: [20, 20]
     Size: [90, 90]
 ```
+
+## A form that others inherit from
+
+`Type` and `Include` of the form itself are the class that it inherits from, instead of `Form`:
+
+```yaml
+Type: DialogForm
+Include: DialogForm.h
+Text: Find
+```
+
+`DialogForm` inherits from `Form`, and needs a constructor without arguments. What it has on it is there in the application, but the designer does not display it.
 
 ## Mistakes
 

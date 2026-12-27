@@ -1,0 +1,42 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Control of your own
+BorderStyle: Fixed
+ClientSize: [400, 170]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  ClassLabel:
+    Type: Label
+    Text: "Class, which inherits from Control:"
+    Location: [12, 12]
+  ClassBox:
+    Type: TextBox
+    Location: [12, 32]
+    Size: [376, 24]
+    MaxLength: 2000
+    TextChanged: OnTyped
+  HeaderLabel:
+    Type: Label
+    Text: "Its header:"
+    Location: [12, 64]
+  HeaderBox:
+    Type: TextBox
+    Location: [12, 84]
+    Size: [376, 24]
+    MaxLength: 2000
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [196, 132]
+    Size: [90, 26]
+    Click: OnOk
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [298, 132]
+    Size: [90, 26]
+    DialogResult: Cancel

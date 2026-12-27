@@ -14,6 +14,7 @@
 #include "Common/Text/Text.h"
 
 #include "Common/BuildTools/Files.h"
+#include "Common/FormFiles/ResourceFile.h"
 #include "Project.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -59,6 +60,22 @@ String Project::FullPath(const String &Relative) const
 String Project::RelativePath(const String &Full) const
 {
 	return Files::Relative(this->Directory(), Full);
+}
+
+String Project::ResourcesPath(void) const
+{
+	for(uint uFolder = 0; uFolder < this->Folders.Count(); uFolder++)
+	{
+		const List<String> &Names = this->Folders[uFolder].Files;
+		for(uint uFile = 0; uFile < Names.Count(); uFile++)
+		{
+			if(ResourceFile::IsResourceFile(Names[uFile]))
+			{
+				return this->FullPath(Names[uFile]);
+			}
+		}
+	}
+	return String();
 }
 
 bool Project::IsLibrary(void) const

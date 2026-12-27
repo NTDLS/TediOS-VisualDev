@@ -1,0 +1,78 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Replace
+BorderStyle: Fixed
+ClientSize: [460, 220]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  # Find and Find in Files do not have the box to replace with: the form is lower then, and what is below it goes up with the bottom.
+  FindLabel:
+    Type: Label
+    Text: "Find what:"
+    Location: [12, 12]
+  FindBox:
+    Type: TextBox
+    Location: [12, 32]
+    Size: [436, 24]
+    MaxLength: 2000
+  ReplaceLabel:
+    Type: Label
+    Text: "Replace with:"
+    Location: [12, 62]
+  ReplaceBox:
+    Type: TextBox
+    Location: [12, 82]
+    Size: [436, 24]
+    MaxLength: 2000
+  CaseBox:
+    Type: CheckBox
+    Text: Match case
+    Location: [12, 118]
+    Anchor: [Left, Bottom]
+  WordBox:
+    Type: CheckBox
+    Text: Match whole word only
+    Location: [12, 142]
+    Anchor: [Left, Bottom]
+  UpBox:
+    Type: CheckBox
+    Text: Up
+    Location: [230, 118]
+    Anchor: [Left, Bottom]
+  SystemBox:
+    Type: CheckBox
+    Text: Also in the SDK headers
+    Location: [230, 142]
+    Anchor: [Left, Bottom]
+  OkButton:
+    Type: Button
+    Text: Find next
+    Location: [52, 182]
+    Size: [90, 26]
+    Anchor: [Right, Bottom]
+    Click: OnOk
+  ReplaceButton:
+    Type: Button
+    Text: "&Replace"
+    Location: [154, 182]
+    Size: [90, 26]
+    Anchor: [Right, Bottom]
+    Click: OnReplace
+  AllButton:
+    Type: Button
+    Text: Replace &all
+    Location: [256, 182]
+    Size: [90, 26]
+    Anchor: [Right, Bottom]
+    Click: OnReplaceAll
+  StopButton:
+    Type: Button
+    Text: Close
+    Location: [358, 182]
+    Size: [90, 26]
+    Anchor: [Right, Bottom]
+    DialogResult: Cancel

@@ -1,0 +1,38 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Shortcut
+BorderStyle: Fixed
+ClientSize: [340, 140]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  HintLabel:
+    Type: Label
+    Text: "Press the keys, like Ctrl+S or F5:"
+    Location: [12, 12]
+  Keys:
+    Type: ShortcutBox
+    Include: ShortcutBox.h
+    Location: [12, 36]
+    Size: [316, 32]
+  NoneButton:
+    Type: Button
+    Text: "&None"
+    Location: [34, 102]
+    Size: [90, 26]
+    Click: OnNone
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [136, 102]
+    Size: [90, 26]
+    DialogResult: Ok
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [238, 102]
+    Size: [90, 26]
+    DialogResult: Cancel

@@ -13,7 +13,7 @@
 
 #include "Common/BuildTools/Files.h"
 #include "../../Project/Project.h"
-#include "../../Project/FormFile.h"
+#include "Common/FormFiles/FormFile.h"
 #include "FormDesigner.h"
 #include "Document.h"
 

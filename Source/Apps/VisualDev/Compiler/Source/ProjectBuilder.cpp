@@ -16,8 +16,8 @@
 #include "Common/BuildTools/Files.h"
 #include "Common/BuildTools/ObjectState.h"
 #include "ProjectBuilder.h"
-#include "../../Project/ResourceFile.h"
-#include "../../Project/FormFile.h"
+#include "Common/FormFiles/ResourceFile.h"
+#include "Common/FormFiles/FormFile.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -148,8 +148,8 @@ void ProjectBuilder::AddJob(const String &Source, FILEKIND eKind)
 {
 	if(this->Compilers[eKind].IsEmpty())
 	{
-		this->Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? "Apps\\G++" APPLICATION_EXTENSION
-			: (eKind == FILEKIND_NASM) ? "Apps\\Nasm" APPLICATION_EXTENSION : "Apps\\Gcc" APPLICATION_EXTENSION);
+		this->Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? UTILITY_DIRECTORY "\\G++" APPLICATION_EXTENSION
+			: (eKind == FILEKIND_NASM) ? UTILITY_DIRECTORY "\\Nasm" APPLICATION_EXTENSION : UTILITY_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
 	}
 	this->bCpp = this->bCpp || eKind == FILEKIND_CPP;
 
@@ -173,7 +173,7 @@ bool ProjectBuilder::AddResources(const String &Relative, bool bGenerate)
 	String Why;
 	uint uLine = 0;
 	Resources.Start(this->pProject->FullPath(Relative));
-	const bool bOK = !bGenerate || (Resources.Load(Resources.Path, &Why, &uLine) && Resources.Generate(&Why, &uLine));
+	const bool bOK = !bGenerate || (Resources.Load(Resources.Path, &Why, &uLine) && Resources.Generate(CODEOPTIONS(), &Why, &uLine));
 	return this->AddMade(Relative, Resources.SourcePath(), bOK, Why, uLine);
 }
 
@@ -184,7 +184,7 @@ bool ProjectBuilder::AddForm(const String &Relative, bool bGenerate)
 	String Why;
 	uint uLine = 0;
 	Form.Start(this->pProject->FullPath(Relative));
-	const bool bOK = !bGenerate || (Form.Load(Form.Path, &Why, &uLine) && Form.Generate(ResourceFile::FindIn(*this->pProject), &Why, &uLine));
+	const bool bOK = !bGenerate || (Form.Load(Form.Path, &Why, &uLine) && Form.Generate(this->pProject->ResourcesPath(), CODEOPTIONS(), &Why, &uLine));
 	return this->AddMade(Relative, Form.SourcePath(), bOK, Why, uLine);
 }
 
@@ -389,7 +389,7 @@ bool ProjectBuilder::Link(void)
 {
 	Job Link;
 	Link.Name = Files::Name(this->Output);
-	Link.Executable = SystemFile(this->bCpp ? "Apps\\G++" APPLICATION_EXTENSION : "Apps\\Gcc" APPLICATION_EXTENSION);
+	Link.Executable = SystemFile(this->bCpp ? UTILITY_DIRECTORY "\\G++" APPLICATION_EXTENSION : UTILITY_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
 	Link.Directory = this->Directory;
 	Link.Output = this->Output;
 	Link.Arguments = this->pProject->IsLibrary() ? " -shared -fPIC" : "";

@@ -16,6 +16,12 @@
 *.BXL
 *.bxd
 
+# Made by the build, from Resources.yaml and the .form files.
+Resources.h
+Resources.cpp
+*Design.h
+*Design.cpp
+
 Emulators/HyperV/*.iso
 Emulators/HyperV/*.vhdx
 Emulators/HyperV/*.avhdx

@@ -4,8 +4,8 @@ Visual Dev writes, builds, runs and debugs applications for TediOS, in TediOS. I
 
 | Part | What it is |
 |---|---|
-| `\Apps\VisualDev\IDE\VisualDev.bxe` | The form: the project at the left, the files in tabs, and the output at the bottom |
-| `\Apps\VisualDev\Compiler\VdBuild.bxe` | [`vdbuild`](#vdbuild): builds a project. Visual Dev starts it, and a batch file can too |
+| `\Apps\VisualDev\VisualDev.bxe` | The form: the project at the left, the files in tabs, and the output at the bottom |
+| `\Apps\Utility\VdBuild.bxe` | [`vdbuild`](#vdbuild): builds a project. Visual Dev starts it, and a batch file can too |
 
 The compilers are [`gcc` and `g++`](../Libraries/GCC.md), and [`nasm`](../Libraries/Nasm.md) for assembly. The headers and libraries are those of [the SDK](SDK.md), in `\Development`, without any settings.
 [`clangd`](../Libraries/Clangd.md) knows what can come [next in the code](#completing-code), [what is wrong](#errors-while-typing) in it, and where a name is [defined](#going-to-a-definition).
@@ -286,7 +286,7 @@ Without a project, it is the only one in the current directory. The exit code is
 
 ## Templates
 
-Each directory in `\AppData\VisualDev\Templates` is a kind of project in *New project*. It has a `Project.vdproj`, with three more names: `title`, `description` and
+Each directory in `\Apps\VisualDev\Templates` is a kind of project in *New project*. It has a `Project.vdproj`, with three more names: `title`, `description` and
 `order`, the place in the list. The files in its `layout` are copied, and `$name$` in them becomes the name of the project. In the name of a file
 that is `$name$` in the `layout`, and `_name_` on the disk.
 
@@ -298,7 +298,7 @@ that is `$name$` in the `layout`, and `_name_` on the disk.
 |---|---|
 | `Project` | `Project`: reads and writes the `.vdproj` file. `ResourceFile`: the same for `Resources.yaml`, and makes the code from it. `FormFile`: the same for a form, with the properties of `ControlTypes`. Both applications compile them |
 | `Compiler` | `ProjectBuilder`. It uses the library [BuildTools](../Libraries/BuildTools.md), which runs compilers and knows what has changed |
-| `IDE` | `CodeServer` talks to `clangd`, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `DebugPane`, `ValueList`, `ProjectPane`, and the dialogs |
+| `IDE` | `CodeServer` talks to `clangd`, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. Each dialog is a form with its own files, like `FindDialog.form`, and `IconForm` copies the icons to the project. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `DebugPane`, `ValueList` and `ProjectPane` |
 
 The debugger is the library [Debugger](../Libraries/Debugger.md) of `TediOS-System`.
 
@@ -312,4 +312,4 @@ It builds Visual Dev and copies what has changed. If the libraries there are not
 copies nothing. It keeps templates that are not the same there: `-y` after the address replaces them. A Visual Dev that is open stays the old one until it is started again. The address can also be in
 `TEDIOS_SERVER`, and the password of `fileserv` in `TEDIOS_PASSWORD`.
 
-Its settings and the list of recent projects are in `\AppData\VisualDev`. The tabs that were open, the breakpoints and the watches are in the directory for the objects.
+Its settings and the list of recent projects are in `\Apps\VisualDev`. The tabs that were open, the breakpoints and the watches are in the directory for the objects.

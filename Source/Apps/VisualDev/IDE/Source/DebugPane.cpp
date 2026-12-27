@@ -16,10 +16,10 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-DebugPane::DebugPane(Debugger *pTarget)
+DebugPane::DebugPane(void)
 {
 	static const char * const gNames[DEBUGTAB_COUNT] = { "Variables", "Watch", "Call Stack", "Threads" };
-	this->pTarget = pTarget;
+	this->pTarget = NULL;
 	this->uFrame = 0;
 	this->uThread = 0;
 	this->pPages[DEBUGTAB_VARIABLES] = &this->Variables;

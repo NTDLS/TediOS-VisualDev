@@ -1,0 +1,43 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Icon
+BorderStyle: Fixed
+ClientSize: [340, 420]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  FilterLabel:
+    Type: Label
+    Text: "Find:"
+    Location: [12, 16]
+  Filter:
+    Type: TextBox
+    Location: [56, 12]
+    Size: [272, 24]
+    TextChanged: OnFilter
+  Choices:
+    Type: ListBox
+    Location: [12, 44]
+    Size: [316, 326]
+    ItemActivated: OnActivated
+  BrowseButton:
+    Type: Button
+    Text: "&Browse..."
+    Location: [34, 382]
+    Size: [90, 26]
+    Click: OnBrowse
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [136, 382]
+    Size: [90, 26]
+    Click: OnOk
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [238, 382]
+    Size: [90, 26]
+    DialogResult: Cancel
