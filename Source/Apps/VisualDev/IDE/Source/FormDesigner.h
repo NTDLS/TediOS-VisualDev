@@ -12,7 +12,7 @@
 
 #include "Common/Forms/Forms.h"
 
-#include "../../Project/FormFile.h"
+#include "Common/FormFiles/FormFile.h"
 #include "CodeEditor.h"
 #include "DesignSurface.h"
 #include "PropertyPane.h"
@@ -90,6 +90,9 @@ public:
 	List<String> NamesOf(const char *sType);	//Of the controls of this type.
 	List<String> ImageNames(void);
 	Image *FindImage(const String &Name);		//NULL if there is none.
+	Image *FindIcon(const String &Path);		//As in the file, like "Icons/Save_16.png". NULL if it can not be read.
+	const Image *FormIcon(void);				//In the title bar: that of the form, or of the application. NULL without one.
+	String Directory(void);						//Of the file. The icons are below it.
 	void PickTool(const String &Type);			//Empty for the pointer.
 	bool IsToolDragged(void);
 	void BeginOrder(void) { this->Ordered.Clear(); }
@@ -111,6 +114,7 @@ protected:
 private:
 	typedef struct _tag_Design_Image { String Name; String Path; Image *pImage; } DESIGNIMAGE;	//pImage is NULL until it is needed.
 
+	void ClearImages(void);
 	void AddMenu(void);
 	void AddPartMenu(void);
 	void Layout(void);
@@ -168,6 +172,8 @@ private:
 	int iToolWidth;
 	int iPaneWidth;
 	List<DESIGNIMAGE> Images;
+	List<DESIGNIMAGE> Icons;					//Those that were read, without a name.
+	String ApplicationIcon;						//The small one of the resources, empty without one.
 	List<String> Ordered;						//Those that have their place already, see DesignSurface::SetOrdering().
 	String Wanted;
 

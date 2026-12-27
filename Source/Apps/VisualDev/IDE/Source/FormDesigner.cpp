@@ -13,10 +13,10 @@
 #include "Common/Application/API.h"
 
 #include "Common/BuildTools/Files.h"
-#include "../../Project/CodeFile.h"
-#include "../../Project/ResourceFile.h"
+#include "Common/FormFiles/CodeFile.h"
+#include "Common/FormFiles/ResourceFile.h"
 #include "DesignControls.h"
-#include "PropertyForms.h"
+#include "OwnControlForm.h"
 #include "FormDesigner.h"
 #include "TOSVersion.H"
 
@@ -77,10 +77,7 @@ FormDesigner::FormDesigner(CodeEditor *pEditor) : ToolBar(true), Surface(this), 
 
 FormDesigner::~FormDesigner(void)
 {
-	for(uint uImage = 0; uImage < this->Images.Count(); uImage++)
-	{
-		delete this->Images[uImage].pImage;
-	}
+	this->ClearImages();
 }
 
 void FormDesigner::AddMenu(void)
@@ -384,18 +381,27 @@ EditTarget *FormDesigner::Target(void)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //The images.
 
-void FormDesigner::SetResources(const String &Path)
+void FormDesigner::ClearImages(void)
 {
+	this->Images.Add(this->Icons);
 	for(uint uImage = 0; uImage < this->Images.Count(); uImage++)
 	{
 		delete this->Images[uImage].pImage;
 	}
 	this->Images.Clear();
+	this->Icons.Clear();
+	this->ApplicationIcon = String();
+}
+
+void FormDesigner::SetResources(const String &Path)
+{
+	this->ClearImages();
 	ResourceFile Resources;
 	String Ignored;
 	uint uIgnored = 0;
 	if(!Path.IsEmpty() && Resources.Load(Path, &Ignored, &uIgnored))
 	{
+		this->ApplicationIcon = Resources.Icons.Count() ? Resources.FullPath(Resources.Icons[0]) : String();
 		for(uint uItem = 0; uItem < Resources.Items.Count(); uItem++)
 		{
 			if(Resources.Items[uItem].eKind == RESOURCE_IMAGE)
@@ -427,6 +433,45 @@ Image *FormDesigner::FindImage(const String &Name)
 		}
 	}
 	return NULL;
+}
+
+String FormDesigner::Directory(void)
+{
+	return Files::Directory(this->Form.Path);
+}
+
+Image *FormDesigner::FindIcon(const String &Path)
+{
+	if(Path.IsEmpty())
+	{
+		return NULL;
+	}
+	const String Full = Files::Combine(this->Directory(), Path);
+	for(uint uIcon = 0; uIcon < this->Icons.Count(); uIcon++)
+	{
+		if(this->Icons[uIcon].Path.IsSameName(Full.Text()))
+		{
+			return this->Icons[uIcon].pImage;
+		}
+	}
+	DESIGNIMAGE New;
+	New.Path = Full;
+	New.pImage = new Image();
+	if(!New.pImage->Load(Full.Text()))
+	{
+		delete New.pImage; //The file can still be made.
+		return NULL;
+	}
+	this->Icons.Add(New);
+	return New.pImage;
+}
+
+const Image *FormDesigner::FormIcon(void)
+{
+	const FormItem &Item = this->Form.Form;
+	const Image *pIcon = Item.Value("ShowIcon").Is("false") ? NULL : this->FindIcon(Item.Value("Icon"));
+	const bool bApplication = !Item.Value("ShowIcon").Is("false") && !Item.Value("ShowInTaskbar").Is("false");
+	return (pIcon || !bApplication) ? pIcon : this->FindIcon(this->ApplicationIcon);
 }
 
 List<String> FormDesigner::ImageNames(void)

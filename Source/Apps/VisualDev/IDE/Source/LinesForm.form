@@ -1,0 +1,30 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Text
+BorderStyle: Fixed
+ClientSize: [420, 280]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+CancelButton: StopButton
+Controls:
+  HintLabel:
+    Type: Label
+    Text: "Text:"
+    Location: [12, 12]
+  Lines:
+    Type: TextEditor
+    Location: [12, 34]
+    Size: [396, 196]
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [216, 242]
+    Size: [90, 26]
+    DialogResult: Ok
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [318, 242]
+    Size: [90, 26]
+    DialogResult: Cancel
