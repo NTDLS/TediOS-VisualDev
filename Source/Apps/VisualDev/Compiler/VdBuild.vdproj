@@ -11,13 +11,13 @@
   "configurations": [
     {
       "name": "Debug",
-      "output": "../../../../Obj/Debug/FileSystem/Apps/Utility/VdBuild.bxe",
+      "output": "../../../../Obj/Debug/FileSystem/Apps/VdBuild.bxe",
       "optimize": "none",
       "debug": true
     },
     {
       "name": "Release",
-      "output": "../../../../FileSystem/Apps/Utility/VdBuild.bxe",
+      "output": "../../../../FileSystem/Apps/VdBuild.bxe",
       "optimize": "speed",
       "debug": false
     }

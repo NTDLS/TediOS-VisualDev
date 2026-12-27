@@ -156,7 +156,7 @@ static int EndOfPath(const char *sText)
 	return (sText[iEnd] && iEnd > 0) ? iEnd : -1;
 }
 
-//"Source\Main.cpp:3:5: error: ..." and "In file included from Main.cpp:3," and what the linker says: "C:\Apps\Utility\Ld.bxe: Main.cpp:12: undefined ..."
+//"Source\Main.cpp:3:5: error: ..." and "In file included from Main.cpp:3," and what the linker says: "C:\Apps\Ld.bxe: Main.cpp:12: undefined ..."
 String ProjectBuilder::WithFullPath(const String &Line) const
 {
 	static const char * const gBefore[] = { "In file included from ", "from " };
@@ -315,8 +315,8 @@ void ProjectBuilder::AddJob(const String &Source, FILEKIND eKind)
 {
 	if(this->Compilers[eKind].IsEmpty())
 	{
-		this->Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? UTILITY_DIRECTORY "\\G++" APPLICATION_EXTENSION
-			: (eKind == FILEKIND_NASM) ? UTILITY_DIRECTORY "\\Nasm" APPLICATION_EXTENSION : UTILITY_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
+		this->Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? APPS_DIRECTORY "\\G++" APPLICATION_EXTENSION
+			: (eKind == FILEKIND_NASM) ? APPS_DIRECTORY "\\Nasm" APPLICATION_EXTENSION : APPS_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
 	}
 	this->bCpp = this->bCpp || eKind == FILEKIND_CPP;
 
@@ -557,7 +557,7 @@ bool ProjectBuilder::RunLinker(void)
 {
 	Job Link;
 	Link.Name = Files::Name(this->Output);
-	Link.Executable = SystemFile(this->bCpp ? UTILITY_DIRECTORY "\\G++" APPLICATION_EXTENSION : UTILITY_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
+	Link.Executable = SystemFile(this->bCpp ? APPS_DIRECTORY "\\G++" APPLICATION_EXTENSION : APPS_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
 	Link.Directory = this->Directory;
 	Link.Output = this->Output;
 	Link.Arguments = this->pProject->IsLibrary() ? " -shared -fPIC" : "";

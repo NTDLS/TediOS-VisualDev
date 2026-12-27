@@ -5,7 +5,7 @@ Visual Dev writes, builds, runs and debugs applications for TediOS, in TediOS. I
 | Part | What it is |
 |---|---|
 | `\Apps\VisualDev\VisualDev.bxe` | The form: the Solution Explorer at the left, the files in tabs, and the Error List and the output at the bottom |
-| `\Apps\Utility\VdBuild.bxe` | [`vdbuild`](#vdbuild): builds a project or a solution. Visual Dev starts it, and a batch file can too |
+| `\Apps\VdBuild.bxe` | [`vdbuild`](#vdbuild): builds a project or a solution. Visual Dev starts it, and a batch file can too |
 
 The compilers are [`gcc` and `g++`](../Libraries/GCC.md), and [`nasm`](../Libraries/Nasm.md) for assembly. The headers and libraries are those of [the SDK](SDK.md), in `\Development`, without any settings.
 [`clangd`](../Libraries/Clangd.md) knows what can come [next in the code](#completing-code), [what is wrong](#errors-while-typing) in it, and where a name is [defined](#going-to-a-definition).

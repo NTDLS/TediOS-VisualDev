@@ -18,7 +18,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#define BUILDER			UTILITY_DIRECTORY "\\VdBuild" APPLICATION_EXTENSION
+#define BUILDER			APPS_DIRECTORY "\\VdBuild" APPLICATION_EXTENSION
 #define CONSOLE			APPS_DIRECTORY "\\Cmd\\Cmd" APPLICATION_EXTENSION
 #define READ_SIZE		4096
 #define MAX_READS		16		//In one tick, so that the form also does something else.
