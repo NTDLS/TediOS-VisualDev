@@ -14,6 +14,7 @@
 #include "Common/Forms/Forms.h"
 
 #include "../../Project/Project.h"
+#include "../../Project/ResourceFile.h"
 #include "CodeCompletion.h"
 #include "PlaceHistory.h"
 #include "DebugPane.h"
@@ -170,6 +171,11 @@ private:
 	void OnRemoveItem(Component *pSender);
 	void OnDeleteItem(Component *pSender);
 	void OnSettings(Component *pSender);
+	void OnResources(Component *pSender);
+	void OnOpenAsText(Component *pSender);
+	String FindResources(void);				//The path of Resources.yaml in the project, empty without one.
+	void EditResources(const String &Path);	//With the dialog. As text if there is a mistake in it.
+	void MakeResources(const ResourceFile &Resources);	//Resources.h and Resources.cpp. A mistake is only displayed.
 	void OnDragItem(Component *pSender);
 	void OnDragOver(Component *pSender);
 	void OnDrop(Component *pSender);
@@ -302,6 +308,7 @@ private:
 	List<MenuItem *> StoppedItems;			//Those that need a stopped application.
 	ContextMenu *pDocumentsMenu;
 	MenuItem *pOpenItemItem;
+	MenuItem *pOpenAsTextItem;
 	MenuItem *pRenameItem;
 	MenuItem *pRemoveItem;
 	MenuItem *pDeleteItem;

@@ -31,7 +31,9 @@ private:
 	ProjectBuilder(const ProjectBuilder &);
 	ProjectBuilder &operator=(const ProjectBuilder &);
 
-	bool AddJobs(void);						//One for each file that can be compiled.
+	bool AddJobs(bool bGenerate);			//One for each file that can be compiled. bGenerate: also makes the source of the resources.
+	void AddJob(const String &Source, FILEKIND eKind);
+	bool AddResources(const String &Relative, bool bGenerate);	//False if there is a mistake in it.
 	String ObjectPath(const String &Source) const;
 	String CompilerOptions(FILEKIND eKind) const;
 	void Clean(void);
@@ -49,6 +51,7 @@ private:
 	String ObjectsDirectory;
 	String Output;
 	String LinkStatePath;
+	String Compilers[FILEKIND_HEADER];		//By FILEKIND, looked up when it is needed.
 	bool bCpp;								//At least one file is C++.
 	List<Job *> Jobs;
 	uint uErrors;

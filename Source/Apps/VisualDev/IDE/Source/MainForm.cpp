@@ -235,6 +235,7 @@ void MainForm::AddMenus(void)
 	this->ProjectItems.Add(pProject->Add("&Add file...", this, &MainForm::OnAddFile));
 	this->ProjectItems.Add(pProject->Add("New &folder...", this, &MainForm::OnNewFolder));
 	pProject->AddSeparator();
+	this->ProjectItems.Add(pProject->Add("&Resources...", this, &MainForm::OnResources));
 	pItem = pProject->Add("&Settings...", this, &MainForm::OnSettings);
 	pItem->SetShortcut(KEY_F7, KEYMOD_ALT);
 	this->ProjectItems.Add(pItem);
@@ -311,6 +312,7 @@ void MainForm::AddMenus(void)
 
 	this->PaneMenu.Opening.Add(this, &MainForm::OnProjectMenu);
 	this->pOpenItemItem = this->PaneMenu.Add("&Open", this, &MainForm::OnOpenItem);
+	this->pOpenAsTextItem = this->PaneMenu.Add("Open as &text", this, &MainForm::OnOpenAsText);
 	this->PaneMenu.AddSeparator();
 	this->PaneMenu.Add("Add &new file...", this, &MainForm::OnNewFile);
 	this->PaneMenu.Add("&Add file...", this, &MainForm::OnAddFile);
@@ -322,6 +324,7 @@ void MainForm::AddMenus(void)
 	this->pDeleteItem = this->PaneMenu.Add("&Delete the file", this, &MainForm::OnDeleteItem);
 	this->PaneMenu.AddSeparator();
 	this->PaneMenu.Add("&Build", this, &MainForm::OnBuild);
+	this->PaneMenu.Add("Re&sources...", this, &MainForm::OnResources);
 	this->PaneMenu.Add("&Settings...", this, &MainForm::OnSettings);
 
 	this->TabMenu.Add("&Save", this, &MainForm::OnSave);

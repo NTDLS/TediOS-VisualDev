@@ -16,6 +16,7 @@
 #include "Common/BuildTools/Files.h"
 #include "Common/BuildTools/ObjectState.h"
 #include "ProjectBuilder.h"
+#include "../../Project/ResourceFile.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -142,9 +143,51 @@ String ProjectBuilder::CompilerOptions(FILEKIND eKind) const
 	return Options;
 }
 
-bool ProjectBuilder::AddJobs(void)
+void ProjectBuilder::AddJob(const String &Source, FILEKIND eKind)
 {
-	String Compilers[FILEKIND_HEADER];	//By FILEKIND, looked up when it is needed.
+	if(this->Compilers[eKind].IsEmpty())
+	{
+		this->Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? "Apps\\G++" APPLICATION_EXTENSION
+			: (eKind == FILEKIND_NASM) ? "Apps\\Nasm" APPLICATION_EXTENSION : "Apps\\Gcc" APPLICATION_EXTENSION);
+	}
+	this->bCpp = this->bCpp || eKind == FILEKIND_CPP;
+
+	Job *pJob = new Job();
+	pJob->Name = Source;
+	pJob->Executable = this->Compilers[eKind];
+	pJob->Directory = this->Directory;
+	pJob->Output = this->ObjectPath(Source);
+	const String List = Quoted(ObjectState::ListPath(pJob->Output));
+	pJob->Arguments = (eKind == FILEKIND_NASM) ? this->CompilerOptions(eKind) + " -MD" + List : String(" -c") + this->CompilerOptions(eKind) + " -MMD -MF" + List;
+	//Only with the preprocessor there is a list of headers, and the defines work.
+	pJob->Arguments += (eKind == FILEKIND_GAS) ? " -x assembler-with-cpp" : "";
+	pJob->Arguments += String(" -o") + Quoted(pJob->Output) + Quoted(Source);
+	this->Jobs.Add(pJob);
+}
+
+//The project has only Resources.yaml. The source that is made from it is compiled like one of the project.
+bool ProjectBuilder::AddResources(const String &Relative, bool bGenerate)
+{
+	ResourceFile Resources;
+	String Why;
+	uint uLine = 0;
+	Resources.Start(this->pProject->FullPath(Relative));
+	if(bGenerate && (!Resources.Load(Resources.Path, &Why, &uLine) || !Resources.Generate(&Why, &uLine)))
+	{
+		printf("%s:%u: error: %s\n", Relative.Text(), uLine ? uLine : 1, Why.Text());
+		this->uErrors++;
+		return false;
+	}
+	const String Source = this->pProject->RelativePath(Resources.SourcePath());
+	if(!this->pProject->FindFile(Source))
+	{
+		this->AddJob(Source, FILEKIND_CPP);
+	}
+	return true;
+}
+
+bool ProjectBuilder::AddJobs(bool bGenerate)
+{
 	bool bAll = true;
 	for(uint uFolder = 0; uFolder < this->pProject->Folders.Count(); uFolder++)
 	{
@@ -152,7 +195,8 @@ bool ProjectBuilder::AddJobs(void)
 		for(uint uFile = 0; uFile < Sources.Count(); uFile++)
 		{
 			const FILEKIND eKind = Project::KindOf(Sources[uFile]);
-			if(!Project::IsCompiled(eKind))
+			const bool bResources = ResourceFile::IsResourceFile(Sources[uFile]);
+			if(!bResources && !Project::IsCompiled(eKind))
 			{
 				continue;
 			}
@@ -163,24 +207,13 @@ bool ProjectBuilder::AddJobs(void)
 				bAll = false;
 				continue;
 			}
-			if(Compilers[eKind].IsEmpty())
+			if(bResources)
 			{
-				Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? "Apps\\G++" APPLICATION_EXTENSION
-					: (eKind == FILEKIND_NASM) ? "Apps\\Nasm" APPLICATION_EXTENSION : "Apps\\Gcc" APPLICATION_EXTENSION);
+				bAll = this->AddResources(Sources[uFile], bGenerate) && bAll;
 			}
-			this->bCpp = this->bCpp || eKind == FILEKIND_CPP;
-
-			Job *pJob = new Job();
-			pJob->Name = Sources[uFile];
-			pJob->Executable = Compilers[eKind];
-			pJob->Directory = this->Directory;
-			pJob->Output = this->ObjectPath(Sources[uFile]);
-			const String List = Quoted(ObjectState::ListPath(pJob->Output));
-			pJob->Arguments = (eKind == FILEKIND_NASM) ? this->CompilerOptions(eKind) + " -MD" + List : String(" -c") + this->CompilerOptions(eKind) + " -MMD -MF" + List;
-			//Only with the preprocessor there is a list of headers, and the defines work.
-			pJob->Arguments += (eKind == FILEKIND_GAS) ? " -x assembler-with-cpp" : "";
-			pJob->Arguments += String(" -o") + Quoted(pJob->Output) + Quoted(Sources[uFile]);
-			this->Jobs.Add(pJob);
+			else{
+				this->AddJob(Sources[uFile], eKind);
+			}
 		}
 	}
 	return bAll;
@@ -410,7 +443,7 @@ bool ProjectBuilder::Run(BUILDACTION eAction, const char *sFile)
 	static const char * const gTitles[] = { "Build", "Rebuild All", "Clean", "Compile" };
 	printf("--------------------%s: %s--------------------\n", gTitles[eAction], this->pProject->Name.Text());
 	const String Name = Files::Name(this->Output);
-	const bool bAll = this->AddJobs();
+	const bool bAll = this->AddJobs(eAction != BUILD_CLEAN);
 
 	if(eAction == BUILD_ONE)
 	{

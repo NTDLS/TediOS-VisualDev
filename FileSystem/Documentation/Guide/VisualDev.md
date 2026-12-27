@@ -203,6 +203,11 @@ An output that ends in `.bxl` makes a library, which applications load when they
 
 All [libraries of TediOS](../Libraries/README.md) are there without any setting, except those for games: add `GAME`, `GAME3D` or `CARDS` to *Libraries*. An application only gets those that it uses.
 
+## The resources
+
+*Project*, *Resources...* has the pictures, strings and other files that are compiled into the application, and its icon. A double click on `Resources.yaml` in the pane opens
+it too, and *Open as text* there opens the file itself. See [Resources](Resources.md).
+
 ## The project file
 
 The `.vdproj` file is JSON. Paths are from its directory, with `/`:
@@ -259,7 +264,7 @@ The `.vdproj` file is JSON. Paths are from its directory, with `/`:
 | `layout` | The folders of the pane, with their files | None |
 
 The end of a file says what happens to it: `.cpp`, `.cc` and `.cxx` are C++, `.c` is C, `.s` is assembly for `as`, and `.asm` is for `nasm`. The others are not
-compiled. Visual Dev writes the whole file again when something changes, so other names in it are lost.
+compiled, except [`Resources.yaml`](Resources.md). Visual Dev writes the whole file again when something changes, so other names in it are lost.
 
 ## vdbuild
 
@@ -285,7 +290,7 @@ that is `$name$` in the `layout`, and `_name_` on the disk.
 
 | Directory | What is in it |
 |---|---|
-| `Project` | `Project`: reads and writes the `.vdproj` file. Both applications compile it |
+| `Project` | `Project`: reads and writes the `.vdproj` file. `ResourceFile`: the same for `Resources.yaml`, and makes the code from it. Both applications compile them |
 | `Compiler` | `ProjectBuilder`. It uses the library [BuildTools](../Libraries/BuildTools.md), which runs compilers and knows what has changed |
 | `IDE` | `CodeServer` talks to `clangd`, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. `MainForm`, in five files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `DebugPane`, `ValueList`, `ProjectPane`, and the dialogs |
 

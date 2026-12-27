@@ -17,6 +17,7 @@
 #include "Common/Trash/Trash.h"
 
 #include "MainForm.h"
+#include "ResourcesForm.h"
 #include "TOSVersion.H"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -339,6 +340,106 @@ void MainForm::OnSettings(Component *pSender)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//The resources.
+
+String MainForm::FindResources(void)
+{
+	for(uint uFolder = 0; uFolder < this->Work.Folders.Count(); uFolder++)
+	{
+		const List<String> &Names = this->Work.Folders[uFolder].Files;
+		for(uint uFile = 0; uFile < Names.Count(); uFile++)
+		{
+			if(ResourceFile::IsResourceFile(Names[uFile]))
+			{
+				return this->Work.FullPath(Names[uFile]);
+			}
+		}
+	}
+	return String();
+}
+
+//A project without them gets the file when OK is clicked: next to its sources, so that they find Resources.h.
+void MainForm::OnResources(Component *pSender)
+{
+	if(!this->Work.IsOpen())
+	{
+		return;
+	}
+	String Path = this->FindResources();
+	if(Path.IsEmpty())
+	{
+		const String Source = this->Work.Directory() + "\\Source";
+		Path = (Files::DirectoryExists(Source) ? Source : this->Work.Directory()) + "\\" RESOURCES_FILE;
+	}
+	this->EditResources(Path);
+}
+
+void MainForm::EditResources(const String &Path)
+{
+	//What was typed in its tab counts too.
+	const int iTab = this->IndexOfPath(Path);
+	if(iTab >= 0 && this->Documents[iTab]->IsModified() && !this->SaveDocument(this->Documents[iTab], false))
+	{
+		return;
+	}
+	ResourceFile Resources;
+	String Why;
+	uint uLine = 0;
+	Resources.Start(Path);
+	if(Files::Exists(Path) && !Resources.Load(Path, &Why, &uLine))
+	{
+		Document *pDocument = this->OpenDocument(Path);
+		if(pDocument && uLine)
+		{
+			pDocument->Editor.GoToLine(uLine - 1);
+		}
+		this->ShowError(Why);
+		return;
+	}
+	ResourcesForm Form(&Resources);
+	if(Form.ShowDialog(this) != DIALOG_OK)
+	{
+		return;
+	}
+	if(!Resources.Save(&Why))
+	{
+		this->ShowError(Why);
+		return;
+	}
+	if(iTab >= 0 && !this->Documents[iTab]->Load(Path.Text(), &Why))
+	{
+		this->ShowError(Why);
+	}
+	if(!this->Work.FindFile(this->Work.RelativePath(Path)))
+	{
+		this->Work.AddFile(this->Work.RelativePath(Path));
+		(void)this->SaveProject();
+	}
+	this->MakeResources(Resources);
+	this->UpdateState();
+}
+
+//Now, and not only when it is built: then the names are completed.
+void MainForm::MakeResources(const ResourceFile &Resources)
+{
+	String Before;
+	String After;
+	String Why;
+	uint uLine = 0;
+	(void)FileTools::ReadText(Resources.HeaderPath(), &Before, &Why);
+	if(!Resources.Generate(&Why, &uLine))
+	{
+		this->ShowError(Why);
+		return;
+	}
+	(void)FileTools::ReadText(Resources.HeaderPath(), &After, &Why);
+	if(!After.Is(Before.Text()))
+	{
+		this->Completion.Restart();
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //The pane.
 
 bool MainForm::PickFolder(uint *pFolder)
@@ -356,6 +457,7 @@ void MainForm::OnProjectMenu(Component *pSender)
 		pItem->SetEnabled(bProject);
 	}
 	this->pOpenItemItem->SetEnabled(eItem == ITEM_FILE);
+	this->pOpenAsTextItem->SetEnabled(eItem == ITEM_FILE);
 	this->pRenameItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
 	this->pRemoveItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
 	this->pDeleteItem->SetEnabled(eItem == ITEM_FILE);
@@ -374,6 +476,23 @@ void MainForm::OnItemActivated(Component *pSender)
 }
 
 void MainForm::OnOpenItem(Component *pSender)
+{
+	uint uFolder;
+	uint uFile;
+	if(this->Pane.Selected(&uFolder, &uFile) == ITEM_FILE)
+	{
+		const String Path = this->Work.FullPath(this->Work.Folders[uFolder].Files[uFile]);
+		if(ResourceFile::IsResourceFile(Path))
+		{
+			this->EditResources(Path);
+		}
+		else{
+			(void)this->OpenDocument(Path);
+		}
+	}
+}
+
+void MainForm::OnOpenAsText(Component *pSender)
 {
 	uint uFolder;
 	uint uFile;
