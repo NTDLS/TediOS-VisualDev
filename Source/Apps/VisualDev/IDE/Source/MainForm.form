@@ -1,0 +1,617 @@
+ClientSize: [952, 648]
+MinimumSize: [420, 300]
+Activated: OnActivated
+Controls:
+  Menu:
+    Type: MainMenu
+    Items:
+      FileMenu:
+        Text: "&File"
+        Items:
+          NewItem:
+            Text: "&New file"
+            Shortcut: Ctrl+N
+            Click: OnNew
+          OpenItem:
+            Text: "&Open file..."
+            Shortcut: Ctrl+O
+            Click: OnOpen
+          CloseItem:
+            Text: "&Close file"
+            Shortcut: Ctrl+F4
+            Click: OnClose
+          Separator1:
+            Type: Separator
+          NewProjectItem:
+            Text: New &project...
+            Shortcut: Ctrl+Shift+N
+            Click: OnNewProject
+          OpenProjectItem:
+            Text: Open pro&ject...
+            Shortcut: Ctrl+Shift+O
+            Click: OnOpenProject
+          CloseProjectItem:
+            Text: Close projec&t
+            Click: OnCloseProject
+          RecentProjectsItem:
+            Text: "&Recent projects"
+          Separator2:
+            Type: Separator
+          SaveItem:
+            Text: "&Save"
+            Shortcut: Ctrl+S
+            Click: OnSave
+          SaveAsItem:
+            Text: Save &as...
+            Click: OnSaveAs
+          SaveAllItem:
+            Text: Save a&ll
+            Shortcut: Ctrl+Shift+S
+            Click: OnSaveAll
+          Separator3:
+            Type: Separator
+          ExitItem:
+            Text: E&xit
+            Click: OnExit
+      EditMenu:
+        Text: "&Edit"
+        Opening: OnEditMenu
+        Items:
+          UndoItem:
+            Text: "&Undo"
+            Shortcut: Ctrl+Z
+            Click: OnUndo
+          RedoItem:
+            Text: "&Redo"
+            Shortcut: Ctrl+Y
+            Click: OnRedo
+          Separator4:
+            Type: Separator
+          CutItem:
+            Text: Cu&t
+            Shortcut: Ctrl+X
+            Click: OnCut
+          CopyItem:
+            Text: "&Copy"
+            Shortcut: Ctrl+C
+            Click: OnCopy
+          PasteItem:
+            Text: "&Paste"
+            Shortcut: Ctrl+V
+            Click: OnPaste
+          SelectAllItem:
+            Text: Select &all
+            Shortcut: Ctrl+A
+            Click: OnSelectAll
+          Separator5:
+            Type: Separator
+          FindItem:
+            Text: "&Find..."
+            Shortcut: Ctrl+F
+            Click: OnFind
+          FindNextItem:
+            Text: Find &next
+            Shortcut: F3
+            Click: OnFindNext
+          ReplaceItem:
+            Text: R&eplace...
+            Shortcut: Ctrl+H
+            Click: OnReplace
+          FindInFilesItem:
+            Text: Find &in Files...
+            Shortcut: Ctrl+Shift+F
+            Click: OnFindInFiles
+          GoToLineItem:
+            Text: "&Go to line..."
+            Shortcut: Ctrl+G
+            Click: OnGoToLine
+          DefinitionItem:
+            Text: Go to defi&nition
+            Shortcut: F12
+            Click: OnDefinition
+          DeclarationItem:
+            Text: Go to dec&laration
+            Shortcut: Ctrl+F12
+            Click: OnDeclaration
+          BackItem:
+            Text: Go bac&k
+            Shortcut: Ctrl+-
+            Click: OnBack
+          ForwardItem:
+            Text: Go for&ward
+            Shortcut: Ctrl+Shift+-
+            Click: OnForward
+          BraceItem:
+            Text: Go to matching &brace
+            Shortcut: Ctrl+]
+            Click: OnBrace
+          CompleteItem:
+            Text: C&omplete the word
+            Shortcut: Ctrl+Space
+            Click: OnComplete
+          ParametersItem:
+            Text: Display parameter&s
+            Shortcut: Ctrl+Shift+Space
+            Click: OnParameters
+          Separator6:
+            Type: Separator
+          BookmarksItem:
+            Text: Book&marks
+            Items:
+              BookmarkItem:
+                Text: "&Toggle"
+                Shortcut: Ctrl+F2
+                Click: OnBookmark
+              NextBookmarkItem:
+                Text: "&Next"
+                Shortcut: F2
+                Click: OnNextBookmark
+              PreviousBookmarkItem:
+                Text: "&Previous"
+                Shortcut: Shift+F2
+                Click: OnPreviousBookmark
+              ClearBookmarksItem:
+                Text: "&Clear all"
+                Shortcut: Ctrl+Shift+F2
+                Click: OnClearBookmarks
+          AdvancedItem:
+            Text: A&dvanced
+            Items:
+              CutLineItem:
+                Text: Cu&t line
+                Shortcut: Ctrl+L
+                Click: OnCutLine
+              DeleteLineItem:
+                Text: "&Delete line"
+                Shortcut: Ctrl+Shift+L
+                Click: OnDeleteLine
+              LowerCaseItem:
+                Text: "&Lower case"
+                Shortcut: Ctrl+U
+                Click: OnLowerCase
+              UpperCaseItem:
+                Text: "&Upper case"
+                Shortcut: Ctrl+Shift+U
+                Click: OnUpperCase
+              OpenHeaderItem:
+                Text: "&Open the header of this #include"
+                Shortcut: Ctrl+Shift+G
+                Click: OnOpenHeader
+      ViewMenu:
+        Text: "&View"
+        Opening: OnViewMenu
+        Items:
+          PaneItem:
+            Text: "&Workspace"
+            Shortcut: Alt+0
+            Click: OnShowProject
+          OutputItem:
+            Text: "&Output"
+            Shortcut: Alt+2
+            Click: OnShowOutput
+          DesignItem:
+            Text: "&Designer"
+            Shortcut: Shift+F7
+            Click: OnShowDesign
+          Separator7:
+            Type: Separator
+          NumbersItem:
+            Text: "&Line numbers"
+            Click: OnLineNumbers
+          AutomaticItem:
+            Text: "&Complete while typing"
+            Click: OnAutomatic
+          CheckingItem:
+            Text: "&Errors while typing"
+            Click: OnChecking
+          DescribingItem:
+            Text: De&scriptions at the mouse
+            Click: OnDescribing
+      ProjectMenu:
+        Text: "&Project"
+        Items:
+          NewFileItem:
+            Text: Add &new file...
+            Click: OnNewFile
+          NewFormItem:
+            Text: Add new f&orm...
+            Click: OnNewForm
+          AddFileItem:
+            Text: "&Add file..."
+            Click: OnAddFile
+          NewFolderItem:
+            Text: New &folder...
+            Click: OnNewFolder
+          Separator8:
+            Type: Separator
+          ResourcesItem:
+            Text: "&Resources..."
+            Click: OnResources
+          SettingsItem:
+            Text: "&Settings..."
+            Shortcut: Alt+F7
+            Click: OnSettings
+      BuildMenu:
+        Text: "&Build"
+        Opening: OnBuildMenu
+        Items:
+          CompileItem:
+            Text: "&Compile this file"
+            Shortcut: Ctrl+F7
+            Click: OnCompile
+          BuildItem:
+            Text: "&Build"
+            Shortcut: F7
+            Click: OnBuild
+          RebuildItem:
+            Text: "&Rebuild all"
+            Click: OnRebuild
+          CleanItem:
+            Text: C&lean
+            Click: OnClean
+          StopBuildItem:
+            Text: "&Stop build"
+            Shortcut: Ctrl+Break
+            Click: OnStopBuild
+          Separator9:
+            Type: Separator
+          ExecuteItem:
+            Text: "&Execute, without the debugger"
+            Shortcut: Ctrl+F5
+            Click: OnExecute
+          Separator10:
+            Type: Separator
+          NextErrorItem:
+            Text: "&Next error"
+            Shortcut: F4
+            Click: OnNextError
+          PreviousErrorItem:
+            Text: "&Previous error"
+            Shortcut: Shift+F4
+            Click: OnPreviousError
+      DebugMenu:
+        Text: "&Debug"
+        Opening: OnBuildMenu
+        Items:
+          GoItem:
+            Text: "&Go"
+            Shortcut: F5
+            Click: OnGo
+          RestartItem:
+            Text: "&Restart"
+            Shortcut: Ctrl+Shift+F5
+            Click: OnRestart
+          StopItem:
+            Text: "&Stop the application"
+            Shortcut: Shift+F5
+            Click: OnStop
+          BreakItem:
+            Text: "&Break"
+            Click: OnBreak
+          Separator11:
+            Type: Separator
+          StepIntoItem:
+            Text: Step &into
+            Shortcut: F11
+            Click: OnStepInto
+          StepOverItem:
+            Text: Step &over
+            Shortcut: F10
+            Click: OnStepOver
+          StepOutItem:
+            Text: Step o&ut
+            Shortcut: Shift+F11
+            Click: OnStepOut
+          RunToCursorItem:
+            Text: Run to &cursor
+            Shortcut: Ctrl+F10
+            Click: OnRunToCursor
+          ShowPlaceItem:
+            Text: Show the &next statement
+            Click: OnShowPlace
+          Separator12:
+            Type: Separator
+          QuickWatchItem:
+            Text: "&QuickWatch..."
+            Shortcut: Shift+F9
+            Click: OnQuickWatch
+          Separator13:
+            Type: Separator
+          BreakpointItem:
+            Text: "&Toggle breakpoint"
+            Shortcut: F9
+            Click: OnBreakpoint
+          ClearBreakpointsItem:
+            Text: Remove &all breakpoints
+            Shortcut: Ctrl+Shift+F9
+            Click: OnClearBreakpoints
+      FormsMenu:
+        Text: F&orms
+        Items:
+          NextTabItem:
+            Text: "&Next"
+            Shortcut: Ctrl+F6
+            Click: OnNextTab
+          PreviousTabItem:
+            Text: "&Previous"
+            Shortcut: Ctrl+Shift+F6
+            Click: OnPreviousTab
+          CloseAllItem:
+            Text: Close &all
+            Click: OnCloseAll
+          Separator14:
+            Type: Separator
+          FilesItem:
+            Text: "&Files"
+      HelpMenu:
+        Text: "&Help"
+        Items:
+          KeyHelpItem:
+            Text: "&Keys"
+            Shortcut: F1
+            Click: OnKeyHelp
+          AboutItem:
+            Text: "&About Visual Dev"
+            Click: OnAbout
+  Status:
+    Type: StatusBar
+    Panels:
+      PlacePanel:
+        Width: 130
+      ModePanel:
+        Width: 50
+  Tools:
+    Type: ToolBar
+    HintChanged: OnHint
+    Buttons:
+      NewButton:
+        Icon: Icons/New_16.png
+        Hint: New file (Ctrl+N)
+        Click: OnNew
+      OpenButton:
+        Icon: Icons/Open_16.png
+        Hint: Open file (Ctrl+O)
+        Click: OnOpen
+      SaveButton:
+        Icon: Icons/Save_16.png
+        Hint: Save (Ctrl+S)
+        Click: OnSave
+      SaveAllButton:
+        Icon: Icons/Save3_16.png
+        Hint: Save all (Ctrl+Shift+S)
+        Click: OnSaveAll
+      Separator19:
+        Type: Separator
+      UndoButton:
+        Icon: Icons/Undo_16.png
+        Hint: Undo (Ctrl+Z)
+        Click: OnUndo
+      RedoButton:
+        Icon: Icons/Redo_16.png
+        Hint: Redo (Ctrl+Y)
+        Click: OnRedo
+      Separator20:
+        Type: Separator
+      FindButton:
+        Icon: Icons/Find2_16.png
+        Hint: Find (Ctrl+F)
+        Click: OnFind
+      FindInFilesButton:
+        Icon: Icons/Search_16.png
+        Hint: Find in Files (Ctrl+Shift+F)
+        Click: OnFindInFiles
+      Separator21:
+        Type: Separator
+      CompileButton:
+        Icon: Icons/CodeFile_16.png
+        Hint: Compile this file (Ctrl+F7)
+        Click: OnCompile
+      BuildButton:
+        Icon: Icons/Packager_16.png
+        Hint: Build (F7)
+        Click: OnBuild
+      StopBuildButton:
+        Icon: Icons/Abort_16.png
+        Hint: Stop build (Ctrl+Break)
+        Click: OnStopBuild
+      Separator22:
+        Type: Separator
+      ExecuteButton:
+        Icon: Icons/Launch_16.png
+        Hint: Execute, without the debugger (Ctrl+F5)
+        Click: OnExecute
+      GoButton:
+        Icon: Icons/ButtonPlay_16.png
+        Hint: Go (F5)
+        Click: OnGo
+      BreakButton:
+        Icon: Icons/ButtonPause_16.png
+        Hint: Break (Ctrl+Break)
+        Click: OnBreak
+      StopButton:
+        Icon: Icons/Stop_16.png
+        Hint: Stop the application (Shift+F5)
+        Click: OnStop
+      StepIntoButton:
+        Icon: Icons/ArrowDown_16.png
+        Hint: Step into (F11)
+        Click: OnStepInto
+      StepOverButton:
+        Icon: Icons/ArrowRight_16.png
+        Hint: Step over (F10)
+        Click: OnStepOver
+      StepOutButton:
+        Icon: Icons/ArrowUp_16.png
+        Hint: Step out (Shift+F11)
+        Click: OnStepOut
+      QuickWatchButton:
+        Icon: Icons/Preview_16.png
+        Hint: QuickWatch (Shift+F9)
+        Click: OnQuickWatch
+      BreakpointButton:
+        Icon: Icons/ButtonCircleRed_16.png
+        Hint: Toggle breakpoint (F9)
+        Click: OnBreakpoint
+      Separator23:
+        Type: Separator
+      SettingsButton:
+        Icon: Icons/Setting_16.png
+        Hint: Project settings (Alt+F7)
+        Click: OnSettings
+  Pane:
+    Type: ProjectPane
+    Include: ProjectPane.h
+    AllowDrop: true
+    ContextMenu: PaneMenu
+    ItemDrag: OnDragItem
+    DragOver: OnItemOver
+    DragDrop: OnDrop
+  Bar:
+    Type: Splitter
+    Moved: OnBar
+  Tabs:
+    Type: TabStrip
+    CloseButtons: true
+    TabStop: false
+    ContextMenu: TabMenu
+    SelectedIndexChanged: OnTab
+    CloseClicked: OnCloseTab
+  # Behind the editors.
+  Empty:
+    Type: Panel
+    BackColor: COLOR_SCROLL
+  OutputBar:
+    Type: Splitter
+    Vertical: false
+    Moved: OnOutputBar
+  Output:
+    Type: OutputPane
+    Include: OutputPane.h
+  ValueBar:
+    Type: Splitter
+    Moved: OnValueBar
+  # At the right of the output, while something is debugged.
+  Values:
+    Type: DebugPane
+    Include: DebugPane.h
+  PaneMenu:
+    Type: ContextMenu
+    Opening: OnProjectMenu
+    Items:
+      OpenItemItem:
+        Text: "&Open"
+        Click: OnOpenItem
+      OpenAsTextItem:
+        Text: Open as &text
+        Click: OnOpenAsText
+      Separator15:
+        Type: Separator
+      NewFileItem2:
+        Text: Add &new file...
+        Click: OnNewFile
+      NewFormItem2:
+        Text: Add new f&orm...
+        Click: OnNewForm
+      AddFileItem2:
+        Text: "&Add file..."
+        Click: OnAddFile
+      NewFolderItem2:
+        Text: New &folder...
+        Click: OnNewFolder
+      Separator16:
+        Type: Separator
+      RenameItem:
+        Text: "&Rename..."
+        Click: OnRenameItem
+      RemoveItem:
+        Text: Remo&ve from the project
+        Shortcut: Del
+        Click: OnRemoveItem
+      DeleteItem:
+        Text: "&Delete the file"
+        Click: OnDeleteItem
+      Separator17:
+        Type: Separator
+      BuildItem2:
+        Text: "&Build"
+        Click: OnBuild
+      ResourcesItem2:
+        Text: Re&sources...
+        Click: OnResources
+      SettingsItem2:
+        Text: "&Settings..."
+        Click: OnSettings
+  TabMenu:
+    Type: ContextMenu
+    Items:
+      SaveItem2:
+        Text: "&Save"
+        Click: OnSave
+      CloseItem2:
+        Text: "&Close"
+        Click: OnClose
+      CloseAllItem2:
+        Text: Close &all
+        Click: OnCloseAll
+  CodeMenu:
+    Type: ContextMenu
+    Opening: OnCodeMenu
+    Items:
+      CodeCutItem:
+        Text: Cu&t
+        Click: OnCut
+      CodeCopyItem:
+        Text: "&Copy"
+        Click: OnCopy
+      CodePasteItem:
+        Text: "&Paste"
+        Click: OnPaste
+      Separator18:
+        Type: Separator
+      DefinitionItem2:
+        Text: Go to &definition
+        Click: OnDefinition
+      DeclarationItem2:
+        Text: Go to dec&laration
+        Click: OnDeclaration
+      TabHeaderItem:
+        Text: "&Open the header"
+        Click: OnOpenHeader
+      BookmarkItem2:
+        Text: Toggle &bookmark
+        Click: OnBookmark
+      BreakpointItem2:
+        Text: Toggle b&reakpoint
+        Click: OnBreakpoint
+      RunToItem:
+        Text: Run to c&ursor
+        Click: OnRunToCursor
+      WatchItem:
+        Text: "&QuickWatch..."
+        Click: OnQuickWatch
+      SelectAllItem2:
+        Text: Select &all
+        Click: OnSelectAll
+  # Other keys for items of the menus.
+  MoreKeys:
+    Type: ContextMenu
+    Items:
+      NextTabItem2:
+        Shortcut: Ctrl+Tab
+        Click: OnNextTab
+      PreviousTabItem2:
+        Shortcut: Ctrl+Shift+Tab
+        Click: OnPreviousTab
+      FindPreviousItem:
+        Shortcut: Shift+F3
+        Click: OnFindPrevious
+      FindWordItem:
+        Shortcut: Ctrl+F3
+        Click: OnFindWord
+      FindWordUpItem:
+        Shortcut: Ctrl+Shift+F3
+        Click: OnFindWordUp
+  Poll:
+    Type: Timer
+    Interval: 30
+    Tick: OnTimer

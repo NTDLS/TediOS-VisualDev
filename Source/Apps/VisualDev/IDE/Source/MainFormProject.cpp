@@ -14,11 +14,13 @@
 
 #include "Common/BuildTools/Files.h"
 #include "FileTools.h"
-#include "../../Project/CodeFile.h"
+#include "Common/FormFiles/CodeFile.h"
 #include "Common/Trash/Trash.h"
 
 #include "MainForm.h"
+#include "NewProjectForm.h"
 #include "ResourcesForm.h"
+#include "SettingsForm.h"
 #include "TOSVersion.H"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -91,10 +93,10 @@ void MainForm::AddRecent(const String &Path)
 
 void MainForm::OnRecentMenu(Component *pSender)
 {
-	this->pRecentMenu->Clear();
+	this->RecentProjectsItem->SubMenu()->Clear();
 	for(uint uRecent = 0; uRecent < this->Recent.Count(); uRecent++)
 	{
-		this->pRecentMenu->Add(this->Recent[uRecent].Text(), this, &MainForm::OnRecent)->SetTag((void *)(size_t)uRecent);
+		this->RecentProjectsItem->SubMenu()->Add(this->Recent[uRecent].Text(), this, &MainForm::OnRecent)->SetTag((void *)(size_t)uRecent);
 	}
 }
 
@@ -358,7 +360,7 @@ void MainForm::OnResources(Component *pSender)
 	{
 		return;
 	}
-	String Path = ResourceFile::FindIn(this->Work);
+	String Path = this->Work.ResourcesPath();
 	if(Path.IsEmpty())
 	{
 		const String Source = this->Work.Directory() + "\\Source";
@@ -420,7 +422,7 @@ void MainForm::MakeResources(const ResourceFile &Resources)
 	String Why;
 	uint uLine = 0;
 	(void)FileTools::ReadText(Resources.HeaderPath(), &Before, &Why);
-	if(!Resources.Generate(&Why, &uLine))
+	if(!Resources.Generate(CODEOPTIONS(), &Why, &uLine))
 	{
 		this->ShowError(Why);
 		return;
@@ -446,7 +448,7 @@ bool MainForm::MakeCode(const String &Path)
 		Resources.Start(Path);
 		Header = Resources.HeaderPath();
 		(void)FileTools::ReadText(Header, &Before, &Why);
-		bOK = Resources.Load(Path, &Why, &uLine) && Resources.Generate(&Why, &uLine);
+		bOK = Resources.Load(Path, &Why, &uLine) && Resources.Generate(CODEOPTIONS(), &Why, &uLine);
 	}
 	else if(FormFile::IsFormFile(Path))
 	{
@@ -454,7 +456,7 @@ bool MainForm::MakeCode(const String &Path)
 		Form.Start(Path);
 		Header = Form.HeaderPath();
 		(void)FileTools::ReadText(Header, &Before, &Why);
-		bOK = Form.Load(Path, &Why, &uLine) && Form.Generate(ResourceFile::FindIn(this->Work), &Why, &uLine);
+		bOK = Form.Load(Path, &Why, &uLine) && Form.Generate(this->Work.ResourcesPath(), CODEOPTIONS(), &Why, &uLine);
 	}
 	//A mistake is one of the next build: it can still be typed.
 	return bOK && FileTools::ReadText(Header, &After, &Why) && !After.Is(Before.Text());
@@ -489,11 +491,11 @@ void MainForm::OnProjectMenu(Component *pSender)
 	{
 		pItem->SetEnabled(bProject);
 	}
-	this->pOpenItemItem->SetEnabled(eItem == ITEM_FILE);
-	this->pOpenAsTextItem->SetEnabled(eItem == ITEM_FILE);
-	this->pRenameItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
-	this->pRemoveItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
-	this->pDeleteItem->SetEnabled(eItem == ITEM_FILE);
+	this->OpenItemItem->SetEnabled(eItem == ITEM_FILE);
+	this->OpenAsTextItem->SetEnabled(eItem == ITEM_FILE);
+	this->RenameItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
+	this->RemoveItem->SetEnabled(eItem == ITEM_FILE || eItem == ITEM_FOLDER);
+	this->DeleteItem->SetEnabled(eItem == ITEM_FILE);
 }
 
 void MainForm::OnItemActivated(Component *pSender)
@@ -743,7 +745,7 @@ void MainForm::OnRemoveItem(Component *pSender)
 	{
 		return;
 	}
-	this->RemoveItem(eItem, uFolder, uFile);
+	this->RemoveFromProject(eItem, uFolder, uFile);
 }
 
 //To the Trash Bin, and from the project. Without the Trash Bin it asks first.
@@ -785,11 +787,11 @@ void MainForm::OnDeleteItem(Component *pSender)
 		this->RemoveDocument(iTab);
 	}
 	this->Target.SetBreakpoints(Path.Text(), List<uint>());
-	this->RemoveItem(ITEM_FILE, uFolder, uFile);
+	this->RemoveFromProject(ITEM_FILE, uFolder, uFile);
 	this->Status.SetText((Name + ((bDeleted && bTrash) ? " is in the Trash Bin now." : " was deleted.")).Text());
 }
 
-void MainForm::RemoveItem(PROJECTITEM eItem, uint uFolder, uint uFile)
+void MainForm::RemoveFromProject(PROJECTITEM eItem, uint uFolder, uint uFile)
 {
 	uint uNext = 0;
 	const bool bNext = this->Pane.FileNextTo(&uNext);
@@ -821,7 +823,7 @@ void MainForm::OnDragItem(Component *pSender)
 	}
 }
 
-void MainForm::OnDragOver(Component *pSender)
+void MainForm::OnItemOver(Component *pSender)
 {
 	uint uTo;
 	uint uFrom;

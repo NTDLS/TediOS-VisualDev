@@ -139,7 +139,7 @@ void MainForm::OnTab(Component *pSender)
 		pCurrent->SetShown(true);
 		if(pCurrent->IsDesigned())
 		{
-			pCurrent->Designer()->SetResources(ResourceFile::FindIn(this->Work)); //There can be other images now.
+			pCurrent->Designer()->SetResources(this->Work.ResourcesPath()); //There can be other images now.
 		}
 		pCurrent->Focus();
 	}
@@ -167,8 +167,8 @@ void MainForm::OnCursor(Component *pSender)
 		this->CursorProblem = sProblem ? sProblem : "";
 		snprintf(sPlace, sizeof(sPlace), "Ln %d, Col %d", pDocument->Editor.CursorLine() + 1, pDocument->Editor.CursorColumn() + 1);
 	}
-	this->Status.SetPanelText(this->iPlacePanel, sPlace);
-	this->Status.SetPanelText(this->iModePanel, (!pDocument || pDocument->IsDesigned()) ? "" : pDocument->Editor.Overwrite() ? "OVR" : "INS");
+	this->Status.SetPanelText(this->PlacePanel, sPlace);
+	this->Status.SetPanelText(this->ModePanel, (!pDocument || pDocument->IsDesigned()) ? "" : pDocument->Editor.Overwrite() ? "OVR" : "INS");
 }
 
 void MainForm::OnChanged(Component *pSender)
@@ -402,10 +402,10 @@ void MainForm::OnPreviousTab(Component *pSender)
 
 void MainForm::OnDocumentsMenu(Component *pSender)
 {
-	this->pDocumentsMenu->Clear();
+	this->FilesItem->SubMenu()->Clear();
 	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
 	{
-		MenuItem *pItem = this->pDocumentsMenu->Add(this->Tabs.TabText(uDocument), this, &MainForm::OnPickDocument);
+		MenuItem *pItem = this->FilesItem->SubMenu()->Add(this->Tabs.TabText(uDocument), this, &MainForm::OnPickDocument);
 		pItem->SetTag((void *)(size_t)uDocument);
 		pItem->SetChecked((int)uDocument == this->Tabs.SelectedIndex());
 	}
@@ -469,12 +469,12 @@ void MainForm::OnEditMenu(Component *pSender)
 {
 	Document *pDocument = this->Current();
 	ScintillaEditor *pEditor = (pDocument && pDocument->IsDesigned()) ? (ScintillaEditor *)&pDocument->Editor : this->FocusedEditor();
-	this->pUndoItem->SetEnabled(pEditor && !pEditor->ReadOnly() && pEditor->CanUndo());
-	this->pRedoItem->SetEnabled(pEditor && !pEditor->ReadOnly() && pEditor->CanRedo());
+	this->UndoItem->SetEnabled(pEditor && !pEditor->ReadOnly() && pEditor->CanUndo());
+	this->RedoItem->SetEnabled(pEditor && !pEditor->ReadOnly() && pEditor->CanRedo());
 	EditTarget *pTarget = this->FocusedTarget();
-	this->pCutItem->SetEnabled(pTarget && pTarget->CanCut());
-	this->pCopyItem->SetEnabled(pTarget && pTarget->CanCopy());
-	this->pPasteItem->SetEnabled(pTarget && pTarget->CanPaste());
+	this->CutItem->SetEnabled(pTarget && pTarget->CanCut());
+	this->CopyItem->SetEnabled(pTarget && pTarget->CanCopy());
+	this->PasteItem->SetEnabled(pTarget && pTarget->CanPaste());
 }
 
 void MainForm::OnUndo(Component *pSender)
@@ -971,11 +971,11 @@ void MainForm::OnCodeMenu(Component *pSender)
 	bool bSystem;
 	CodeEditor *pEditor = this->Current() ? &this->Current()->Editor : NULL;
 	const bool bInclude = pEditor && pEditor->IncludeAtCursor(&Name, &bSystem);
-	this->pOpenHeaderItem->SetText((String("&Open ") + (bInclude ? Name : String("the header"))).Text());
-	this->pOpenHeaderItem->SetEnabled(bInclude);
-	this->pCodeCutItem->SetEnabled(pEditor && pEditor->CanCut());
-	this->pCodeCopyItem->SetEnabled(pEditor && pEditor->CanCopy());
-	this->pCodePasteItem->SetEnabled(pEditor && pEditor->CanPaste());
+	this->OpenHeaderItem->SetText((String("&Open ") + (bInclude ? Name : String("the header"))).Text());
+	this->OpenHeaderItem->SetEnabled(bInclude);
+	this->CodeCutItem->SetEnabled(pEditor && pEditor->CanCut());
+	this->CodeCopyItem->SetEnabled(pEditor && pEditor->CanCopy());
+	this->CodePasteItem->SetEnabled(pEditor && pEditor->CanPaste());
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

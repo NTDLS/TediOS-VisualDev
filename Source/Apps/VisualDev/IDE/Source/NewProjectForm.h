@@ -1,0 +1,43 @@
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+#ifndef _VISUALDEV_NEWPROJECTFORM_H_
+#define _VISUALDEV_NEWPROJECTFORM_H_
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+/*
+    NewProjectForm: makes the directory of a new project, from one of AppData\VisualDev\Templates.
+*/
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+#include "../../Project/Project.h"
+#include "NewProjectFormDesign.h"
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+//A directory of AppData\VisualDev\Templates.
+typedef struct _tag_Project_Template {
+	String Path;
+	String Title;
+	String Description;
+	int iOrder;			//In the list.
+} PROJECTTEMPLATE;
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+class NewProjectForm : public NewProjectFormDesign {
+public:
+	NewProjectForm(const char *sLocation);
+	const String &Created(void) const { return this->Result; }	//The .vdproj file, after DIALOG_OK.
+	const char *Location(void) { return this->LocationBox.Text(); }
+
+private:
+	void LoadTemplates(void);
+	void OnTemplate(Component *pSender);
+	void OnOk(Component *pSender);
+	bool CopyFile(const String &From, const String &To, const String &Name, String *pWhy);
+	bool Create(const String &Template, const String &Directory, const String &Name, String *pWhy);
+
+	List<PROJECTTEMPLATE> Found;
+	String Result;
+};
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+#endif

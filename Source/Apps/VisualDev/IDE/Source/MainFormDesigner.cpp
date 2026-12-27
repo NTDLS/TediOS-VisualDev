@@ -13,7 +13,7 @@
 #include "Common/Application/API.h"
 
 #include "Common/BuildTools/Files.h"
-#include "../../Project/CodeFile.h"
+#include "Common/FormFiles/CodeFile.h"
 #include "FileTools.h"
 #include "FormDesigner.h"
 #include "MainForm.h"
@@ -72,7 +72,7 @@ bool MainForm::ShowDesign(Document *pDocument, bool bDesign)
 	}
 	if(bDesign)
 	{
-		pDesigner->SetResources(ResourceFile::FindIn(this->Work));
+		pDesigner->SetResources(this->Work.ResourcesPath());
 	}
 	String Why;
 	uint uLine = 0;
@@ -221,7 +221,7 @@ void MainForm::OnHandlerWanted(Component *pSender)
 	String Why;
 	uint uLine = 0;
 	(void)FileTools::ReadText(Form.HeaderPath(), &Before, &Why);
-	if(this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Form.Path)) && Form.Generate(ResourceFile::FindIn(this->Work), &Why, &uLine))
+	if(this->Work.IsOpen() && this->Work.FindFile(this->Work.RelativePath(Form.Path)) && Form.Generate(this->Work.ResourcesPath(), CODEOPTIONS(), &Why, &uLine))
 	{
 		(void)FileTools::ReadText(Form.HeaderPath(), &After, &Why);
 	}

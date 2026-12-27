@@ -22,11 +22,10 @@
 #define MIN_CODE_HEIGHT		60
 #define MIN_OUTPUT_HEIGHT	60
 #define MIN_VALUE_WIDTH		160
-#define POLL_INTERVAL		30		//Milliseconds.
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-MainForm::MainForm(void) : OutputBar(false), Values(&Target)
+MainForm::MainForm(void)
 {
 	this->uUntitled = 0;
 	this->FindWhat.uFlags = 0;
@@ -49,17 +48,50 @@ MainForm::MainForm(void) : OutputBar(false), Values(&Target)
 	this->Completion.PlacesFound.Add(this, &MainForm::OnPlacesFound);
 	this->LoadSettings();
 	this->ReadRecent();
-
-	this->SetSize(960, 680);
-	this->SetMinimumSize(420, 300);
-	this->AddMenus();
-	this->AddKeys();
-	this->AddTools();
-	this->AddControls();
+	this->RecentProjectsItem->AddSubMenu()->Opening.Add(this, &MainForm::OnRecentMenu);
+	this->CodeItems.Add(this->FindItem);
+	this->CodeItems.Add(this->FindNextItem);
+	this->CodeItems.Add(this->ReplaceItem);
+	this->CodeItems.Add(this->GoToLineItem);
+	this->CodeItems.Add(this->DefinitionItem);
+	this->CodeItems.Add(this->DeclarationItem);
+	this->CodeItems.Add(this->BraceItem);
+	this->CodeItems.Add(this->CompleteItem);
+	this->CodeItems.Add(this->ParametersItem);
+	this->CodeItems.Add(this->BookmarkItem);
+	this->CodeItems.Add(this->NextBookmarkItem);
+	this->CodeItems.Add(this->PreviousBookmarkItem);
+	this->CodeItems.Add(this->ClearBookmarksItem);
+	this->CodeItems.Add(this->CutLineItem);
+	this->CodeItems.Add(this->DeleteLineItem);
+	this->CodeItems.Add(this->LowerCaseItem);
+	this->CodeItems.Add(this->UpperCaseItem);
+	this->CodeItems.Add(this->OpenHeaderItem);
+	this->ProjectItems.Add(this->NewFileItem);
+	this->ProjectItems.Add(this->NewFormItem);
+	this->ProjectItems.Add(this->AddFileItem);
+	this->ProjectItems.Add(this->NewFolderItem);
+	this->ProjectItems.Add(this->ResourcesItem);
+	this->ProjectItems.Add(this->SettingsItem);
+	this->BuildItems.Add(this->BuildItem);
+	this->BuildItems.Add(this->RebuildItem);
+	this->BuildItems.Add(this->CleanItem);
+	this->BuildItems.Add(this->ExecuteItem);
+	this->StepItems.Add(this->StepIntoItem);
+	this->StepItems.Add(this->StepOverItem);
+	this->StoppedItems.Add(this->StepOutItem);
+	this->StepItems.Add(this->RunToCursorItem);
+	this->StoppedItems.Add(this->ShowPlaceItem);
+	this->StoppedItems.Add(this->QuickWatchItem);
+	this->CodeItems.Add(this->BreakpointItem);
+	this->FilesItem->AddSubMenu()->Opening.Add(this, &MainForm::OnDocumentsMenu);
+	this->StepItems.Add(this->RunToItem);
+	this->StoppedItems.Add(this->WatchItem);
+	this->Pane.NodeActivated.Add(this, &MainForm::OnItemActivated);
+	this->Output.LineActivated.Add(this, &MainForm::OnOutputLine);
+	this->Values.SetTarget(&this->Target);
+	this->Values.FrameChosen.Add(this, &MainForm::OnFrameChosen);
 	this->PlaceControls();
-	this->Activated.Add(this, &MainForm::OnActivated);
-	this->Poll.SetInterval(POLL_INTERVAL);
-	this->Poll.Tick.Add(this, &MainForm::OnTimer);
 	this->UpdateState();
 }
 
@@ -131,315 +163,6 @@ void MainForm::SaveSettings(void)
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //The menus and the toolbar.
-
-void MainForm::AddMenus(void)
-{
-	MenuItem *pItem;
-	ContextMenu *pFile = this->Menu.Add("&File");
-	pItem = pFile->Add("&New file", this, &MainForm::OnNew);
-	pItem->SetShortcut(KEY_N, KEYMOD_CTRL);
-	pItem = pFile->Add("&Open file...", this, &MainForm::OnOpen);
-	pItem->SetShortcut(KEY_O, KEYMOD_CTRL);
-	this->pCloseItem = pFile->Add("&Close file", this, &MainForm::OnClose);
-	this->pCloseItem->SetShortcut(KEY_F4, KEYMOD_CTRL);
-	pFile->AddSeparator();
-	pFile->Add("New &project...", this, &MainForm::OnNewProject)->SetShortcut(KEY_N, KEYMOD_CTRL | KEYMOD_SHIFT);
-	pFile->Add("Open pro&ject...", this, &MainForm::OnOpenProject)->SetShortcut(KEY_O, KEYMOD_CTRL | KEYMOD_SHIFT);
-	this->pCloseProjectItem = pFile->Add("Close projec&t", this, &MainForm::OnCloseProject);
-	this->pRecentMenu = pFile->AddSubMenu("&Recent projects");
-	this->pRecentMenu->Opening.Add(this, &MainForm::OnRecentMenu);
-	pFile->AddSeparator();
-	this->pSaveItem = pFile->Add("&Save", this, &MainForm::OnSave);
-	this->pSaveItem->SetShortcut(KEY_S, KEYMOD_CTRL);
-	this->pSaveAsItem = pFile->Add("Save &as...", this, &MainForm::OnSaveAs);
-	this->pSaveAllItem = pFile->Add("Save a&ll", this, &MainForm::OnSaveAll);
-	this->pSaveAllItem->SetShortcut(KEY_S, KEYMOD_CTRL | KEYMOD_SHIFT);
-	pFile->AddSeparator();
-	pFile->Add("E&xit", this, &MainForm::OnExit);
-
-	ContextMenu *pEdit = this->Menu.Add("&Edit");
-	pEdit->Opening.Add(this, &MainForm::OnEditMenu);
-	this->pUndoItem = pEdit->Add("&Undo", this, &MainForm::OnUndo);
-	this->pUndoItem->SetShortcut(KEY_Z, KEYMOD_CTRL);
-	this->pRedoItem = pEdit->Add("&Redo", this, &MainForm::OnRedo);
-	this->pRedoItem->SetShortcut(KEY_Y, KEYMOD_CTRL);
-	pEdit->AddSeparator();
-	this->pCutItem = pEdit->Add("Cu&t", this, &MainForm::OnCut);
-	this->pCutItem->SetShortcut(KEY_X, KEYMOD_CTRL);
-	this->pCopyItem = pEdit->Add("&Copy", this, &MainForm::OnCopy);
-	this->pCopyItem->SetShortcut(KEY_C, KEYMOD_CTRL);
-	this->pPasteItem = pEdit->Add("&Paste", this, &MainForm::OnPaste);
-	this->pPasteItem->SetShortcut(KEY_V, KEYMOD_CTRL);
-	pEdit->Add("Select &all", this, &MainForm::OnSelectAll)->SetShortcut(KEY_A, KEYMOD_CTRL);
-	pEdit->AddSeparator();
-	pItem = pEdit->Add("&Find...", this, &MainForm::OnFind);
-	pItem->SetShortcut(KEY_F, KEYMOD_CTRL);
-	this->CodeItems.Add(pItem);
-	pItem = pEdit->Add("Find &next", this, &MainForm::OnFindNext);
-	pItem->SetShortcut(KEY_F3, 0);
-	this->CodeItems.Add(pItem);
-	pItem = pEdit->Add("R&eplace...", this, &MainForm::OnReplace);
-	pItem->SetShortcut(KEY_H, KEYMOD_CTRL);
-	this->CodeItems.Add(pItem);
-	pEdit->Add("Find &in Files...", this, &MainForm::OnFindInFiles)->SetShortcut(KEY_F, KEYMOD_CTRL | KEYMOD_SHIFT);
-	pItem = pEdit->Add("&Go to line...", this, &MainForm::OnGoToLine);
-	pItem->SetShortcut(KEY_G, KEYMOD_CTRL);
-	this->CodeItems.Add(pItem);
-	pItem = pEdit->Add("Go to defi&nition", this, &MainForm::OnDefinition);
-	pItem->SetShortcut(KEY_F12, 0);
-	this->CodeItems.Add(pItem);
-	pItem = pEdit->Add("Go to dec&laration", this, &MainForm::OnDeclaration);
-	pItem->SetShortcut(KEY_F12, KEYMOD_CTRL);
-	this->CodeItems.Add(pItem);
-	this->pBackItem = pEdit->Add("Go bac&k", this, &MainForm::OnBack);
-	this->pBackItem->SetShortcut(KEY_MINUS, KEYMOD_CTRL);
-	this->pForwardItem = pEdit->Add("Go for&ward", this, &MainForm::OnForward);
-	this->pForwardItem->SetShortcut(KEY_MINUS, KEYMOD_CTRL | KEYMOD_SHIFT);
-	pItem = pEdit->Add("Go to matching &brace", this, &MainForm::OnBrace);
-	pItem->SetShortcut(KEY_BRACKET_RIGHT, KEYMOD_CTRL);
-	this->CodeItems.Add(pItem);
-	pItem = pEdit->Add("C&omplete the word", this, &MainForm::OnComplete);
-	pItem->SetShortcut(KEY_SPACE, KEYMOD_CTRL);
-	this->CodeItems.Add(pItem);
-	pItem = pEdit->Add("Display parameter&s", this, &MainForm::OnParameters);
-	pItem->SetShortcut(KEY_SPACE, KEYMOD_CTRL | KEYMOD_SHIFT);
-	this->CodeItems.Add(pItem);
-	pEdit->AddSeparator();
-
-	ContextMenu *pMarks = pEdit->AddSubMenu("Book&marks");
-	pItem = pMarks->Add("&Toggle", this, &MainForm::OnBookmark);
-	pItem->SetShortcut(KEY_F2, KEYMOD_CTRL);
-	this->CodeItems.Add(pItem);
-	pItem = pMarks->Add("&Next", this, &MainForm::OnNextBookmark);
-	pItem->SetShortcut(KEY_F2, 0);
-	this->CodeItems.Add(pItem);
-	pItem = pMarks->Add("&Previous", this, &MainForm::OnPreviousBookmark);
-	pItem->SetShortcut(KEY_F2, KEYMOD_SHIFT);
-	this->CodeItems.Add(pItem);
-	pItem = pMarks->Add("&Clear all", this, &MainForm::OnClearBookmarks);
-	pItem->SetShortcut(KEY_F2, KEYMOD_CTRL | KEYMOD_SHIFT);
-	this->CodeItems.Add(pItem);
-	ContextMenu *pAdvanced = pEdit->AddSubMenu("A&dvanced");
-	pItem = pAdvanced->Add("Cu&t line", this, &MainForm::OnCutLine);
-	pItem->SetShortcut(KEY_L, KEYMOD_CTRL);
-	this->CodeItems.Add(pItem);
-	pItem = pAdvanced->Add("&Delete line", this, &MainForm::OnDeleteLine);
-	pItem->SetShortcut(KEY_L, KEYMOD_CTRL | KEYMOD_SHIFT);
-	this->CodeItems.Add(pItem);
-	pItem = pAdvanced->Add("&Lower case", this, &MainForm::OnLowerCase);
-	pItem->SetShortcut(KEY_U, KEYMOD_CTRL);
-	this->CodeItems.Add(pItem);
-	pItem = pAdvanced->Add("&Upper case", this, &MainForm::OnUpperCase);
-	pItem->SetShortcut(KEY_U, KEYMOD_CTRL | KEYMOD_SHIFT);
-	this->CodeItems.Add(pItem);
-	pItem = pAdvanced->Add("&Open the header of this #include", this, &MainForm::OnOpenHeader);
-	pItem->SetShortcut(KEY_G, KEYMOD_CTRL | KEYMOD_SHIFT);
-	this->CodeItems.Add(pItem);
-
-	ContextMenu *pView = this->Menu.Add("&View");
-	pView->Opening.Add(this, &MainForm::OnViewMenu);
-	this->pPaneItem = pView->Add("&Workspace", this, &MainForm::OnShowProject);
-	this->pPaneItem->SetShortcut(KEY_0, KEYMOD_ALT);
-	this->pOutputItem = pView->Add("&Output", this, &MainForm::OnShowOutput);
-	this->pOutputItem->SetShortcut(KEY_2, KEYMOD_ALT);
-	this->pDesignItem = pView->Add("&Designer", this, &MainForm::OnShowDesign);
-	this->pDesignItem->SetShortcut(KEY_F7, KEYMOD_SHIFT);
-	pView->AddSeparator();
-	this->pNumbersItem = pView->Add("&Line numbers", this, &MainForm::OnLineNumbers);
-	this->pAutomaticItem = pView->Add("&Complete while typing", this, &MainForm::OnAutomatic);
-	this->pCheckingItem = pView->Add("&Errors while typing", this, &MainForm::OnChecking);
-	this->pDescribingItem = pView->Add("De&scriptions at the mouse", this, &MainForm::OnDescribing);
-
-	ContextMenu *pProject = this->Menu.Add("&Project");
-	this->ProjectItems.Add(pProject->Add("Add &new file...", this, &MainForm::OnNewFile));
-	this->ProjectItems.Add(pProject->Add("Add new f&orm...", this, &MainForm::OnNewForm));
-	this->ProjectItems.Add(pProject->Add("&Add file...", this, &MainForm::OnAddFile));
-	this->ProjectItems.Add(pProject->Add("New &folder...", this, &MainForm::OnNewFolder));
-	pProject->AddSeparator();
-	this->ProjectItems.Add(pProject->Add("&Resources...", this, &MainForm::OnResources));
-	pItem = pProject->Add("&Settings...", this, &MainForm::OnSettings);
-	pItem->SetShortcut(KEY_F7, KEYMOD_ALT);
-	this->ProjectItems.Add(pItem);
-
-	ContextMenu *pBuildMenu = this->Menu.Add("&Build");
-	pBuildMenu->Opening.Add(this, &MainForm::OnBuildMenu);
-	this->pCompileItem = pBuildMenu->Add("&Compile this file", this, &MainForm::OnCompile);
-	this->pCompileItem->SetShortcut(KEY_F7, KEYMOD_CTRL);
-	pItem = pBuildMenu->Add("&Build", this, &MainForm::OnBuild);
-	pItem->SetShortcut(KEY_F7, 0);
-	this->BuildItems.Add(pItem);
-	this->BuildItems.Add(pBuildMenu->Add("&Rebuild all", this, &MainForm::OnRebuild));
-	this->BuildItems.Add(pBuildMenu->Add("C&lean", this, &MainForm::OnClean));
-	this->pStopBuildItem = pBuildMenu->Add("&Stop build", this, &MainForm::OnStopBuild);
-	this->pStopBuildItem->SetShortcut(KEY_BREAK, KEYMOD_CTRL);
-	pBuildMenu->AddSeparator();
-	pItem = pBuildMenu->Add("&Execute, without the debugger", this, &MainForm::OnExecute);
-	pItem->SetShortcut(KEY_F5, KEYMOD_CTRL);
-	this->BuildItems.Add(pItem);
-	pBuildMenu->AddSeparator();
-	pBuildMenu->Add("&Next error", this, &MainForm::OnNextError)->SetShortcut(KEY_F4, 0);
-	pBuildMenu->Add("&Previous error", this, &MainForm::OnPreviousError)->SetShortcut(KEY_F4, KEYMOD_SHIFT);
-
-	ContextMenu *pDebug = this->Menu.Add("&Debug");
-	pDebug->Opening.Add(this, &MainForm::OnBuildMenu);
-	this->pGoItem = pDebug->Add("&Go", this, &MainForm::OnGo);
-	this->pGoItem->SetShortcut(KEY_F5, 0);
-	this->pRestartItem = pDebug->Add("&Restart", this, &MainForm::OnRestart);
-	this->pRestartItem->SetShortcut(KEY_F5, KEYMOD_CTRL | KEYMOD_SHIFT);
-	this->pStopItem = pDebug->Add("&Stop the application", this, &MainForm::OnStop);
-	this->pStopItem->SetShortcut(KEY_F5, KEYMOD_SHIFT);
-	this->pBreakItem = pDebug->Add("&Break", this, &MainForm::OnBreak);
-	pDebug->AddSeparator();
-	pItem = pDebug->Add("Step &into", this, &MainForm::OnStepInto);
-	pItem->SetShortcut(KEY_F11, 0);
-	this->StepItems.Add(pItem);
-	pItem = pDebug->Add("Step &over", this, &MainForm::OnStepOver);
-	pItem->SetShortcut(KEY_F10, 0);
-	this->StepItems.Add(pItem);
-	pItem = pDebug->Add("Step o&ut", this, &MainForm::OnStepOut);
-	pItem->SetShortcut(KEY_F11, KEYMOD_SHIFT);
-	this->StoppedItems.Add(pItem);
-	pItem = pDebug->Add("Run to &cursor", this, &MainForm::OnRunToCursor);
-	pItem->SetShortcut(KEY_F10, KEYMOD_CTRL);
-	this->StepItems.Add(pItem);
-	pItem = pDebug->Add("Show the &next statement", this, &MainForm::OnShowPlace);
-	this->StoppedItems.Add(pItem);
-	pDebug->AddSeparator();
-	pItem = pDebug->Add("&QuickWatch...", this, &MainForm::OnQuickWatch);
-	pItem->SetShortcut(KEY_F9, KEYMOD_SHIFT);
-	this->StoppedItems.Add(pItem);
-	pDebug->AddSeparator();
-	pItem = pDebug->Add("&Toggle breakpoint", this, &MainForm::OnBreakpoint);
-	pItem->SetShortcut(KEY_F9, 0);
-	this->CodeItems.Add(pItem);
-	pDebug->Add("Remove &all breakpoints", this, &MainForm::OnClearBreakpoints)->SetShortcut(KEY_F9, KEYMOD_CTRL | KEYMOD_SHIFT);
-
-	ContextMenu *pForms = this->Menu.Add("F&orms");
-	pForms->Add("&Next", this, &MainForm::OnNextTab)->SetShortcut(KEY_F6, KEYMOD_CTRL);
-	pForms->Add("&Previous", this, &MainForm::OnPreviousTab)->SetShortcut(KEY_F6, KEYMOD_CTRL | KEYMOD_SHIFT);
-	pForms->Add("Close &all", this, &MainForm::OnCloseAll);
-	pForms->AddSeparator();
-	this->pDocumentsMenu = pForms->AddSubMenu("&Files");
-	this->pDocumentsMenu->Opening.Add(this, &MainForm::OnDocumentsMenu);
-
-	ContextMenu *pHelp = this->Menu.Add("&Help");
-	pHelp->Add("&Keys", this, &MainForm::OnKeyHelp)->SetShortcut(KEY_F1, 0);
-	pHelp->Add("&About " TOS_APP_NAME, this, &MainForm::OnAbout);
-	this->SetMainMenu(&this->Menu);
-
-	this->iPlacePanel = this->Status.AddPanel(130);
-	this->iModePanel = this->Status.AddPanel(50);
-	this->SetStatusBar(&this->Status);
-
-	this->PaneMenu.Opening.Add(this, &MainForm::OnProjectMenu);
-	this->pOpenItemItem = this->PaneMenu.Add("&Open", this, &MainForm::OnOpenItem);
-	this->pOpenAsTextItem = this->PaneMenu.Add("Open as &text", this, &MainForm::OnOpenAsText);
-	this->PaneMenu.AddSeparator();
-	this->PaneMenu.Add("Add &new file...", this, &MainForm::OnNewFile);
-	this->PaneMenu.Add("Add new f&orm...", this, &MainForm::OnNewForm);
-	this->PaneMenu.Add("&Add file...", this, &MainForm::OnAddFile);
-	this->PaneMenu.Add("New &folder...", this, &MainForm::OnNewFolder);
-	this->PaneMenu.AddSeparator();
-	this->pRenameItem = this->PaneMenu.Add("&Rename...", this, &MainForm::OnRenameItem);
-	this->pRemoveItem = this->PaneMenu.Add("Remo&ve from the project", this, &MainForm::OnRemoveItem);
-	this->pRemoveItem->SetShortcut(KEY_DELETE, 0);
-	this->pDeleteItem = this->PaneMenu.Add("&Delete the file", this, &MainForm::OnDeleteItem);
-	this->PaneMenu.AddSeparator();
-	this->PaneMenu.Add("&Build", this, &MainForm::OnBuild);
-	this->PaneMenu.Add("Re&sources...", this, &MainForm::OnResources);
-	this->PaneMenu.Add("&Settings...", this, &MainForm::OnSettings);
-
-	this->TabMenu.Add("&Save", this, &MainForm::OnSave);
-	this->TabMenu.Add("&Close", this, &MainForm::OnClose);
-	this->TabMenu.Add("Close &all", this, &MainForm::OnCloseAll);
-
-	this->CodeMenu.Opening.Add(this, &MainForm::OnCodeMenu);
-	this->pCodeCutItem = this->CodeMenu.Add("Cu&t", this, &MainForm::OnCut);
-	this->pCodeCopyItem = this->CodeMenu.Add("&Copy", this, &MainForm::OnCopy);
-	this->pCodePasteItem = this->CodeMenu.Add("&Paste", this, &MainForm::OnPaste);
-	this->CodeMenu.AddSeparator();
-	this->CodeMenu.Add("Go to &definition", this, &MainForm::OnDefinition);
-	this->CodeMenu.Add("Go to dec&laration", this, &MainForm::OnDeclaration);
-	this->pOpenHeaderItem = this->CodeMenu.Add("&Open the header", this, &MainForm::OnOpenHeader);
-	this->CodeMenu.Add("Toggle &bookmark", this, &MainForm::OnBookmark);
-	this->CodeMenu.Add("Toggle b&reakpoint", this, &MainForm::OnBreakpoint);
-	MenuItem *pRunTo = this->CodeMenu.Add("Run to c&ursor", this, &MainForm::OnRunToCursor);
-	this->StepItems.Add(pRunTo);
-	MenuItem *pWatch = this->CodeMenu.Add("&QuickWatch...", this, &MainForm::OnQuickWatch);
-	this->StoppedItems.Add(pWatch);
-	this->CodeMenu.Add("Select &all", this, &MainForm::OnSelectAll);
-}
-
-//An item of a menu only has one key. These are for OnKeyDown().
-void MainForm::AddKeys(void)
-{
-	this->MoreKeys.Add("", this, &MainForm::OnNextTab)->SetShortcut(KEY_TAB, KEYMOD_CTRL);
-	this->MoreKeys.Add("", this, &MainForm::OnPreviousTab)->SetShortcut(KEY_TAB, KEYMOD_CTRL | KEYMOD_SHIFT);
-	this->MoreKeys.Add("", this, &MainForm::OnFindPrevious)->SetShortcut(KEY_F3, KEYMOD_SHIFT);
-	this->MoreKeys.Add("", this, &MainForm::OnFindWord)->SetShortcut(KEY_F3, KEYMOD_CTRL);
-	this->MoreKeys.Add("", this, &MainForm::OnFindWordUp)->SetShortcut(KEY_F3, KEYMOD_CTRL | KEYMOD_SHIFT);
-}
-
-void MainForm::AddTools(void)
-{
-	this->Tools.Add("New", "New file (Ctrl+N)", this, &MainForm::OnNew);
-	this->Tools.Add("Open", "Open file (Ctrl+O)", this, &MainForm::OnOpen);
-	this->pSaveButton = this->Tools.Add("Save", "Save (Ctrl+S)", this, &MainForm::OnSave);
-	this->pSaveAllButton = this->Tools.Add("Save3", "Save all (Ctrl+Shift+S)", this, &MainForm::OnSaveAll);
-	this->Tools.AddSeparator();
-	this->pUndoButton = this->Tools.Add("Undo", "Undo (Ctrl+Z)", this, &MainForm::OnUndo);
-	this->pRedoButton = this->Tools.Add("Redo", "Redo (Ctrl+Y)", this, &MainForm::OnRedo);
-	this->Tools.AddSeparator();
-	this->pFindButton = this->Tools.Add("Find2", "Find (Ctrl+F)", this, &MainForm::OnFind);
-	this->Tools.Add("Search", "Find in Files (Ctrl+Shift+F)", this, &MainForm::OnFindInFiles);
-	this->Tools.AddSeparator();
-	this->pCompileButton = this->Tools.Add("CodeFile", "Compile this file (Ctrl+F7)", this, &MainForm::OnCompile);
-	this->pBuildButton = this->Tools.Add("Packager", "Build (F7)", this, &MainForm::OnBuild);
-	this->pStopBuildButton = this->Tools.Add("Abort", "Stop build (Ctrl+Break)", this, &MainForm::OnStopBuild);
-	this->Tools.AddSeparator();
-	this->pExecuteButton = this->Tools.Add("Launch", "Execute, without the debugger (Ctrl+F5)", this, &MainForm::OnExecute);
-	this->pGoButton = this->Tools.Add("ButtonPlay", "Go (F5)", this, &MainForm::OnGo);
-	this->pBreakButton = this->Tools.Add("ButtonPause", "Break (Ctrl+Break)", this, &MainForm::OnBreak);
-	this->pStopButton = this->Tools.Add("Stop", "Stop the application (Shift+F5)", this, &MainForm::OnStop);
-	this->pStepIntoButton = this->Tools.Add("ArrowDown", "Step into (F11)", this, &MainForm::OnStepInto);
-	this->pStepOverButton = this->Tools.Add("ArrowRight", "Step over (F10)", this, &MainForm::OnStepOver);
-	this->pStepOutButton = this->Tools.Add("ArrowUp", "Step out (Shift+F11)", this, &MainForm::OnStepOut);
-	this->pQuickWatchButton = this->Tools.Add("Preview", "QuickWatch (Shift+F9)", this, &MainForm::OnQuickWatch);
-	this->pBreakpointButton = this->Tools.Add("ButtonCircleRed", "Toggle breakpoint (F9)", this, &MainForm::OnBreakpoint);
-	this->Tools.AddSeparator();
-	this->pSettingsButton = this->Tools.Add("Setting", "Project settings (Alt+F7)", this, &MainForm::OnSettings);
-	this->Tools.HintChanged.Add(this, &MainForm::OnHint);
-	this->Add(&this->Tools);
-}
-
-void MainForm::AddControls(void)
-{
-	this->Pane.NodeActivated.Add(this, &MainForm::OnItemActivated);
-	this->Pane.SetContextMenu(&this->PaneMenu);
-	this->Pane.SetAllowDrop(true);
-	this->Pane.ItemDrag.Add(this, &MainForm::OnDragItem);
-	this->Pane.DragOver.Add(this, &MainForm::OnDragOver);
-	this->Pane.DragDrop.Add(this, &MainForm::OnDrop);
-	this->Add(&this->Pane);
-	this->Bar.Moved.Add(this, &MainForm::OnBar);
-	this->Add(&this->Bar);
-	this->Tabs.SetCloseButtons(true);
-	this->Tabs.SetTabStop(false);
-	this->Tabs.SetContextMenu(&this->TabMenu);
-	this->Tabs.SelectedIndexChanged.Add(this, &MainForm::OnTab);
-	this->Tabs.CloseClicked.Add(this, &MainForm::OnCloseTab);
-	this->Add(&this->Tabs);
-	this->Empty.SetBackColor(COLOR_SCROLL);
-	this->Add(&this->Empty);
-	this->OutputBar.Moved.Add(this, &MainForm::OnOutputBar);
-	this->Add(&this->OutputBar);
-	this->Output.LineActivated.Add(this, &MainForm::OnOutputLine);
-	this->Add(&this->Output);
-	this->ValueBar.Moved.Add(this, &MainForm::OnValueBar);
-	this->Add(&this->ValueBar);
-	this->Values.FrameChosen.Add(this, &MainForm::OnFrameChosen);
-	this->Add(&this->Values);
-}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -567,13 +290,13 @@ void MainForm::UpdateState(void)
 		this->SetText(Title.Text());
 	}
 
-	this->pSaveItem->SetEnabled(pDocument != NULL);
-	this->pDesignItem->SetEnabled(pDocument && FormFile::IsFormFile(pDocument->Path()));
-	this->pDesignItem->SetText(bText ? "&Designer" : "Form as te&xt");
-	this->pSaveAsItem->SetEnabled(pDocument != NULL);
-	this->pSaveAllItem->SetEnabled(bAnyModified);
-	this->pCloseItem->SetEnabled(pDocument != NULL);
-	this->pCloseProjectItem->SetEnabled(bIdle);
+	this->SaveItem->SetEnabled(pDocument != NULL);
+	this->DesignItem->SetEnabled(pDocument && FormFile::IsFormFile(pDocument->Path()));
+	this->DesignItem->SetText(bText ? "&Designer" : "Form as te&xt");
+	this->SaveAsItem->SetEnabled(pDocument != NULL);
+	this->SaveAllItem->SetEnabled(bAnyModified);
+	this->CloseItem->SetEnabled(pDocument != NULL);
+	this->CloseProjectItem->SetEnabled(bIdle);
 	for(uint uItem = 0; uItem < this->CodeItems.Count(); uItem++)
 	{
 		this->CodeItems[uItem]->SetEnabled(bText);
@@ -588,19 +311,19 @@ void MainForm::UpdateState(void)
 	}
 	const bool bCompile = bIdle && pDocument && Project::IsCompiled(Project::KindOf(pDocument->Path()))
 		&& this->Work.FindFile(this->Work.RelativePath(pDocument->Path()));
-	this->pCompileItem->SetEnabled(bCompile);
-	this->pStopBuildItem->SetEnabled(this->pBuild != NULL);
-	this->pStopItem->SetEnabled(this->IsRunning());
+	this->CompileItem->SetEnabled(bCompile);
+	this->StopBuildItem->SetEnabled(this->pBuild != NULL);
+	this->StopItem->SetEnabled(this->IsRunning());
 	const DEBUGSTATE eState = this->Target.State();
 	const bool bStopped = eState == DEBUG_STOPPED;
 	const bool bCanGo = bIdle && (eState == DEBUG_NONE || bStopped);
-	this->pGoItem->SetText(bStopped ? "&Continue" : "&Go");
-	this->pGoItem->SetEnabled(bCanGo);
-	this->pRestartItem->SetEnabled(bIdle && eState != DEBUG_NONE);
-	this->pBreakItem->SetEnabled(eState == DEBUG_RUNNING);
+	this->GoItem->SetText(bStopped ? "&Continue" : "&Go");
+	this->GoItem->SetEnabled(bCanGo);
+	this->RestartItem->SetEnabled(bIdle && eState != DEBUG_NONE);
+	this->BreakItem->SetEnabled(eState == DEBUG_RUNNING);
 	//A key is only for one item.
-	this->pStopBuildItem->SetShortcut(this->pBuild ? KEY_BREAK : 0, this->pBuild ? KEYMOD_CTRL : 0);
-	this->pBreakItem->SetShortcut(this->pBuild ? 0 : KEY_BREAK, this->pBuild ? 0 : KEYMOD_CTRL);
+	this->StopBuildItem->SetShortcut(this->pBuild ? KEY_BREAK : 0, this->pBuild ? KEYMOD_CTRL : 0);
+	this->BreakItem->SetShortcut(this->pBuild ? 0 : KEY_BREAK, this->pBuild ? 0 : KEYMOD_CTRL);
 	for(uint uItem = 0; uItem < this->StepItems.Count(); uItem++)
 	{
 		this->StepItems[uItem]->SetEnabled(bCanGo);
@@ -610,38 +333,38 @@ void MainForm::UpdateState(void)
 		this->StoppedItems[uItem]->SetEnabled(bStopped);
 	}
 
-	this->pSaveButton->SetEnabled(pDocument && pDocument->IsModified());
-	this->pSaveAllButton->SetEnabled(bAnyModified);
-	this->pUndoButton->SetEnabled(pDocument && pDocument->Editor.CanUndo());
-	this->pRedoButton->SetEnabled(pDocument && pDocument->Editor.CanRedo());
-	this->pFindButton->SetEnabled(bText);
-	this->pCompileButton->SetEnabled(bCompile);
-	this->pBuildButton->SetEnabled(bIdle);
-	this->pStopBuildButton->SetEnabled(this->pBuild != NULL);
-	this->pExecuteButton->SetEnabled(bIdle);
-	this->pGoButton->SetEnabled(bCanGo);
-	this->pBreakButton->SetEnabled(eState == DEBUG_RUNNING);
-	this->pStepIntoButton->SetEnabled(bCanGo);
-	this->pStepOverButton->SetEnabled(bCanGo);
-	this->pStepOutButton->SetEnabled(bStopped);
-	this->pQuickWatchButton->SetEnabled(bStopped);
-	this->pBreakpointButton->SetEnabled(bText);
-	this->pStopButton->SetEnabled(this->IsRunning());
-	this->pSettingsButton->SetEnabled(bProject);
-	this->pBackItem->SetEnabled(this->History.CanGoBack());
-	this->pForwardItem->SetEnabled(this->History.CanGoForward());
+	this->SaveButton->SetEnabled(pDocument && pDocument->IsModified());
+	this->SaveAllButton->SetEnabled(bAnyModified);
+	this->UndoButton->SetEnabled(pDocument && pDocument->Editor.CanUndo());
+	this->RedoButton->SetEnabled(pDocument && pDocument->Editor.CanRedo());
+	this->FindButton->SetEnabled(bText);
+	this->CompileButton->SetEnabled(bCompile);
+	this->BuildButton->SetEnabled(bIdle);
+	this->StopBuildButton->SetEnabled(this->pBuild != NULL);
+	this->ExecuteButton->SetEnabled(bIdle);
+	this->GoButton->SetEnabled(bCanGo);
+	this->BreakButton->SetEnabled(eState == DEBUG_RUNNING);
+	this->StepIntoButton->SetEnabled(bCanGo);
+	this->StepOverButton->SetEnabled(bCanGo);
+	this->StepOutButton->SetEnabled(bStopped);
+	this->QuickWatchButton->SetEnabled(bStopped);
+	this->BreakpointButton->SetEnabled(bText);
+	this->StopButton->SetEnabled(this->IsRunning());
+	this->SettingsButton->SetEnabled(bProject);
+	this->BackItem->SetEnabled(this->History.CanGoBack());
+	this->ForwardItem->SetEnabled(this->History.CanGoForward());
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void MainForm::OnViewMenu(Component *pSender)
 {
-	this->pPaneItem->SetChecked(this->bPane);
-	this->pOutputItem->SetChecked(this->bOutput);
-	this->pNumbersItem->SetChecked(this->bLineNumbers);
-	this->pAutomaticItem->SetChecked(this->Completion.Automatic());
-	this->pCheckingItem->SetChecked(this->Completion.Checking());
-	this->pDescribingItem->SetChecked(this->Completion.Describing());
+	this->PaneItem->SetChecked(this->bPane);
+	this->OutputItem->SetChecked(this->bOutput);
+	this->NumbersItem->SetChecked(this->bLineNumbers);
+	this->AutomaticItem->SetChecked(this->Completion.Automatic());
+	this->CheckingItem->SetChecked(this->Completion.Checking());
+	this->DescribingItem->SetChecked(this->Completion.Describing());
 }
 
 //Displays it and goes there, or hides it when it has the focus already.

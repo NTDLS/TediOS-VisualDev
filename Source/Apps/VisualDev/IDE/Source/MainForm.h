@@ -11,16 +11,16 @@
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#include "Common/Forms/Forms.h"
+#include "MainFormDesign.h"
 
 #include "../../Project/Project.h"
-#include "../../Project/ResourceFile.h"
-#include "../../Project/FormFile.h"
+#include "Common/FormFiles/ResourceFile.h"
+#include "Common/FormFiles/FormFile.h"
 #include "CodeCompletion.h"
 #include "PlaceHistory.h"
 #include "DebugPane.h"
 #include "Document.h"
-#include "Dialogs.h"
+#include "FindDialog.h"
 #include "FileSearch.h"
 #include "OutputPane.h"
 #include "ProjectPane.h"
@@ -36,7 +36,7 @@ enum AFTERBUILD {
 	AFTER_CURSOR		//At the line with the cursor.
 };
 
-class MainForm : public Form {
+class MainForm : public MainFormDesign {
 public:
 	MainForm(void);
 	virtual ~MainForm(void);
@@ -49,10 +49,6 @@ protected:
 
 private:
 	//MainForm.cpp
-	void AddMenus(void);
-	void AddKeys(void);
-	void AddTools(void);
-	void AddControls(void);
 	void PlaceControls(void);
 	void UpdateState(void);
 	void ShowMessage(const char *sText);	//In the status bar.
@@ -155,7 +151,7 @@ private:
 	bool OpenProject(const String &Path);
 	bool CloseProject(void);				//False if the user does not want to.
 	bool SaveProject(void);
-	void RemoveItem(PROJECTITEM eItem, uint uFolder, uint uFile);	//From the project, without a question.
+	void RemoveFromProject(PROJECTITEM eItem, uint uFolder, uint uFile);	//From the project, without a question.
 	void AddRecent(const String &Path);
 	void ReadRecent(void);
 	String TabsPath(void);					//The file with the tabs that were open.
@@ -185,7 +181,7 @@ private:
 	bool MakeCode(const String &Path);		//What is made from this file, for Resources.yaml and a form. True if its header is another one now.
 	void MakeAllCode(void);					//For a project that was just opened: without it, the names are not known.
 	void OnDragItem(Component *pSender);
-	void OnDragOver(Component *pSender);
+	void OnItemOver(Component *pSender);
 	void OnDrop(Component *pSender);
 
 	//MainFormBuild.cpp
@@ -258,25 +254,7 @@ private:
 	bool bDebugged;							//One of these two was started for the debugger.
 	Debugger Target;
 	int iErrorLine;							//In the output of the build, -1 before the first.
-	Timer Poll;
 
-	MainMenu Menu;
-	ContextMenu MoreKeys;					//Other keys for items of the menus.
-	ToolBar Tools;
-	StatusBar Status;
-	int iPlacePanel;
-	int iModePanel;
-	Splitter Bar;
-	Splitter OutputBar;
-	ProjectPane Pane;
-	TabStrip Tabs;
-	Panel Empty;							//Behind the editors.
-	OutputPane Output;
-	Splitter ValueBar;
-	DebugPane Values;						//At the right of the output, while something is debugged.
-	ContextMenu PaneMenu;
-	ContextMenu TabMenu;
-	ContextMenu CodeMenu;
 	int iPaneWidth;
 	int iOutputHeight;
 	int iValueWidth;
@@ -286,65 +264,11 @@ private:
 	bool bLineNumbers;
 
 	//The items that are not always possible.
-	MenuItem *pSaveItem;
-	MenuItem *pSaveAsItem;
-	MenuItem *pSaveAllItem;
-	MenuItem *pCloseItem;
-	MenuItem *pCloseProjectItem;
-	ContextMenu *pRecentMenu;
-	MenuItem *pUndoItem;
-	MenuItem *pRedoItem;
-	MenuItem *pCutItem;
-	MenuItem *pCopyItem;
-	MenuItem *pPasteItem;
 	List<MenuItem *> CodeItems;				//Those that need a document.
-	MenuItem *pPaneItem;
-	MenuItem *pOutputItem;
-	MenuItem *pDesignItem;
-	MenuItem *pNumbersItem;
-	MenuItem *pAutomaticItem;
-	MenuItem *pCheckingItem;
-	MenuItem *pDescribingItem;
 	List<MenuItem *> ProjectItems;			//Those that need a project.
-	MenuItem *pCompileItem;
 	List<MenuItem *> BuildItems;			//Those that need a project, while nothing is built.
-	MenuItem *pStopBuildItem;
-	MenuItem *pStopItem;
-	MenuItem *pGoItem;
-	MenuItem *pRestartItem;
-	MenuItem *pBreakItem;
 	List<MenuItem *> StepItems;				//Those that go on, or start it.
 	List<MenuItem *> StoppedItems;			//Those that need a stopped application.
-	ContextMenu *pDocumentsMenu;
-	MenuItem *pOpenItemItem;
-	MenuItem *pOpenAsTextItem;
-	MenuItem *pRenameItem;
-	MenuItem *pRemoveItem;
-	MenuItem *pDeleteItem;
-	MenuItem *pBackItem;
-	MenuItem *pForwardItem;
-	MenuItem *pOpenHeaderItem;
-	MenuItem *pCodeCutItem;
-	MenuItem *pCodeCopyItem;
-	MenuItem *pCodePasteItem;
-	ToolBarButton *pSaveButton;
-	ToolBarButton *pSaveAllButton;
-	ToolBarButton *pUndoButton;
-	ToolBarButton *pRedoButton;
-	ToolBarButton *pFindButton;
-	ToolBarButton *pCompileButton;
-	ToolBarButton *pBuildButton;
-	ToolBarButton *pStopBuildButton;
-	ToolBarButton *pExecuteButton;
-	ToolBarButton *pGoButton;
-	ToolBarButton *pStopButton;
-	ToolBarButton *pBreakButton;
-	ToolBarButton *pBreakpointButton;
-	ToolBarButton *pStepIntoButton;
-	ToolBarButton *pStepOverButton;
-	ToolBarButton *pStepOutButton;
-	ToolBarButton *pQuickWatchButton;
-	ToolBarButton *pSettingsButton;
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
