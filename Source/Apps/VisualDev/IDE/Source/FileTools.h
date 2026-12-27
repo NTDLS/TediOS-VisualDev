@@ -17,6 +17,7 @@ namespace FileTools {
 	bool ReadText(const String &Path, String *pOut, String *pWhy);
 	bool WriteText(const String &Path, const String &Text, String *pWhy);
 	bool CopyFile(const String &From, const String &To, String *pWhy);	//Not if both are the same already.
+	bool IsSameFile(const String &First, const String &Second);	//The same bytes, for files that are not large. False if one can not be read.
 	bool MakeDirectory(const String &Path, String *pWhy);		//Also those that it is in.
 	void ListDirectory(const String &Path, bool bDirectories, List<String> *pOut);	//Adds the names of the files or directories in it, sorted.
 

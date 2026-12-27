@@ -194,7 +194,13 @@ bool IconForm::Take(const String &File)
 		return false;
 	}
 	this->Paths.Add(Path);
-	const String Large = Pair(File, SMALL_ENDING, LARGE_ENDING);
+	String Large = Pair(File, SMALL_ENDING, LARGE_ENDING);
+	const char *sSystem = ::Icons::Directory();
+	const String Origin = sSystem ? String(sSystem) + "\\" + Files::Name(File) : String();
+	if(!Files::Exists(Large) && Files::Exists(Origin) && FileTools::IsSameFile(File, Origin))
+	{
+		Large = Pair(Origin, SMALL_ENDING, LARGE_ENDING); //The project only has the small one so far, like for a form.
+	}
 	if(this->bLarge && EndsWith(File, SMALL_ENDING) && Files::Exists(Large))
 	{
 		if(!FileTools::TakeIcon(Large, this->Directory, &Path, &Why))

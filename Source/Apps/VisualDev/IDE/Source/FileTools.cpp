@@ -76,7 +76,7 @@ static bool IsBelow(const String &File, const String &Directory)
 }
 
 //The bytes, for files that are not large. False if one can not be read.
-static bool IsSameFile(const String &First, const String &Second)
+bool FileTools::IsSameFile(const String &First, const String &Second)
 {
 	String FirstText;
 	String SecondText;

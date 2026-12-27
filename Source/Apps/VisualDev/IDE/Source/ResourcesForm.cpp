@@ -168,14 +168,15 @@ void ResourcesForm::OnAddIcon(Component *pSender)
 	const List<String> &Paths = Form.All();
 	for(uint uPath = 0; uPath < Paths.Count(); uPath++)
 	{
+		const String Path = CodeFile::Replaced(Paths[uPath], '/', '\\'); //As in Icons.
 		bool bThere = false;
 		for(uint uIcon = 0; uIcon < this->Edited.Icons.Count(); uIcon++)
 		{
-			bThere = bThere || this->Edited.Icons[uIcon].IsSameName(Paths[uPath].Text());
+			bThere = bThere || this->Edited.Icons[uIcon].IsSameName(Path.Text());
 		}
 		if(!bThere)
 		{
-			this->Edited.Icons.Add(Paths[uPath]);
+			this->Edited.Icons.Add(Path);
 		}
 	}
 	this->Fill((int)this->Edited.Icons.Count() - 1);
