@@ -3,44 +3,20 @@
 #define _VISUALDEV_RESOURCESFORM_H_
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /*
-    ResourcesForm: the icon, images, files and strings that are compiled into the application, see ../../Project/ResourceFile.h.
+    ResourcesForm: Project, Resources. The images, files, strings and icons that are built into the application.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#include "Dialogs.h"
-#include "../../Project/ResourceFile.h"
+#include "Common/FormFiles/ResourceFile.h"
+#include "ResourcesFormDesign.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #define RESOURCE_ICON	RESOURCE_COUNT	//A row for a file of ResourceFile::Icons, which has no name.
 
-//One of them: its name, and the file or the text.
-class ResourceItemForm : public DialogForm {
-public:
-	ResourceItemForm(const ResourceFile *pFile, const ResourceItem &Item, bool bNew);
-	const ResourceItem &Item(void) const { return this->Edited; }	//After DIALOG_OK.
-
-private:
-	void OnBrowse(Component *pSender);
-	void OnOk(Component *pSender);
-
-	const ResourceFile *pFile;
-	ResourceItem Edited;
-	String OldName;				//It can stay as it is. Empty for a new one.
-	Label NameLabel;
-	TextBox NameBox;
-	Label ValueLabel;
-	TextBox PathBox;
-	Button BrowseButton;
-	TextEditor TextBoxes;		//For a string: it can have several lines.
-};
-
-class ResourcesForm : public DialogForm {
+class ResourcesForm : public ResourcesFormDesign {
 public:
 	ResourcesForm(ResourceFile *pFile);	//Only changed by OK.
-
-protected:
-	virtual void OnResize(void);
 
 private:
 	void Fill(int iSelect);
@@ -57,15 +33,6 @@ private:
 
 	ResourceFile *pFile;
 	ResourceFile Edited;
-	ListView List;
-	Button AddIconButton;
-	Button AddImageButton;
-	Button AddFileButton;
-	Button AddStringButton;
-	Button EditButton;
-	Button RemoveButton;
-	Picture Preview;
-	Label Info;					//What the picture is.
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

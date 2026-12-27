@@ -1,0 +1,47 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: QuickWatch
+ClientSize: [560, 360]
+MinimumSize: [400, 220]
+CanMinimize: false
+ShowInTaskbar: false
+AcceptButton: CalculateButton
+CancelButton: StopButton
+Controls:
+  ExpressionLabel:
+    Type: Label
+    Text: "Expression, also one that changes something, like iCount = 5:"
+    Location: [12, 12]
+  ExpressionBox:
+    Type: TextBox
+    Location: [12, 34]
+    Size: [536, 24]
+    MaxLength: 2000
+    Anchor: [Left, Top, Right]
+  Value:
+    Type: ValueList
+    Include: ValueList.h
+    Location: [12, 70]
+    Size: [536, 240]
+    Anchor: [Left, Top, Right, Bottom]
+  CalculateButton:
+    Type: Button
+    Text: "&Recalculate"
+    Location: [254, 322]
+    Size: [90, 26]
+    Anchor: [Right, Bottom]
+    Click: OnCalculate
+  AddWatchButton:
+    Type: Button
+    Text: "&Add watch"
+    Location: [356, 322]
+    Size: [90, 26]
+    Anchor: [Right, Bottom]
+    Click: OnAdd
+  StopButton:
+    Type: Button
+    Text: Close
+    Location: [458, 322]
+    Size: [90, 26]
+    Anchor: [Right, Bottom]
+    DialogResult: Cancel

@@ -1,0 +1,56 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Resource
+BorderStyle: Fixed
+ClientSize: [480, 270]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  # A file has its path in one line: the form is lower then.
+  NameLabel:
+    Type: Label
+    Text: "Name, as the code has it after Resources::"
+    Location: [12, 12]
+  NameBox:
+    Type: TextBox
+    Location: [12, 32]
+    Size: [456, 24]
+    MaxLength: 2000
+  ValueLabel:
+    Type: Label
+    Text: "Text:"
+    Location: [12, 66]
+  TextBoxes:
+    Type: TextEditor
+    Location: [12, 86]
+    Size: [456, 134]
+  PathBox:
+    Type: TextBox
+    Location: [12, 86]
+    Size: [364, 24]
+    MaxLength: 2000
+    Visible: false
+  BrowseButton:
+    Type: Button
+    Text: "&Browse..."
+    Location: [388, 86]
+    Size: [80, 24]
+    Visible: false
+    Click: OnBrowse
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [276, 232]
+    Size: [90, 26]
+    Anchor: [Right, Bottom]
+    Click: OnOk
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [378, 232]
+    Size: [90, 26]
+    DialogResult: Cancel
+    Anchor: [Right, Bottom]

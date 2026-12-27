@@ -12,10 +12,13 @@
 #include "Common/sprintf.H"
 #include "Common/Application/API.h"
 
-#include "../../Project/CodeFile.h"
+#include "Common/FormFiles/CodeFile.h"
 #include "DesignControls.h"
 #include "FormDesigner.h"
-#include "PropertyForms.h"
+#include "ColorForm.h"
+#include "IconForm.h"
+#include "LinesForm.h"
+#include "ShortcutForm.h"
 #include "PropertyPane.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -373,7 +376,7 @@ void PropertyPane::OnButton(Component *pSender)
 
 	if(pType && pType->eKind == PROPERTY_ICON)
 	{
-		IconForm Dialog(Now);
+		IconForm Dialog(this->pOwner->Directory(), Now);
 		if(Dialog.ShowDialog(this->FindForm()) == DIALOG_OK)
 		{
 			this->Apply(uRow, Dialog.Chosen());

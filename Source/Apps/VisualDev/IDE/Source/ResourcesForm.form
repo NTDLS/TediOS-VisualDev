@@ -1,0 +1,99 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Resources
+ClientSize: [680, 440]
+MinimumSize: [480, 360]
+CanMinimize: false
+ShowInTaskbar: false
+CancelButton: StopButton
+Controls:
+  Rows:
+    Type: ListView
+    Location: [12, 12]
+    Size: [534, 282]
+    Anchor: [Left, Top, Right, Bottom]
+    SelectedRowChanged: OnSelected
+    RowActivated: OnEdit
+    Columns:
+      NameColumn:
+        Text: Name
+        Width: 150
+      KindColumn:
+        Text: Kind
+        Width: 60
+      SizeColumn:
+        Text: Size
+        Width: 80
+        Right: true
+      ValueColumn:
+        Text: File or text
+  AddImageButton:
+    Type: Button
+    Text: Add &image...
+    Location: [558, 12]
+    Size: [110, 26]
+    Anchor: [Top, Right]
+    Click: OnAddImage
+  AddFileButton:
+    Type: Button
+    Text: Add &file...
+    Location: [558, 44]
+    Size: [110, 26]
+    Anchor: [Top, Right]
+    Click: OnAddFile
+  AddStringButton:
+    Type: Button
+    Text: Add &string...
+    Location: [558, 76]
+    Size: [110, 26]
+    Anchor: [Top, Right]
+    Click: OnAddString
+  AddIconButton:
+    Type: Button
+    Text: Add i&con...
+    Location: [558, 108]
+    Size: [110, 26]
+    Anchor: [Top, Right]
+    Click: OnAddIcon
+  EditButton:
+    Type: Button
+    Text: "&Edit..."
+    Location: [558, 152]
+    Size: [110, 26]
+    Anchor: [Top, Right]
+    Click: OnEdit
+  RemoveButton:
+    Type: Button
+    Text: "&Remove"
+    Location: [558, 184]
+    Size: [110, 26]
+    Anchor: [Top, Right]
+    Click: OnRemove
+  Preview:
+    Type: Picture
+    Location: [12, 306]
+    Size: [120, 84]
+    SizeMode: Center
+    Border: true
+    Anchor: [Left, Bottom]
+  # What the picture is.
+  Info:
+    Type: Label
+    Location: [144, 306]
+    Size: [524, 84]
+    AutoSize: false
+    Anchor: [Left, Right, Bottom]
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [476, 402]
+    Size: [90, 26]
+    Anchor: [Right, Bottom]
+    Click: OnOk
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [578, 402]
+    Size: [90, 26]
+    DialogResult: Cancel
+    Anchor: [Right, Bottom]

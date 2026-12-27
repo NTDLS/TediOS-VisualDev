@@ -1,0 +1,12 @@
+icon: [Icons/VisualDev_16.png, Icons/VisualDev_32.png]
+images:
+  # What the completion has found.
+  FunctionsKind: Icons/Functions_16.png
+  BoxKind: Icons/Box_16.png
+  CubesKind: Icons/Cubes_16.png
+  CodesKind: Icons/Codes_16.png
+  PropertiesKind: Icons/Properties_16.png
+  NumberFormatsKind: Icons/NumberFormats_16.png
+  CodeFileKind: Icons/CodeFile_16.png
+  FolderKind: Icons/Folder_16.png
+  TextKind: Icons/Text_16.png
