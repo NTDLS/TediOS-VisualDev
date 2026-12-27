@@ -287,8 +287,9 @@ that is `$name$` in the `layout`, and `_name_` on the disk.
 |---|---|
 | `Project` | `Project`: reads and writes the `.vdproj` file. Both applications compile it |
 | `Compiler` | `ProjectBuilder`. It uses the library [BuildTools](../Libraries/BuildTools.md), which runs compilers and knows what has changed |
-| `Debugger` | `Debugger`: breakpoints and steps, with [ProcessDebugger](../API/Debugging.md). `DebugFile` reads the debug information (DWARF 2 to 5) of an ELF file, and `ValueReader` calculates expressions |
 | `IDE` | `CodeServer` talks to `clangd`, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. `MainForm`, in five files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `DebugPane`, `ValueList`, `ProjectPane`, and the dialogs |
+
+The debugger is the library [Debugger](../Libraries/Debugger.md) of `TediOS-System`.
 
 To try a change without a new image, run `fileserv` on TediOS, which displays its address, and this on Windows:
 

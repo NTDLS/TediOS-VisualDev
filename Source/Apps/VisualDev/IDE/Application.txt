@@ -3,6 +3,3 @@ output Apps\VisualDev\IDE
 
 # What the compiler side also uses.
 sources ..\Project
-
-# The debugger.
-sources ..\Debugger

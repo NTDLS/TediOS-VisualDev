@@ -22,7 +22,7 @@
 #define READ_SIZE			16384
 #define POLL_WAITING		10		//Milliseconds, while somebody waits for an answer.
 #define POLL_IDLE			100
-#define MAX_CRASHES			3		//After that many without an answer, it is not started again until Stop().
+#define MAX_SERVER_CRASHES	3		//After that many without an answer, it is not started again until Stop().
 #define FIRST_QUESTION		1		//The number of the first message.
 #define MEMORY_FOR_HEADERS	((ui64)1024 * 1024 * 1024)	//With this much free, it keeps what it knows of the headers in memory. That is faster.
 #define SIZE_TEXT			"Content-Length: "
@@ -337,7 +337,7 @@ void CodeServer::Stop(void)
 bool CodeServer::Start(void)
 {
 	char sPath[APPLICATION_MAX_PATH];
-	if(this->uCrashes >= MAX_CRASHES || !FindSystemFile(CLANGD, sPath))
+	if(this->uCrashes >= MAX_SERVER_CRASHES || !FindSystemFile(CLANGD, sPath))
 	{
 		return false;
 	}
