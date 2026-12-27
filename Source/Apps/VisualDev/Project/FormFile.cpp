@@ -99,8 +99,15 @@ const CONTROLTYPE *FormFile::TypeOf(const FormItem &Item)
 	{
 		return ControlTypes::FormType();
 	}
-	const CONTROLTYPE *pType = ControlTypes::Find(Item.Type.Text());
+	const CONTROLTYPE *pType = Item.bPart ? ControlTypes::FindPart(Item.Type.Text()) : ControlTypes::Find(Item.Type.Text());
 	return pType ? pType : ControlTypes::CustomType();
+}
+
+bool FormFile::IsDocked(const FormItem &Item)
+{
+	const CONTROLTYPE *pType = TypeOf(Item);
+	return pType->bVisible && pType != ControlTypes::FormType() && (!ControlTypes::FindProperty(pType, "Location")
+		|| (Item.Type.Is("ToolBar") && !Item.Find("Location") && !Item.Find("Size")));
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -234,6 +241,13 @@ bool FormFile::CheckValue(const PROPERTYTYPE *pType, const String &Value, String
 				bOK = bOK && !ControlTypes::OptionConstant(pType, Parts[uPart].Text()).IsEmpty() && (!uPart || pType->eKind == PROPERTY_FLAGS);
 			}
 			*pWhy = Name + ((pType->eKind == PROPERTY_OPTION) ? "is one of " : "is any of ") + Joined(ControlTypes::OptionNames(pType), ", ") + ".";
+			break;
+		}
+		case PROPERTY_SHORTCUT:
+		{
+			String Ignored;
+			bOK = ControlTypes::ReadShortcut(Value, &Ignored, &Ignored);
+			*pWhy = Name + "needs a key, like F5, or Ctrl+S: one that types something only with Ctrl or Alt.";
 			break;
 		}
 		case PROPERTY_CHARACTER:
@@ -452,7 +466,46 @@ static bool ReadControls(const DataNode *pControls, FormComments *pComments, For
 	return true;
 }
 
-//The form, or a control with its properties.
+//The items of a menu, and so on. pType is what they are in.
+static bool ReadParts(const DataNode *pParts, const CONTROLTYPE *pType, FormComments *pComments, FormItem *pOut, String *pWhy, uint *pLine)
+{
+	if(pParts->Kind() != DATA_OBJECT && !(pParts->Kind() == DATA_VALUE && !pParts->Text()))
+	{
+		return Mistake(String(pType->sParts) + " needs names below it, each one with its properties, like \"First:\".", pParts->Line(), pWhy, pLine);
+	}
+	for(const DataNode *pNode = pParts->First(); pNode; pNode = pNode->Next())
+	{
+		FormItem Item;
+		Item.Name = pNode->Name();
+		Item.bPart = true;
+		Item.Type = pType->sPart;
+		Item.uLine = pNode->Line();
+		Item.Comment = pComments->Above(Item.uLine);
+		Item.Note = pComments->Behind(Item.uLine);
+		if(pNode->Kind() != DATA_OBJECT && !(pNode->Kind() == DATA_VALUE && !pNode->Text()))
+		{
+			return Mistake(Item.Name + " needs its properties below it.", pNode->Line(), pWhy, pLine);
+		}
+		const DataNode *pName = pNode->Child(WORD_TYPE);
+		if(pName)
+		{
+			Item.Type = pName->Text() ? pName->Text() : "";
+			if(!Item.Type.Is(pType->sPart) && !(pType->bSeparators && Item.Type.Is(TYPE_SEPARATOR)))
+			{
+				return Mistake(String(pType->sParts) + " can only have the type " + pType->sPart + (pType->bSeparators ? " or " TYPE_SEPARATOR "." : "."),
+					pName->Line(), pWhy, pLine);
+			}
+		}
+		if(!ReadItem(pNode, FormFile::TypeOf(Item), pComments, &Item, pWhy, pLine))
+		{
+			return false;
+		}
+		pOut->Children.Add(Item);
+	}
+	return true;
+}
+
+//The form, a control or a part, with its properties.
 static bool ReadItem(const DataNode *pItem, const CONTROLTYPE *pType, FormComments *pComments, FormItem *pOut, String *pWhy, uint *pLine)
 {
 	const bool bForm = pType == ControlTypes::FormType();
@@ -466,7 +519,7 @@ static bool ReadItem(const DataNode *pItem, const CONTROLTYPE *pType, FormCommen
 		}
 		const String Comment = pComments->Above(pNode->Line());
 		const String Note = pComments->Behind(pNode->Line());
-		if((Name.Is(WORD_TYPE) || Name.Is(WORD_INCLUDE)) && !bForm)
+		if((Name.Is(WORD_TYPE) || (Name.Is(WORD_INCLUDE) && !pOut->bPart)) && !bForm)
 		{
 			pOut->Comment += Comment + (Note.IsEmpty() ? String() : Note + "\n");
 		}
@@ -474,7 +527,7 @@ static bool ReadItem(const DataNode *pItem, const CONTROLTYPE *pType, FormCommen
 		{
 			continue;
 		}
-		if(Name.Is(WORD_INCLUDE) && !bForm)
+		if(Name.Is(WORD_INCLUDE) && !bForm && !pOut->bPart)
 		{
 			if(pNode->Kind() != DATA_VALUE || !pNode->Text())
 			{
@@ -491,6 +544,15 @@ static bool ReadItem(const DataNode *pItem, const CONTROLTYPE *pType, FormCommen
 			}
 			pOut->ControlsComment = Comment + (Note.IsEmpty() ? String() : Note + "\n");
 			if(!ReadControls(pNode, pComments, pOut, pWhy, pLine))
+			{
+				return false;
+			}
+			continue;
+		}
+		if(pType->sParts && Name.Is(pType->sParts))
+		{
+			pOut->ControlsComment = Comment + (Note.IsEmpty() ? String() : Note + "\n");
+			if(!ReadParts(pNode, pType, pComments, pOut, pWhy, pLine))
 			{
 				return false;
 			}
@@ -623,12 +685,14 @@ static void WriteItem(const FormItem &Item, const CONTROLTYPE *pType, const Stri
 		}
 		*pText += CommentLines(Property.Comment, Indent) + Indent + Property.Name + ": " + Value + Noted(Property.Note);
 	}
-	*pText += CommentLines(Item.ControlsComment, Indent) + (Item.Children.Count() ? Indent + WORD_CONTROLS ":\r\n" : String());
+	const char *sChildren = pType->sParts ? pType->sParts : WORD_CONTROLS;
+	*pText += CommentLines(Item.ControlsComment, Indent) + (Item.Children.Count() ? Indent + sChildren + ":\r\n" : String());
 	for(uint uChild = 0; uChild < Item.Children.Count(); uChild++)
 	{
 		const FormItem &Child = Item.Children[uChild];
 		*pText += CommentLines(Child.Comment, Indent + "  ") + Indent + "  " + Child.Name + ":" + Noted(Child.Note);
-		*pText += Indent + "    " WORD_TYPE ": " + Child.Type + "\r\n";
+		//A part has the usual type of its owner.
+		*pText += (Child.bPart && Child.Type.Is(pType->sPart)) ? String() : Indent + "    " WORD_TYPE ": " + Child.Type + "\r\n";
 		*pText += Child.Include.IsEmpty() ? String() : Indent + "    " WORD_INCLUDE ": " + CodeFile::Quote(Child.Include) + "\r\n";
 		WriteItem(Child, FormFile::TypeOf(Child), Indent + "    ", pText);
 	}
@@ -661,6 +725,10 @@ private:
 	bool Fail(const String &Text, uint uAtLine);						//Always false.
 	bool AddNames(const FormItem &Parent);								//Of all controls: a property can use one that comes later.
 	bool AddItem(const FormItem &Item, const CONTROLTYPE *pType, const String &Object, const String &Parent);
+	bool AddParts(const FormItem &Owner, const CONTROLTYPE *pType, const String &Object);
+	bool AddPart(const FormItem &Item, const String &Object);
+	bool AddHandlers(const FormItem &Item, const CONTROLTYPE *pType, const String &Object);
+	bool AddDocked(const FormItem &Item, const String &Parent, bool bOnForm);	//Puts it at its place. The usual ones are added with Add().
 	bool AddProperty(const FormItem &Item, const PROPERTYTYPE *pType, const FormProperty &Property, const String &Object);
 	bool AddHandler(const FormItem &Item, const FormProperty &Property, const String &Object);
 	bool Argument(const PROPERTYTYPE *pType, const FormProperty &Property, String *pOut);	//As C++, after it was checked.
@@ -669,7 +737,9 @@ private:
 	String Resources;
 	ResourceFile Images;
 	bool bResources;			//They are used, and Images has them.
-	StringSet Names;			//Of the controls.
+	StringSet Names;			//Of the controls and their parts.
+	StringSet Bars;				//The types of which a form can only have one, that it has.
+	String LastBar;				//The ToolBar on the form that the next one is below, empty if there is none.
 	StringSet Includes;
 	StringSet Handlers;
 	String Members;
@@ -699,7 +769,7 @@ bool FormGenerator::AddNames(const FormItem &Parent)
 		}
 		if(!this->Names.Add(Item.Name.Text()))
 		{
-			return this->Fail(String("There are two controls ") + Item.Name + ".", Item.uLine);
+			return this->Fail(Item.bPart ? String("There is another ") + Item.Name + " on this form." : String("There are two controls ") + Item.Name + ".", Item.uLine);
 		}
 		if(!this->AddNames(Item))
 		{
@@ -739,8 +809,22 @@ bool FormGenerator::Argument(const PROPERTYTYPE *pType, const FormProperty &Prop
 			*pOut = Value.Is("'") ? String("'\\''") : Value.Is("\\") ? String("'\\\\'") : String("'") + Value + "'";
 			return true;
 		case PROPERTY_CONTROL:
+		{
 			*pOut = String("&this->") + Value;
-			return this->pForm->Find(Value.Text()) || this->Fail(Name + "needs the name of a control of this form. There is no " + Value + ".", Property.uLine);
+			const FormItem *pOther = this->pForm->Find(Value.Text());
+			if(!pOther)
+			{
+				return this->Fail(Name + "needs the name of a control of this form. There is no " + Value + ".", Property.uLine);
+			}
+			//One of the application can inherit from it.
+			return pOther->Type.Is(pType->sOptions) || FormFile::TypeOf(*pOther) == ControlTypes::CustomType()
+				|| this->Fail(Name + "needs a " + pType->sOptions + ", and " + Value + " is a " + pOther->Type + ".", Property.uLine);
+		}
+		case PROPERTY_ICON:
+			*pOut = String("Icons::Get(") + CodeFile::Quote(Value, true) + ")";
+			return true;
+		case PROPERTY_SHORTCUT:
+			return ControlTypes::ReadShortcut(Value, &Reason, pOut);
 		case PROPERTY_IMAGE:
 		{
 			if(this->Resources.IsEmpty())
@@ -795,6 +879,11 @@ bool FormGenerator::AddProperty(const FormItem &Item, const PROPERTYTYPE *pType,
 		this->Ending += Value.Is("true") ? String("\t") + Object + "Start();\r\n" : String();
 		return true;
 	}
+	if(pType->eKind == PROPERTY_ICON)
+	{
+		this->Body += String("\t") + Object + "SetImage(" + Value + ");\r\n";
+		return !Item.Find("Image") || this->Fail(Item.Name + " can have an Icon or an Image, not both.", Property.uLine);
+	}
 	//Both at once, at the place of the first one.
 	const FormProperty *pLocation = Item.Find("Location");
 	const FormProperty *pSize = Item.Find("Size");
@@ -822,6 +911,132 @@ bool FormGenerator::AddHandler(const FormItem &Item, const FormProperty &Propert
 	return true;
 }
 
+bool FormGenerator::AddHandlers(const FormItem &Item, const CONTROLTYPE *pType, const String &Object)
+{
+	for(uint uProperty = 0; uProperty < Item.Properties.Count(); uProperty++)
+	{
+		const FormProperty &Property = Item.Properties[uProperty];
+		if(ControlTypes::HasEvent(pType, Property.Name.Text()) && !this->AddHandler(Item, Property, Object))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+//Object: how the functions of the owner are called.
+bool FormGenerator::AddPart(const FormItem &Item, const String &Object)
+{
+	const CONTROLTYPE *pType = FormFile::TypeOf(Item);
+	const String Member = String("this->") + Item.Name;
+	const String New = String("\t") + Member + " = " + Object;
+	const String Text = CodeFile::Quote(Item.Value("Text"), true);
+	if(Item.Type.Is(TYPE_SEPARATOR))
+	{
+		this->Body += String("\t") + Object + "AddSeparator();\r\n";
+		return true;
+	}
+	//All values are checked here, also those that are not set by a function of their own.
+	const List<const PROPERTYTYPE *> Properties = ControlTypes::Properties(pType);
+	List<String> Values;
+	for(uint uProperty = 0; uProperty < Properties.Count(); uProperty++)
+	{
+		const FormProperty *pProperty = Item.Find(Properties[uProperty]->sName);
+		String Value(Properties[uProperty]->sDefault ? Properties[uProperty]->sDefault : "");
+		if(pProperty && !this->Argument(Properties[uProperty], *pProperty, &Value))
+		{
+			return false;
+		}
+		Values.Add(Value);
+	}
+	uint uSet = 1;					//The first property that is set after the part is there.
+	const char *sMember = "int ";	//Its index.
+	if(Item.Type.Is("Menu"))
+	{
+		sMember = "ContextMenu *";
+		this->Body += New + "Add(" + Text + ");\r\n";
+	}
+	else if(Item.Type.Is("MenuItem"))
+	{
+		sMember = "MenuItem *";
+		this->Body += New + "Add(" + Text + ");\r\n";
+	}
+	else if(Item.Type.Is("ToolBarButton"))
+	{
+		sMember = "ToolBarButton *";
+		if(Item.Find("Icon") && Item.Find("Image"))
+		{
+			return this->Fail(Item.Name + " can have an Icon or an Image, not both.", Item.Find("Icon")->uLine);
+		}
+		const String Picture = Item.Find("Image") ? Values[1] : Item.Find("Icon") ? CodeFile::Quote(Item.Value("Icon"), true) : String("(const Image *)NULL");
+		this->Body += New + "Add(" + Picture + ", " + CodeFile::Quote(Item.Value("Hint"), true) + ");\r\n";
+		uSet = 3;
+	}
+	else if(Item.Type.Is("StatusBarPanel"))
+	{
+		this->Body += New + "AddPanel(" + Values[1] + ");\r\n";
+		this->Body += Item.Find("Text") ? String("\t") + Object + "SetPanelText(" + Member + ", " + Text + ");\r\n" : String();
+		uSet = Properties.Count();
+	}
+	else{
+		const bool bRight = Item.Value("Right").Is("true");
+		this->Body += New + "AddColumn(" + Text + ", " + Values[1] + (bRight ? ", true);\r\n" : ");\r\n");
+		this->Body += Item.Value("Units").Is("true") ? String("\t") + Object + "SetColumnUnits(" + Member + ");\r\n" : String();
+		this->Body += Item.Value("Editable").Is("true") ? String("\t") + Object + "SetEditable(" + Member + ", true);\r\n" : String();
+		uSet = Properties.Count();
+	}
+	this->Members += String("\t") + sMember + Item.Name + ";\r\n";
+	for(; uSet < Properties.Count(); uSet++)
+	{
+		const FormProperty *pProperty = Item.Find(Properties[uSet]->sName);
+		if(pProperty && !this->AddProperty(Item, Properties[uSet], *pProperty, Member + "->"))
+		{
+			return false;
+		}
+	}
+	const bool bSubMenu = Item.Type.Is("MenuItem") && Item.Children.Count();
+	this->Body += bSubMenu ? String("\t") + Member + "->AddSubMenu();\r\n" : String();
+	return this->AddHandlers(Item, pType, Member + "->") && this->AddParts(Item, pType, Member + (bSubMenu ? "->SubMenu()->" : "->"));
+}
+
+bool FormGenerator::AddParts(const FormItem &Owner, const CONTROLTYPE *pType, const String &Object)
+{
+	for(uint uPart = 0; uPart < Owner.Children.Count() && pType->sParts; uPart++)
+	{
+		if(pType->uMaxParts && uPart == pType->uMaxParts)
+		{
+			char sCount[16];
+			snprintf(sCount, sizeof(sCount), "%u ", pType->uMaxParts);
+			return this->Fail(String("A ") + Owner.Type + " can not have more than " + sCount + pType->sParts + ".", Owner.Children[uPart].uLine);
+		}
+		if(!this->AddPart(Owner.Children[uPart], Object))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool FormGenerator::AddDocked(const FormItem &Item, const String &Parent, bool bOnForm)
+{
+	const String Member = String("this->") + Item.Name;
+	if(!Item.Type.Is("ToolBar"))
+	{
+		if(!bOnForm)
+		{
+			return this->Fail(String("A ") + Item.Type + " can only be on the form itself, not on a Panel.", Item.uLine);
+		}
+		this->Body += String("\t") + Parent + "Set" + Item.Type + "(&" + Member + ");\r\n";
+		return this->Bars.Add(Item.Type.Text()) || this->Fail(String("A form can only have one ") + Item.Type + ".", Item.uLine);
+	}
+	const String Top = !bOnForm ? String("0") : this->LastBar.IsEmpty() ? Parent + "ContentRect().iY" : this->LastBar + ".Bounds().Bottom()";
+	this->Body += String("\t") + Parent + "Add(&" + Member + ");\r\n";
+	this->Body += String("\t") + Member + ".SetBounds(0, " + Top + ", " + Parent + "ClientWidth(), TOOLBAR_DEFAULT_HEIGHT);\r\n";
+	this->Body += Item.Find("Anchor") ? String() : String("\t") + Member + ".SetAnchor(ANCHOR_LEFT | ANCHOR_TOP | ANCHOR_RIGHT);\r\n";
+	this->LastBar = bOnForm ? Member : this->LastBar;
+	return true;
+}
+
 //Object: how its functions are called, "this->" for the form. Parent: the same for what it is on, empty for the form.
 bool FormGenerator::AddItem(const FormItem &Item, const CONTROLTYPE *pType, const String &Object, const String &Parent)
 {
@@ -838,13 +1053,35 @@ bool FormGenerator::AddItem(const FormItem &Item, const CONTROLTYPE *pType, cons
 			return false;
 		}
 	}
-	if(!Parent.IsEmpty() && pType->bVisible)
+	if(!this->AddParts(Item, pType, Object))
+	{
+		return false;
+	}
+	if(FormFile::IsDocked(Item))
+	{
+		if(!this->AddDocked(Item, Parent, Parent.Is("this->")))
+		{
+			return false;
+		}
+	}
+	else if(!Parent.IsEmpty() && pType->bVisible)
 	{
 		this->Body += String("\t") + Parent + "Add(&this->" + Item.Name + ");\r\n";
 	}
-	for(uint uChild = 0; uChild < Item.Children.Count(); uChild++)
+	//The main menu and the status bar come first: a tool bar is below the one, and the code sees what they leave.
+	List<uint> Order;
+	for(uint uPlace = 0; uPlace < 2 * Item.Children.Count() && !pType->sParts; uPlace++)
 	{
-		const FormItem &Child = Item.Children[uChild];
+		const FormItem &Child = Item.Children[uPlace % Item.Children.Count()];
+		const bool bBar = FormFile::IsDocked(Child) && !Child.Type.Is("ToolBar");
+		if(bBar == (uPlace < Item.Children.Count()))
+		{
+			Order.Add(uPlace % Item.Children.Count());
+		}
+	}
+	for(uint uChild = 0; uChild < Order.Count(); uChild++)
+	{
+		const FormItem &Child = Item.Children[Order[uChild]];
 		this->Members += String("\t") + Child.Type + " " + Child.Name + ";\r\n";
 		this->Body += "\r\n";
 		if(!this->AddItem(Child, FormFile::TypeOf(Child), String("this->") + Child.Name + ".", Object))
@@ -866,15 +1103,7 @@ bool FormGenerator::AddItem(const FormItem &Item, const CONTROLTYPE *pType, cons
 			}
 		}
 	}
-	for(uint uProperty = 0; uProperty < Item.Properties.Count(); uProperty++)
-	{
-		const FormProperty &Property = Item.Properties[uProperty];
-		if(ControlTypes::HasEvent(pType, Property.Name.Text()) && !this->AddHandler(Item, Property, Object))
-		{
-			return false;
-		}
-	}
-	return true;
+	return this->AddHandlers(Item, pType, Object);
 }
 
 bool FormGenerator::Run(String *pWhy, uint *pLine)

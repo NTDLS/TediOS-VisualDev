@@ -9,6 +9,7 @@
 
 #include "Common/STDLib.H"
 #include "Common/String.H"
+#include "Common/sprintf.H"
 #include "Common/Application/API.h"
 
 #include "ControlTypes.h"
@@ -31,6 +32,7 @@ static const PROPERTYTYPE gCommon[] = {
 	{ "TabStop", PROPERTY_BOOL, NULL, NULL },
 	{ "AllowDrop", PROPERTY_BOOL, NULL, "false" },
 	{ "AllowDropFiles", PROPERTY_BOOL, NULL, "false" },
+	{ "ContextMenu", PROPERTY_CONTROL, "ContextMenu", NULL },
 	LAST_PROPERTY
 };
 #define COMMON_EVENTS	"Click DoubleClick TextChanged Resize GotFocus LostFocus ItemDrag DragOver DragLeave DragDrop"
@@ -50,14 +52,16 @@ static const PROPERTYTYPE gForm[] = {
 	{ "ForeColor", PROPERTY_COLOR, NULL, "COLOR_TEXT" },
 	{ "AllowDrop", PROPERTY_BOOL, NULL, "false" },
 	{ "AllowDropFiles", PROPERTY_BOOL, NULL, "false" },
-	{ "AcceptButton", PROPERTY_CONTROL, NULL, NULL },
-	{ "CancelButton", PROPERTY_CONTROL, NULL, NULL },
+	{ "AcceptButton", PROPERTY_CONTROL, "Button", NULL },
+	{ "CancelButton", PROPERTY_CONTROL, "Button", NULL },
+	{ "ContextMenu", PROPERTY_CONTROL, "ContextMenu", NULL },
 	LAST_PROPERTY
 };
 
 static const PROPERTYTYPE gNone[] = { LAST_PROPERTY };
 
 static const PROPERTYTYPE gButton[] = {
+	{ "Icon", PROPERTY_ICON, NULL, NULL },
 	{ "Image", PROPERTY_IMAGE, NULL, NULL },
 	{ "DialogResult", PROPERTY_OPTION, DIALOG_OPTIONS, "None" },
 	LAST_PROPERTY
@@ -189,34 +193,98 @@ static const PROPERTYTYPE gTreeView[] = {
 	LAST_PROPERTY
 };
 
-static const CONTROLTYPE gFormType = { "Form", gForm, "Closed Activated Deactivated", true, true };
-static const CONTROLTYPE gCustomType = { "", gNone, "", false, true };
+//The parts:
+
+static const PROPERTYTYPE gMenu[] = {
+	{ "Text", PROPERTY_TEXT, NULL, NULL },
+	LAST_PROPERTY
+};
+
+static const PROPERTYTYPE gMenuItem[] = {
+	{ "Text", PROPERTY_TEXT, NULL, NULL },
+	{ "Shortcut", PROPERTY_SHORTCUT, NULL, NULL },
+	{ "Icon", PROPERTY_ICON, NULL, NULL },
+	{ "Image", PROPERTY_IMAGE, NULL, NULL },
+	{ "Checked", PROPERTY_BOOL, NULL, "false" },
+	{ "Enabled", PROPERTY_BOOL, NULL, "true" },
+	LAST_PROPERTY
+};
+
+static const PROPERTYTYPE gToolBarButton[] = {
+	{ "Icon", PROPERTY_ICON, NULL, NULL },
+	{ "Image", PROPERTY_IMAGE, NULL, NULL },
+	{ "Hint", PROPERTY_TEXT, NULL, NULL },
+	{ "Enabled", PROPERTY_BOOL, NULL, "true" },
+	LAST_PROPERTY
+};
+
+static const PROPERTYTYPE gStatusBarPanel[] = {
+	{ "Text", PROPERTY_TEXT, NULL, NULL },
+	{ "Width", PROPERTY_NUMBER, NULL, "100" },
+	LAST_PROPERTY
+};
+
+static const PROPERTYTYPE gListViewColumn[] = {
+	{ "Text", PROPERTY_TEXT, NULL, NULL },
+	{ "Width", PROPERTY_NUMBER, NULL, "0" },
+	{ "Right", PROPERTY_BOOL, NULL, "false" },
+	{ "Units", PROPERTY_BOOL, NULL, "false" },
+	LAST_PROPERTY
+};
+
+static const PROPERTYTYPE gTreeListColumn[] = {
+	{ "Text", PROPERTY_TEXT, NULL, NULL },
+	{ "Width", PROPERTY_NUMBER, NULL, "0" },
+	{ "Editable", PROPERTY_BOOL, NULL, "false" },
+	LAST_PROPERTY
+};
+
+#define NO_PARTS		NULL, NULL, NULL, false, 0
+#define MENU_ITEMS		"Items", "MenuItem", true, 0
+
+static const CONTROLTYPE gFormType = { "Form", gForm, "Closed Activated Deactivated", true, true, NO_PARTS };
+static const CONTROLTYPE gCustomType = { "", gNone, "", false, true, NO_PARTS };
+
+static const CONTROLTYPE gPartTypes[] = {
+	{ "Menu", gMenu, "Opening", false, false, NULL, MENU_ITEMS },
+	{ "MenuItem", gMenuItem, "Click", false, false, NULL, MENU_ITEMS },
+	{ "ToolBarButton", gToolBarButton, "Click", false, false, NO_PARTS },
+	{ "StatusBarPanel", gStatusBarPanel, "", false, false, NO_PARTS },
+	{ "ListViewColumn", gListViewColumn, "", false, false, NO_PARTS },
+	{ "TreeListColumn", gTreeListColumn, "", false, false, NO_PARTS },
+	{ TYPE_SEPARATOR, gNone, "", false, false, NO_PARTS }
+};
+#define PART_COUNT		(sizeof(gPartTypes) / sizeof(gPartTypes[0]))
 
 static const CONTROLTYPE gTypes[] = {
-	{ "Button", gButton, "", false, true },
-	{ "CheckBox", gCheckBox, "CheckedChanged", false, true },
-	{ "ColorPicker", gColorPicker, "ColorChanged", false, true },
-	{ "ComboBox", gComboBox, "SelectedIndexChanged", false, true },
-	{ "ConsoleView", gNone, "Ended", false, true },
-	{ "DataGrid", gNone, "SelectedCellChanged CellActivated SortClicked", false, true },
-	{ "ImageBox", gImageBox, "ZoomChanged", false, true },
-	{ "Label", gLabel, "", false, true },
-	{ "LineChart", gLineChart, "", false, true },
-	{ "ListBox", gListBox, "SelectedIndexChanged ItemActivated", false, true },
-	{ "ListView", gListView, "SelectedRowChanged RowActivated RowCheckChanged SortClicked ColumnResized", false, true },
-	{ "Panel", gPanel, "", true, true },
-	{ "Picture", gPicture, "", false, true },
-	{ "ProgressBar", gProgressBar, "", false, true },
-	{ "RadioButton", gRadioButton, "CheckedChanged", false, true },
-	{ "ScrollBar", gScrollBar, "Scroll", false, true },
-	{ "Slider", gSlider, "Changed Chosen", false, true },
-	{ "Splitter", gSplitter, "Moved", false, true },
-	{ "TabStrip", gTabStrip, "SelectedIndexChanged CloseClicked", false, true },
-	{ "TextBox", gTextBox, "", false, true },
-	{ "TextEditor", gTextEditor, "CursorMoved Changed", false, true },
-	{ "Timer", gTimer, "Tick", false, false },
-	{ "TreeList", gNone, "SelectedRowChanged RowActivated RowToggled CellEdited", false, true },
-	{ "TreeView", gTreeView, "AfterSelect BeforeExpand NodeActivated", false, true }
+	{ "Button", gButton, "", false, true, NO_PARTS },
+	{ "CheckBox", gCheckBox, "CheckedChanged", false, true, NO_PARTS },
+	{ "ColorPicker", gColorPicker, "ColorChanged", false, true, NO_PARTS },
+	{ "ComboBox", gComboBox, "SelectedIndexChanged", false, true, NO_PARTS },
+	{ "ConsoleView", gNone, "Ended", false, true, NO_PARTS },
+	{ "ContextMenu", gNone, "Opening", false, false, NULL, MENU_ITEMS },
+	{ "DataGrid", gNone, "SelectedCellChanged CellActivated SortClicked", false, true, NO_PARTS },
+	{ "ImageBox", gImageBox, "ZoomChanged", false, true, NO_PARTS },
+	{ "Label", gLabel, "", false, true, NO_PARTS },
+	{ "LineChart", gLineChart, "", false, true, NO_PARTS },
+	{ "ListBox", gListBox, "SelectedIndexChanged ItemActivated", false, true, NO_PARTS },
+	{ "ListView", gListView, "SelectedRowChanged RowActivated RowCheckChanged SortClicked ColumnResized", false, true, NULL, "Columns", "ListViewColumn", false, 10 },
+	{ "MainMenu", gNone, "", false, true, "Text Location Size Anchor TabStop", "Items", "Menu", false, 12 },
+	{ "Panel", gPanel, "", true, true, NO_PARTS },
+	{ "Picture", gPicture, "", false, true, NO_PARTS },
+	{ "ProgressBar", gProgressBar, "", false, true, NO_PARTS },
+	{ "RadioButton", gRadioButton, "CheckedChanged", false, true, NO_PARTS },
+	{ "ScrollBar", gScrollBar, "Scroll", false, true, NO_PARTS },
+	{ "Slider", gSlider, "Changed Chosen", false, true, NO_PARTS },
+	{ "Splitter", gSplitter, "Moved", false, true, NO_PARTS },
+	{ "StatusBar", gNone, "", false, true, "Location Size Anchor TabStop", "Panels", "StatusBarPanel", false, 6 },
+	{ "TabStrip", gTabStrip, "SelectedIndexChanged CloseClicked", false, true, NO_PARTS },
+	{ "TextBox", gTextBox, "", false, true, NO_PARTS },
+	{ "TextEditor", gTextEditor, "CursorMoved Changed", false, true, NO_PARTS },
+	{ "Timer", gTimer, "Tick", false, false, NO_PARTS },
+	{ "ToolBar", gNone, "HintChanged", false, true, "Text TabStop", "Buttons", "ToolBarButton", true, 0 },
+	{ "TreeList", gNone, "SelectedRowChanged RowActivated RowToggled CellEdited ButtonClicked", false, true, NULL, "Columns", "TreeListColumn", false, 6 },
+	{ "TreeView", gTreeView, "AfterSelect BeforeExpand NodeActivated", false, true, NO_PARTS }
 };
 #define TYPE_COUNT		(sizeof(gTypes) / sizeof(gTypes[0]))
 
@@ -229,13 +297,23 @@ static const char gReserved[] = "Activate Activated Add AllowDrop AllowDropFiles
 	" ClickMenu ClientHeight ClientRect ClientWidth Close Closed Contains ContentRect Control Deactivated DialogResult DoDragDrop DoDragFiles Dock DoubleClick"
 	" DragButton DragDrop DragEffect DragFileCount DragFiles DragLeave DragModifiers DragOver DragSource DragX DragY Enabled FindForm Focus Focused ForeColor"
 	" Form FormState FormX FormY GetContextMenu GotFocus Height Invalidate IsActive IsBusy IsDrawnActive IsMouseOver IsOpen IsPressed IsShown ItemDrag"
-	" Left LostFocus Maximize Minimize MouseThrough OnClick OnClosed OnClosing OnConsoleChanged OnDescribe OnDesktopChanged OnDoubleClick"
+	" Left LostFocus Maximize MenuItem Minimize MouseThrough OnClick OnClosed OnClosing OnConsoleChanged OnDescribe OnDesktopChanged OnDoubleClick"
 	" OnDragLeave OnDragOver OnFontChanged OnGotFocus OnKeyDown OnLostFocus OnMnemonic OnMouseDown OnMouseEnter OnMouseLeave OnMouseMove OnMouseUp"
 	" OnMouseWheel OnPaint OnResize OnScreenSize OnSystemKey OnTextChanged Parent PerformClick Remove Resize Restore SetAcceptButton SetAllowDrop"
 	" SetAllowDropFiles SetAnchor SetBackColor SetBorderStyle SetBounds SetCanActivate SetCanClose SetCanMaximize SetCanMinimize SetCancelButton"
 	" SetClientSize SetContextMenu SetDialogResult SetDragEffect SetDragText SetEnabled SetForeColor SetLayer SetLocation SetMainMenu SetMinimumSize"
 	" SetMouseOwner SetMouseThrough SetShowInTaskbar SetSize SetStatusBar SetTabStop SetTag SetText SetVisible Show ShowDialog ShowsFocus TabStop Tag"
-	" TakesKey Text TextChanged Top TypeName Visible Width";
+	" TakesKey Text TextChanged ToolBarButton Top TypeName Visible Width";
+
+//The keys of a shortcut, as MenuItem::ShortcutText() has them. Those after the empty one are other names of keys that are there already.
+static const struct { const char *sName; const char *sCode; } gKeys[] = {
+	{ "Left", "KEY_ARROWLEFT" }, { "Right", "KEY_ARROWRIGHT" }, { "Up", "KEY_ARROWUP" }, { "Down", "KEY_ARROWDOWN" },
+	{ "Home", "KEY_HOME" }, { "End", "KEY_END" }, { "PgUp", "KEY_PAGEUP" }, { "PgDn", "KEY_PAGEDOWN" }, { "Del", "KEY_DELETE" }, { "Ins", "KEY_INSERT" },
+	{ "Space", "KEY_SPACE" }, { "Enter", "KEY_RETURN" }, { "Backspace", "KEY_BACKSPACE" }, { "Tab", "KEY_TAB" }, { "Break", "KEY_BREAK" },
+	{ "[", "KEY_BRACKET_LEFT" }, { "]", "KEY_BRACKET_RIGHT" }, { "-", "KEY_MINUS" }, { "", "" },
+	{ "PageUp", "KEY_PAGEUP" }, { "PageDown", "KEY_PAGEDOWN" }, { "Delete", "KEY_DELETE" }, { "Insert", "KEY_INSERT" }, { "Return", "KEY_RETURN" }
+};
+#define KEY_COUNT		(sizeof(gKeys) / sizeof(gKeys[0]))
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -288,6 +366,18 @@ const CONTROLTYPE *ControlTypes::Find(const char *sName)
 	return NULL;
 }
 
+const CONTROLTYPE *ControlTypes::FindPart(const char *sName)
+{
+	for(uint uType = 0; uType < PART_COUNT; uType++)
+	{
+		if(strcmp(gPartTypes[uType].sName, sName) == 0)
+		{
+			return &gPartTypes[uType];
+		}
+	}
+	return NULL;
+}
+
 const CONTROLTYPE *ControlTypes::FormType(void)
 {
 	return &gFormType;
@@ -310,7 +400,10 @@ List<const PROPERTYTYPE *> ControlTypes::Properties(const CONTROLTYPE *pType)
 	//The place of a form is on the desktop, so its list has all that it needs.
 	for(const PROPERTYTYPE *pProperty = gCommon; pProperty->sName && pType->bVisible && pType != &gFormType; pProperty++)
 	{
-		All.Add(pProperty);
+		if(!pType->sWithout || !HasWord(pType->sWithout, pProperty->sName))
+		{
+			All.Add(pProperty);
+		}
 	}
 	return All;
 }
@@ -370,6 +463,95 @@ String ControlTypes::OptionConstant(const PROPERTYTYPE *pProperty, const char *s
 bool ControlTypes::IsColorName(const char *sName)
 {
 	return HasWord(gColors, sName);
+}
+
+//The code of a key, empty if there is no such key. *pName is how it is written.
+static String KeyCode(const String &Key, String *pName)
+{
+	const char cFirst = ToUpper(Key.Text()[0]);
+	const bool bLetter = cFirst >= 'A' && cFirst <= 'Z';
+	const bool bDigit = cFirst >= '0' && cFirst <= '9';
+	if(Key.Length() == 1 && (bLetter || bDigit))
+	{
+		*pName = String(&cFirst, 1);
+		return String("KEY_") + *pName;
+	}
+	const int iNumber = atoi(Key.Text() + (cFirst == 'F' ? 1 : 0));
+	char sNumber[16];
+	snprintf(sNumber, sizeof(sNumber), "F%d", iNumber);
+	if(iNumber >= 1 && iNumber <= 12 && Key.IsSameName(sNumber))
+	{
+		*pName = sNumber;
+		return String("KEY_") + sNumber;
+	}
+	for(uint uKey = 0; uKey < KEY_COUNT && !Key.IsEmpty(); uKey++)
+	{
+		if(!Key.IsSameName(gKeys[uKey].sName))
+		{
+			continue;
+		}
+		uint uFirst = 0;		//The one with the same code has the name that is displayed.
+		while(strcmp(gKeys[uFirst].sCode, gKeys[uKey].sCode) != 0)
+		{
+			uFirst++;
+		}
+		*pName = gKeys[uFirst].sName;
+		return gKeys[uKey].sCode;
+	}
+	return String();
+}
+
+bool ControlTypes::ReadShortcut(const String &Text, String *pName, String *pCode)
+{
+	static const struct { const char *sName; const char *sCode; } gModifiers[] = { { "Ctrl", "KEYMOD_CTRL" }, { "Alt", "KEYMOD_ALT" }, { "Shift", "KEYMOD_SHIFT" } };
+	bool bHas[3] = { false, false, false };
+	String Part;
+	String Key;
+	for(const char *sText = Text.Text(); ; sText++)
+	{
+		if(*sText && *sText != '+')
+		{
+			Part += (*sText != ' ') ? String(sText, 1) : String();
+			continue;
+		}
+		if(!*sText)
+		{
+			Key = Part;
+			break;
+		}
+		int iModifier = 0;
+		while(iModifier < 3 && !Part.IsSameName(gModifiers[iModifier].sName))
+		{
+			iModifier++;
+		}
+		if(iModifier == 3)
+		{
+			return false;
+		}
+		bHas[iModifier] = true;
+		Part = String();
+	}
+	String Name;
+	const String Code = KeyCode(Key, &Name);
+	//One that types something needs Ctrl or Alt: otherwise nobody could type it any more.
+	const bool bTypes = Name.Length() == 1 || Name.Is("Space") || Name.Is("Enter") || Name.Is("Backspace") || Name.Is("Tab");
+	if(Code.IsEmpty() || (bTypes && !bHas[0] && !bHas[1]))
+	{
+		return false;
+	}
+	*pName = String();
+	String Modifiers;
+	for(int iModifier = 0; iModifier < 3; iModifier++)
+	{
+		if(bHas[iModifier])
+		{
+			*pName += String(gModifiers[iModifier].sName) + "+";
+			Modifiers += String(Modifiers.IsEmpty() ? "" : " | ") + gModifiers[iModifier].sCode;
+		}
+	}
+	*pName += Name;
+	*pCode = Code + ", " + (Modifiers.IsEmpty() ? String("0") : Modifiers);
+	return true;
 }
 
 bool ControlTypes::IsReserved(const char *sName)

@@ -14,6 +14,15 @@
                 Text: "&Hello"
                 Location: [20, 60]
                 Click: OnHello
+              Menu:
+                Type: MainMenu
+                Items:
+                  FileMenu:
+                    Text: "&File"
+                    Items:
+                      ExitItem:
+                        Text: "E&xit"
+                        Click: OnExit
 
         ControlTypes.h says which properties and events there are.
 */
@@ -38,10 +47,10 @@ public:
 	String Note;			//The comment behind it, with its #.
 };
 
-//The form, or one of its controls.
+//The form, one of its controls, or a part of a control, like an item of a menu.
 class FormItem {
 public:
-	FormItem(void) { this->uLine = 0; }
+	FormItem(void) { this->bPart = false; this->uLine = 0; }
 
 	const FormProperty *Find(const char *sProperty) const;	//NULL if it is not set.
 	String Value(const char *sProperty) const;				//Empty if it is not set.
@@ -49,13 +58,14 @@ public:
 
 	String Name;
 	String Type;
+	bool bPart;				//The Type is one of ControlTypes::FindPart().
 	String Include;			//The header of a control that is not one of the Forms library.
 	List<FormProperty> Properties;
-	List<FormItem> Children;	//In the order of Tab.
+	List<FormItem> Children;	//The controls on it in the order of Tab, or its parts.
 	uint uLine;
 	String Comment;				//As in FormProperty.
 	String Note;
-	String ControlsComment;		//Above "Controls:".
+	String ControlsComment;		//Above "Controls:", or "Items:" and so on.
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -76,12 +86,13 @@ public:
 	String HeaderPath(void) const;						//Of what is made.
 	String SourcePath(void) const;
 
-	FormItem *Find(const char *sName);					//A control, also one in a Panel. NULL if there is none.
+	FormItem *Find(const char *sName);					//A control, also one in a Panel, or a part. NULL if there is none.
 	const FormItem *Find(const char *sName) const;
-	FormItem *ParentOf(const char *sName, uint *pIndex);	//The form, or the Panel that it is in, and its place there. NULL if there is none.
-	List<String> Names(void) const;						//Of all controls, each one before those in it.
+	FormItem *ParentOf(const char *sName, uint *pIndex);	//The form, or the Panel, menu and so on that it is in, and its place there. NULL if there is none.
+	List<String> Names(void) const;						//Of all controls and parts, each one before those in it.
 
 	static const CONTROLTYPE *TypeOf(const FormItem &Item);	//Also for the form, and CustomType() for what is not one of the Forms library.
+	static bool IsDocked(const FormItem &Item);				//The form gives it its place, like the main menu. A ToolBar without a Location and Size is below that.
 	//Whether it can be that, false with the reason. Images and controls are only checked by Generate().
 	static bool CheckValue(const PROPERTYTYPE *pType, const String &Value, String *pWhy);
 	bool CheckName(const String &Name, const String &Type, String *pWhy) const;		//Not whether another control has it.
