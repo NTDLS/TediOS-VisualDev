@@ -16,8 +16,8 @@
 #include "Common/BuildTools/Files.h"
 #include "Common/BuildTools/ObjectState.h"
 #include "ProjectBuilder.h"
-#include "../../Project/ResourceFile.h"
-#include "../../Project/FormFile.h"
+#include "Common/FormFiles/ResourceFile.h"
+#include "Common/FormFiles/FormFile.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -173,7 +173,7 @@ bool ProjectBuilder::AddResources(const String &Relative, bool bGenerate)
 	String Why;
 	uint uLine = 0;
 	Resources.Start(this->pProject->FullPath(Relative));
-	const bool bOK = !bGenerate || (Resources.Load(Resources.Path, &Why, &uLine) && Resources.Generate(&Why, &uLine));
+	const bool bOK = !bGenerate || (Resources.Load(Resources.Path, &Why, &uLine) && Resources.Generate(CODEOPTIONS(), &Why, &uLine));
 	return this->AddMade(Relative, Resources.SourcePath(), bOK, Why, uLine);
 }
 
@@ -184,7 +184,7 @@ bool ProjectBuilder::AddForm(const String &Relative, bool bGenerate)
 	String Why;
 	uint uLine = 0;
 	Form.Start(this->pProject->FullPath(Relative));
-	const bool bOK = !bGenerate || (Form.Load(Form.Path, &Why, &uLine) && Form.Generate(ResourceFile::FindIn(*this->pProject), &Why, &uLine));
+	const bool bOK = !bGenerate || (Form.Load(Form.Path, &Why, &uLine) && Form.Generate(this->pProject->ResourcesPath(), CODEOPTIONS(), &Why, &uLine));
 	return this->AddMade(Relative, Form.SourcePath(), bOK, Why, uLine);
 }
 
