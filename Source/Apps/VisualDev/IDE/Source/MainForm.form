@@ -429,11 +429,11 @@ Controls:
     HintChanged: OnHint
     Buttons:
       NewButton:
-        Icon: Icons/New_16.png
+        Icon: Icons/NewFile_16.png
         Hint: New file (Ctrl+N)
         Click: OnNew
       OpenButton:
-        Icon: Icons/Open_16.png
+        Icon: Icons/OpenFile_16.png
         Hint: Open file (Ctrl+O)
         Click: OnOpen
       SaveButton:
@@ -441,7 +441,7 @@ Controls:
         Hint: Save (Ctrl+S)
         Click: OnSave
       SaveAllButton:
-        Icon: Icons/Save3_16.png
+        Icon: Icons/SaveAll_16.png
         Hint: Save all (Ctrl+Shift+S)
         Click: OnSaveAll
       Separator19:
@@ -457,11 +457,11 @@ Controls:
       Separator20:
         Type: Separator
       FindButton:
-        Icon: Icons/Find2_16.png
+        Icon: Icons/Find_16.png
         Hint: Find (Ctrl+F)
         Click: OnFind
       FindInFilesButton:
-        Icon: Icons/Search_16.png
+        Icon: Icons/FindInFiles_16.png
         Hint: Find in Files (Ctrl+Shift+F)
         Click: OnFindInFiles
   # Between the two toolbars, as in Visual Studio.
@@ -478,61 +478,61 @@ Controls:
     HintChanged: OnRunHint
     Buttons:
       GoButton:
-        Icon: Icons/ButtonPlay_16.png
+        Icon: Icons/Start_16.png
         Hint: Start debugging, or continue (F5)
         Click: OnGo
       ExecuteButton:
-        Icon: Icons/Launch_16.png
+        Icon: Icons/StartNoDebug_16.png
         Hint: Start without debugging (Ctrl+F5)
         Click: OnExecute
       BreakButton:
-        Icon: Icons/ButtonPause_16.png
+        Icon: Icons/Break_16.png
         Hint: Break (Ctrl+Break)
         Click: OnBreak
       StopButton:
-        Icon: Icons/Stop_16.png
+        Icon: Icons/StopDebugging_16.png
         Hint: Stop debugging (Shift+F5)
         Click: OnStop
       Separator22:
         Type: Separator
       StepIntoButton:
-        Icon: Icons/ArrowDown_16.png
+        Icon: Icons/StepInto_16.png
         Hint: Step into (F11)
         Click: OnStepInto
       StepOverButton:
-        Icon: Icons/ArrowRight_16.png
+        Icon: Icons/StepOver_16.png
         Hint: Step over (F10)
         Click: OnStepOver
       StepOutButton:
-        Icon: Icons/ArrowUp_16.png
+        Icon: Icons/StepOut_16.png
         Hint: Step out (Shift+F11)
         Click: OnStepOut
       QuickWatchButton:
-        Icon: Icons/Preview_16.png
+        Icon: Icons/QuickWatch_16.png
         Hint: QuickWatch (Shift+F9)
         Click: OnQuickWatch
       BreakpointButton:
-        Icon: Icons/ButtonCircleRed_16.png
+        Icon: Icons/Breakpoint_16.png
         Hint: Toggle breakpoint (F9)
         Click: OnBreakpoint
       Separator21:
         Type: Separator
       CompileButton:
-        Icon: Icons/CodeFile_16.png
+        Icon: Icons/Compile_16.png
         Hint: Compile this file (Ctrl+F7)
         Click: OnCompile
       BuildButton:
-        Icon: Icons/Packager_16.png
+        Icon: Icons/Build_16.png
         Hint: Build solution (Ctrl+Shift+B)
         Click: OnBuild
       StopBuildButton:
-        Icon: Icons/Abort_16.png
+        Icon: Icons/StopBuild_16.png
         Hint: Stop build (Ctrl+Break)
         Click: OnStopBuild
       Separator23:
         Type: Separator
       SettingsButton:
-        Icon: Icons/Setting_16.png
+        Icon: Icons/ProjectProperties_16.png
         Hint: Project properties (Alt+F7)
         Click: OnSettings
   PaneTitle:
