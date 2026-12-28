@@ -37,7 +37,7 @@ bool CodeCompletion::AskParameters(String *pWhy)
 	this->Forget();
 	if(!this->AskForHint())
 	{
-		*pWhy = "clangd could not be started.";
+		*pWhy = this->Server.WhyNot();
 		return false;
 	}
 	return true;

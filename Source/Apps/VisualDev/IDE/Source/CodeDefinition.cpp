@@ -83,7 +83,7 @@ bool CodeCompletion::Locate(bool bDeclaration, String *pWhy)
 	this->EndSearch();
 	if(!this->Tell())
 	{
-		*pWhy = "clangd could not be started.";
+		*pWhy = this->Server.WhyNot();
 		return false;
 	}
 	this->bDeclaration = bDeclaration;

@@ -604,12 +604,17 @@ void MainForm::OnDescribing(Component *pSender)
 	this->UseOptions();
 }
 
-//While typing, so no message box. Without it, nobody knows why there is no list.
+//While typing, so no message box. Without it, nobody knows why there is no list. The status bar soon has something else, so the output has it too, once.
 void MainForm::OnNoCompletion(Component *pSender)
 {
-	String Why("Names can not be completed: clangd could not be started.");
+	String Why = String("Names can not be completed: ") + this->Completion.WhyNot();
 	(void)this->Completion.CanAsk(&Why);
 	this->ShowMessage(Why.Text());
+	if(!this->WhyNoCompletion.Is(Why.Text()))
+	{
+		this->WhyNoCompletion = Why;
+		this->Output.Append(OUTPUT_BUILD, (Why + "\n").Text());
+	}
 }
 
 void MainForm::OnActivated(Component *pSender)

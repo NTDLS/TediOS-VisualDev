@@ -399,7 +399,7 @@ bool CodeCompletion::Ask(String *pWhy)
 	this->pCurrent->Editor.HideChoices();
 	if(!this->AskServer('\0'))
 	{
-		*pWhy = "clangd could not be started.";
+		*pWhy = this->Server.WhyNot();
 		return false;
 	}
 	this->bAskedByUser = true;

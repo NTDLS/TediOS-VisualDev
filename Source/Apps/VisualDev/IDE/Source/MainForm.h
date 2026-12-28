@@ -319,6 +319,7 @@ private:
 	PlaceHistory History;					//Where the cursor was before a jump.
 	String CursorProblem;			//In the status bar, because the cursor is in it.
 	CodeCompletion Completion;
+	String WhyNoCompletion;			//What the output has about that. Empty for nothing.
 	List<String> Recent;
 	List<Document *> Documents;				//In the order of the tabs.
 	uint uUntitled;							//For their names.

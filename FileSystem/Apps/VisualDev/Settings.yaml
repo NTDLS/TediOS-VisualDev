@@ -1,0 +1,25 @@
+pane_width: 240
+output_height: 150
+value_width: 400
+pane: 1
+output: 1
+font_name: JetBrains Mono
+font_size: 10
+font_bold: 0
+font_output: 1
+tab_size: 4
+tab_spaces: 0
+line_numbers: 1
+folding: 1
+cursor_line: 1
+wrap: 0
+white_space: 0
+guides: 0
+ruler: 0
+completion: 1
+checking: 1
+describing: 1
+trim: 0
+open_last: 1
+show_output: 1
+show_errors: 1

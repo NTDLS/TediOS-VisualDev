@@ -50,6 +50,7 @@ public:
 	EventHandler PlacesFound;
 
 	bool CanAsk(String *pWhy) const;	//False with the reason: another language, or clangd is not installed.
+	const String &WhyNot(void) const { return this->Server.WhyNot(); }	//Why clangd did not start.
 	EventHandler Impossible;			//A name was typed that could not be completed, because clangd is not there or did not start.
 	const List<CodePlace> &Places(void) const { return this->FoundPlaces; }
 	bool WentOn(void) const { return this->bWentOn; }		//The cursor or the text is not the same any more: there is nowhere to go.

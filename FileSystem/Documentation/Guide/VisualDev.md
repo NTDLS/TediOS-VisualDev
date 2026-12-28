@@ -131,7 +131,7 @@ Capitals do not matter, and not all letters have to be there: `hl` finds `HelloL
 It knows the headers, defines and options of the project, also right after they are changed, and what is in other tabs and not saved yet. A file that is in no project,
 or has no name yet, is C++17 with the headers of the SDK.
 
-*View*, *Complete while typing* turns it off, also for the [parameters](#parameters). Ctrl+Space and Ctrl+Shift+Space still work then. When `clangd` is not installed, the status bar says so while you type. The names come from `clangd`, which runs next to Visual Dev and takes more than 100 MB. It starts
+*View*, *Complete while typing* turns it off, also for the [parameters](#parameters). Ctrl+Space and Ctrl+Shift+Space still work then. When `clangd` is not installed or can not start, the status bar says why while you type, and the output too. The names come from `clangd`, which runs next to Visual Dev and takes more than 100 MB. It starts
 with the first file of C or C++. Reading the headers of a file for the first time takes up to half a second. Files of more than 4 MB are not completed.
 
 ### Parameters
