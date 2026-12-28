@@ -192,7 +192,7 @@ void ResourcesForm::OnEdit(Component *pSender)
 	{
 		OpenFileDialog Dialog;
 		Dialog.SetDirectory(Files::Directory(this->Edited.FullPath(this->Edited.Icons[uIndex])).Text());
-		Dialog.SetExtension(".png");
+		Dialog.SetExtensions(".png");
 		if(Dialog.ShowDialog(this) == DIALOG_OK)
 		{
 			String Why;

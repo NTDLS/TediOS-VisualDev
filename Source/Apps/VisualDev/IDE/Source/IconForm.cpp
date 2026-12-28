@@ -217,7 +217,7 @@ void IconForm::OnBrowse(Component *pSender)
 {
 	OpenFileDialog Dialog;
 	Dialog.SetDirectory(this->Directory.Text());
-	Dialog.SetExtension(".png");
+	Dialog.SetExtensions(".png");
 	if(Dialog.ShowDialog(this) == DIALOG_OK && this->Take(Dialog.FileName()))
 	{
 		this->SetDialogResult(DIALOG_OK);

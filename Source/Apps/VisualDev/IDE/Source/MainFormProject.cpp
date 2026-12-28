@@ -439,7 +439,8 @@ bool MainForm::SaveSolution(void)
 	if(!this->Work.IsSaved())
 	{
 		SaveFileDialog Dialog;
-		Dialog.SetExtension(SOLUTION_EXTENSION);
+		Dialog.SetExtensions(SOLUTION_EXTENSION);
+		Dialog.SetDefaultExtension(SOLUTION_EXTENSION);
 		Dialog.SetDirectory(Files::Directory(this->Work.Directory()).Text());
 		Dialog.SetFileName((this->Work.Name() + SOLUTION_EXTENSION).Text());
 		if(Dialog.ShowDialog(this) != DIALOG_OK)
@@ -544,7 +545,7 @@ void MainForm::OnAddNewProject(Component *pSender)
 void MainForm::OnAddProject(Component *pSender)
 {
 	OpenFileDialog Dialog;
-	Dialog.SetExtension(PROJECT_EXTENSION);
+	Dialog.SetExtensions(PROJECT_EXTENSION);
 	Dialog.SetDirectory(this->Work.Directory().Text());
 	if(this->Work.IsOpen() && Dialog.ShowDialog(this) == DIALOG_OK)
 	{
@@ -555,7 +556,7 @@ void MainForm::OnAddProject(Component *pSender)
 void MainForm::OnOpenProject(Component *pSender)
 {
 	OpenFileDialog Dialog;
-	Dialog.SetExtension(SOLUTION_EXTENSION ";" PROJECT_EXTENSION);
+	Dialog.SetExtensions(SOLUTION_EXTENSION ";" PROJECT_EXTENSION);
 	Dialog.SetDirectory((this->Work.IsOpen() ? this->Work.Directory() : this->UsualLocation()).Text());
 	if(Dialog.ShowDialog(this) == DIALOG_OK)
 	{

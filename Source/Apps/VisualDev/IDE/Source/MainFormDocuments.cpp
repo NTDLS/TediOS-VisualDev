@@ -370,6 +370,30 @@ void MainForm::OnNew(Component *pSender)
 	this->UpdateState();
 }
 
+//Files that were dropped on the form open like with File, Open: a solution or project, else a tab for each.
+void MainForm::OnFilesDropped(Component *pSender)
+{
+	List<String> Paths;
+	for(uint uFile = 0; uFile < this->DragFileCount(); uFile++)
+	{
+		Paths.Add(String(this->DragFiles()[uFile]));
+	}
+	for(uint uFile = 0; uFile < Paths.Count(); uFile++)
+	{
+		if(Solution::IsSolutionFile(Paths[uFile]))
+		{
+			(void)this->OpenSolution(Paths[uFile]);
+		}
+		else{
+			SYSFILEINFO Info;
+			if(!FileSystem::GetFileInfo(Paths[uFile].Text(), &Info) || !(Info.uAttributes & FILEATTRIB_DIRECTORY))
+			{
+				(void)this->OpenDocument(Paths[uFile]);
+			}
+		}
+	}
+}
+
 void MainForm::OnOpen(Component *pSender)
 {
 	OpenFileDialog Dialog;

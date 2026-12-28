@@ -53,6 +53,7 @@ MainForm::MainForm(void)
 	this->iValueWidth = 400;
 	this->iErrorLine = -1;
 	this->iPaneWidth = 240;
+	this->FilesDropped.Add(this, &MainForm::OnFilesDropped);
 	this->iOutputHeight = 150;
 	this->bPane = true;
 	this->bOutput = true;
