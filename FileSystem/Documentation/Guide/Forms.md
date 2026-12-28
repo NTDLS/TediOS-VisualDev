@@ -216,7 +216,7 @@ Controls:
 |---|---|---|---|---|
 | `Items` of a `MainMenu` | A menu, at most 12 | `Text`, `Items` | `Opening` | `ContextMenu *FileMenu` |
 | `Items` of a menu | An item | `Text`, `Shortcut`, `Icon`, `Image`, `Checked`, `Enabled`, `Items` for a menu of its own | `Click` | `MenuItem *OpenItem` |
-| `Buttons` | A button | `Icon`, `Image`, `Hint`, `Enabled` | `Click` | `ToolBarButton *OpenButton` |
+| `Buttons` | A button | `Icon`, `Image`, `Hint`, `Text`, `DropDown`, `Enabled`, `Visible` | `Click` | `ToolBarButton *OpenButton` |
 | `Panels` | A panel, at most 6 | `Text`, `Width` (100) | - | `int LinePanel` |
 
 `Type: Separator` is a line between items or buttons. The others need no `Type`. The code uses them by name:

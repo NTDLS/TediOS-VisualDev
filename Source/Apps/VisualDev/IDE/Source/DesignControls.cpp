@@ -299,7 +299,11 @@ void DesignControls::AddParts(Control *pControl, const FormItem &Item, const Lis
 				pBar->AddSeparator();
 			}
 			else{
-				pBar->Add(Images[uPart], "")->SetEnabled(!Part.Value("Enabled").Is("false"));
+				//An invisible one stays, to be chosen in the designer.
+				ToolBarButton *pButton = pBar->Add(Images[uPart], "");
+				pButton->SetText(Text.Text());
+				pButton->SetDropDown(Part.Value("DropDown").Is("true"));
+				pButton->SetEnabled(!Part.Value("Enabled").Is("false"));
 			}
 		}
 		else if(Item.Type.Is("StatusBar"))
