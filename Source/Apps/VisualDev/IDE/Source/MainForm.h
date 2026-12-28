@@ -66,6 +66,9 @@ private:
 	void OnRunHint(Component *pSender);
 	void OnShowProject(Component *pSender);
 	void OnShowOutput(Component *pSender);
+	void OnTogglePane(Component *pSender);
+	void OnToggleOutput(Component *pSender);
+	void OnOutputTabClicked(Component *pSender);
 	void OnShowErrors(Component *pSender);
 	void ShowOutputTab(OUTPUTTAB eTab);		//Goes there, or hides it when it has the focus already.
 	void FocusDocument(void);
@@ -344,8 +347,9 @@ private:
 	int iOutputHeight;
 	int iValueWidth;
 	bool bValues;
-	bool bPane;
-	bool bOutput;
+	bool bPane;								//False while the pane at the left is collapsed,
+	bool bOutput;							//and the one at the bottom, of which the tabs stay.
+	bool bOpenedToDebug;					//The bottom was collapsed before the debugger started.
 	Options Chosen;
 	ValueTip Tip;							//What the mouse rests on, while the application is stopped.
 

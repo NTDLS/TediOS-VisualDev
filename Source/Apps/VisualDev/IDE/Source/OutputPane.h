@@ -15,6 +15,8 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#define OUTPUT_TOGGLE_WIDTH		30	//Left free at the right of the tabs, for the button that collapses the pane.
+
 enum OUTPUTTAB {
 	OUTPUT_BUILD = 0,
 	OUTPUT_DEBUG,
@@ -75,12 +77,14 @@ public:
 	ErrorList Errors;
 
 	EventHandler LineActivated;		//The cursor of the current view is in the line.
+	EventHandler TabClicked;		//Also on the tab that is selected already.
 
 protected:
 	virtual void OnResize(void);
 
 private:
 	void OnTab(Component *pSender);
+	void OnTabClick(Component *pSender) { this->TabClicked.Raise(this); }
 	void OnActivated(Component *pSender) { this->LineActivated.Raise(this); }
 
 	TabStrip Tabs;

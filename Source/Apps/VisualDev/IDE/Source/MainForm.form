@@ -539,6 +539,21 @@ Controls:
     Type: Label
     Text: Solution Explorer
     AutoSize: false
+  # At the right of that title, and alone at the left while the pane is collapsed.
+  PaneToggle:
+    Type: ToolBar
+    Location: [0, 0]
+    Size: [30, 24]
+    Buttons:
+      PaneCollapseButton:
+        Icon: Icons/PaneCollapse_16.png
+        Hint: Collapse the Solution Explorer
+        Click: OnTogglePane
+      PaneExpandButton:
+        Icon: Icons/PaneExpand_16.png
+        Hint: Show the Solution Explorer (Ctrl+Alt+L)
+        Visible: false
+        Click: OnTogglePane
   SearchBox:
     Type: TextBox
     Placeholder: Search the Solution Explorer (Ctrl+;)
@@ -573,6 +588,21 @@ Controls:
   Output:
     Type: OutputPane
     Include: OutputPane.h
+  # At the right of the tabs of the output.
+  OutputToggle:
+    Type: ToolBar
+    Location: [0, 0]
+    Size: [30, 24]
+    Buttons:
+      BottomCollapseButton:
+        Icon: Icons/BottomCollapse_16.png
+        Hint: Collapse the panel
+        Click: OnToggleOutput
+      BottomExpandButton:
+        Icon: Icons/BottomExpand_16.png
+        Hint: Show the panel
+        Visible: false
+        Click: OnToggleOutput
   ValueBar:
     Type: Splitter
     Moved: OnValueBar

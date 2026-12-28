@@ -124,12 +124,13 @@ OutputPane::OutputPane(void)
 	}
 	this->Views[OUTPUT_BUILD].SetColors(true);
 	this->Tabs.SelectedIndexChanged.Add(this, &OutputPane::OnTab);
+	this->Tabs.Click.Add(this, &OutputPane::OnTabClick);
 }
 
 void OutputPane::OnResize(void)
 {
 	Control::OnResize();
-	this->Tabs.SetBounds(0, 0, this->Width(), TABSTRIP_HEIGHT);
+	this->Tabs.SetBounds(0, 0, this->Width() - OUTPUT_TOGGLE_WIDTH, TABSTRIP_HEIGHT);
 	this->Errors.SetBounds(0, TABSTRIP_HEIGHT, this->Width(), this->Height() - TABSTRIP_HEIGHT);
 	for(int iTab = 0; iTab < OUTPUT_COUNT; iTab++)
 	{

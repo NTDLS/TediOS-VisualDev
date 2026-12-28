@@ -19,8 +19,9 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #define MIN_PANE_WIDTH		100
-#define PANE_TITLE_HEIGHT	22
+#define PANE_TITLE_HEIGHT	24
 #define PANE_SEARCH_HEIGHT	24
+#define PANE_TOGGLE_WIDTH	30		//Also of the collapsed pane.
 #define CONFIGURATION_WIDTH	110
 #define STARTUP_WIDTH		170
 #define LIST_SPACE			4		//Around the lists in the toolbar.
@@ -57,6 +58,7 @@ MainForm::MainForm(void)
 	this->iOutputHeight = 150;
 	this->bPane = true;
 	this->bOutput = true;
+	this->bOpenedToDebug = false;
 	this->Completion.SetSolution(&this->Work);
 	this->Pane.SetSolution(&this->Work);
 	this->Completion.PlacesFound.Add(this, &MainForm::OnPlacesFound);
@@ -118,6 +120,7 @@ MainForm::MainForm(void)
 	this->Pane.DeleteKey.Add(this, &MainForm::OnDeleteItem);
 	this->Output.Errors.EntryActivated.Add(this, &MainForm::OnErrorEntry);
 	this->Output.LineActivated.Add(this, &MainForm::OnOutputLine);
+	this->Output.TabClicked.Add(this, &MainForm::OnOutputTabClicked);
 	this->Values.SetTarget(&this->Target);
 	this->Values.FrameChosen.Add(this, &MainForm::OnFrameChosen);
 	this->Tip.ValueChanged.Add(this, &MainForm::OnTipValue);
@@ -179,7 +182,7 @@ void MainForm::SaveSettings(void)
 	Saved.Set("output_height", this->iOutputHeight);
 	Saved.Set("value_width", this->iValueWidth);
 	Saved.Set("pane", this->bPane);
-	Saved.Set("output", this->bOutput);
+	Saved.Set("output", this->bOutput && !this->bOpenedToDebug);
 	this->Chosen.Save(&Saved);
 	(void)Saved.Save(); //On a CD it is not possible.
 }
@@ -232,39 +235,49 @@ void MainForm::PlaceControls(void)
 	const int iHeight = rContent.Bottom() - iTop;
 	const int iMaxPane = rContent.iWidth - MIN_CODE_WIDTH - SPLITTER_SIZE;
 	const int iPane = this->bPane ? Between(this->iPaneWidth, MIN_PANE_WIDTH, iMaxPane) : 0;
-	const int iLeft = rContent.iX + iPane + (this->bPane ? SPLITTER_SIZE : 0);
+	const int iLeft = rContent.iX + (this->bPane ? iPane + SPLITTER_SIZE : PANE_TOGGLE_WIDTH);
 	const int iWidth = rContent.Right() - iLeft;
 	const int iMaxOutput = iHeight - MIN_CODE_HEIGHT - TABSTRIP_HEIGHT - SPLITTER_SIZE;
-	const bool bBottom = this->bOutput || this->bValues;
-	const int iOutput = bBottom ? Between(this->iOutputHeight, MIN_OUTPUT_HEIGHT, iMaxOutput) : 0;
-	const int iEnd = rContent.Bottom() - iOutput - (bBottom ? SPLITTER_SIZE : 0);
-	const int iValues = !this->bValues ? 0 : !this->bOutput ? iWidth : Between(this->iValueWidth, MIN_VALUE_WIDTH, iWidth - MIN_VALUE_WIDTH - SPLITTER_SIZE);
+	const int iOutput = this->bOutput ? Between(this->iOutputHeight, MIN_OUTPUT_HEIGHT, iMaxOutput) : TABSTRIP_HEIGHT;
+	const int iEnd = rContent.Bottom() - iOutput - (this->bOutput ? SPLITTER_SIZE : 0);
+	const int iBelow = iEnd + (this->bOutput ? SPLITTER_SIZE : 0);
+	const bool bShowValues = this->bValues && this->bOutput;
+	const int iValues = bShowValues ? Between(this->iValueWidth, MIN_VALUE_WIDTH, iWidth - MIN_VALUE_WIDTH - SPLITTER_SIZE) : 0;
 
 	this->PaneTitle.SetVisible(this->bPane);
 	this->SearchBox.SetVisible(this->bPane);
 	this->Pane.SetVisible(this->bPane);
 	this->Bar.SetVisible(this->bPane);
-	this->Output.SetVisible(this->bOutput);
-	this->OutputBar.SetVisible(bBottom);
-	this->Values.SetVisible(this->bValues);
-	this->ValueBar.SetVisible(this->bValues && this->bOutput);
+	this->OutputBar.SetVisible(this->bOutput);
+	this->Values.SetVisible(bShowValues);
+	this->ValueBar.SetVisible(bShowValues);
+	this->PaneCollapseButton->SetVisible(this->bPane);
+	this->PaneExpandButton->SetVisible(!this->bPane);
+	this->BottomCollapseButton->SetVisible(this->bOutput);
+	this->BottomExpandButton->SetVisible(!this->bOutput);
+	this->PaneToggle.SetBounds(this->bPane ? rContent.iX + iPane - PANE_TOGGLE_WIDTH : rContent.iX, iTop, PANE_TOGGLE_WIDTH, PANE_TITLE_HEIGHT);
 	if(this->bPane)
 	{
 		const int iTree = PANE_TITLE_HEIGHT + PANE_SEARCH_HEIGHT;
-		this->PaneTitle.SetBounds(rContent.iX + LIST_SPACE, iTop, iPane - LIST_SPACE, PANE_TITLE_HEIGHT);
+		this->PaneTitle.SetBounds(rContent.iX + LIST_SPACE, iTop + LIST_SPACE, iPane - LIST_SPACE - PANE_TOGGLE_WIDTH, PANE_TITLE_HEIGHT - LIST_SPACE);
 		this->SearchBox.SetBounds(rContent.iX, iTop + PANE_TITLE_HEIGHT, iPane, PANE_SEARCH_HEIGHT);
 		this->Pane.SetBounds(rContent.iX, iTop + iTree, iPane, iHeight - iTree);
 		this->Bar.SetLimits(MIN_PANE_WIDTH, iMaxPane);
 		this->Bar.SetBounds(rContent.iX + iPane, iTop, SPLITTER_SIZE, iHeight);
 	}
-	if(bBottom)
+	const int iOutputWidth = iWidth - iValues - (bShowValues ? SPLITTER_SIZE : 0);
+	if(this->bOutput)
 	{
 		this->OutputBar.SetLimits(iTop + TABSTRIP_HEIGHT + MIN_CODE_HEIGHT, rContent.Bottom() - MIN_OUTPUT_HEIGHT - SPLITTER_SIZE);
 		this->OutputBar.SetBounds(iLeft, iEnd, iWidth, SPLITTER_SIZE);
-		this->Output.SetBounds(iLeft, iEnd + SPLITTER_SIZE, iWidth - iValues - (this->bValues ? SPLITTER_SIZE : 0), iOutput);
+	}
+	this->Output.SetBounds(iLeft, iBelow, iOutputWidth, iOutput);
+	this->OutputToggle.SetBounds(iLeft + iOutputWidth - OUTPUT_TOGGLE_WIDTH, iBelow, OUTPUT_TOGGLE_WIDTH, TABSTRIP_HEIGHT);
+	if(bShowValues)
+	{
 		this->ValueBar.SetLimits(iLeft + MIN_VALUE_WIDTH, rContent.Right() - MIN_VALUE_WIDTH - SPLITTER_SIZE);
-		this->ValueBar.SetBounds(rContent.Right() - iValues - SPLITTER_SIZE, iEnd + SPLITTER_SIZE, SPLITTER_SIZE, iOutput);
-		this->Values.SetBounds(rContent.Right() - iValues, iEnd + SPLITTER_SIZE, iValues, iOutput);
+		this->ValueBar.SetBounds(rContent.Right() - iValues - SPLITTER_SIZE, iBelow, SPLITTER_SIZE, iOutput);
+		this->Values.SetBounds(rContent.Right() - iValues, iBelow, iValues, iOutput);
 	}
 	this->Tabs.SetBounds(iLeft, iTop, iWidth, TABSTRIP_HEIGHT);
 	this->Empty.SetBounds(iLeft, iTop + TABSTRIP_HEIGHT, iWidth, iEnd - iTop - TABSTRIP_HEIGHT);
@@ -526,9 +539,43 @@ void MainForm::OnShowProject(Component *pSender)
 	}
 }
 
+//The buttons at the panes.
+void MainForm::OnTogglePane(Component *pSender)
+{
+	const bool bFocused = this->Pane.Focused() || this->SearchBox.Focused();
+	this->bPane = !this->bPane;
+	this->PlaceControls();
+	if(!this->bPane && bFocused)
+	{
+		this->FocusDocument();
+	}
+}
+
+void MainForm::OnToggleOutput(Component *pSender)
+{
+	const bool bFocused = this->bOutput && this->Output.CurrentControl()->Focused();
+	this->bOutput = !this->bOutput;
+	this->bOpenedToDebug = false;
+	this->PlaceControls();
+	if(bFocused)
+	{
+		this->FocusDocument();
+	}
+}
+
+//A click on a tab of the collapsed pane opens it.
+void MainForm::OnOutputTabClicked(Component *pSender)
+{
+	if(!this->bOutput)
+	{
+		this->OnToggleOutput(pSender);
+	}
+}
+
 void MainForm::ShowOutputTab(OUTPUTTAB eTab)
 {
 	this->bOutput = !(this->bOutput && this->Output.Current() == eTab && this->Output.CurrentControl()->Focused());
+	this->bOpenedToDebug = false;
 	this->PlaceControls();
 	if(this->bOutput)
 	{

@@ -23,6 +23,18 @@ warnings a yellow one.
 
 `visualdev <file>` opens a solution, a project or a file. Without one it opens the last solution, with the tabs that it had.
 
+## The panes
+
+The Solution Explorer and the panel at the bottom can be collapsed, to have more room for the files:
+
+| Pane | Collapsing | Opening again |
+|---|---|---|
+| The Solution Explorer | The button at the right of its title | The button that stays at the left, or Ctrl+Alt+L |
+| The bottom: *Error List*, *Output*, *Debug*, *Find in Files* | The button at the right of the tabs | A click on a tab, which stay, or the button |
+
+A build, a search and the other things that show something at the bottom open it. So does the debugger, for its values, and it collapses again when the debugging ends. What is collapsed
+stays so the next time. A splitter changes the size of a pane that is open.
+
 ## Solutions and projects
 
 A **project** makes one application or library. It is a directory with a `.vdproj` file, and [every file in it](#the-solution-explorer) belongs to it. A **solution** is a `.vdsln` file with
@@ -65,7 +77,7 @@ They are those of Visual Studio. F1 displays them.
 | Ctrl+F10 | Run to the cursor |
 | Shift+F9 | [QuickWatch](#values) |
 | Alt+F7, Alt+Enter | The [properties](#the-properties) of the project |
-| Ctrl+Alt+L, Ctrl+Alt+O | The Solution Explorer and the output. Again hides it |
+| Ctrl+Alt+L, Ctrl+Alt+O | The Solution Explorer and the output. Again collapses it |
 | Ctrl+; | Searches in the Solution Explorer |
 | Ctrl+Shift+A, Shift+Alt+A | Adds a new file, or one that is there already |
 | Shift+F7 | A form in the [designer](Forms.md#the-designer), or as text |

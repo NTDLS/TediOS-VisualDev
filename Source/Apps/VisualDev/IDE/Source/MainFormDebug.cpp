@@ -111,6 +111,17 @@ void MainForm::ShowDebugState(void)
 	if(bDebugging != this->bValues)
 	{
 		this->bValues = bDebugging;
+		//The values are at the bottom: it opens for the debugger, and collapses again after it.
+		if(bDebugging && !this->bOutput)
+		{
+			this->bOutput = true;
+			this->bOpenedToDebug = true;
+		}
+		else if(!bDebugging && this->bOpenedToDebug)
+		{
+			this->bOutput = false;
+			this->bOpenedToDebug = false;
+		}
 		this->PlaceControls();
 	}
 	if(this->Target.State() == DEBUG_STOPPED)
