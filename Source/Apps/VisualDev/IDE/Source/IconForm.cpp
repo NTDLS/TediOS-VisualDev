@@ -10,7 +10,6 @@
 #include "Common/STDLib.H"
 #include "Common/String.H"
 #include "Common/Application/API.h"
-#include "Common/Imaging/Icons.h"
 
 #include "Common/BuildTools/Files.h"
 #include "Common/FormFiles/CodeFile.h"
@@ -39,7 +38,6 @@ IconForm::IconForm(const String &Directory, const String &Value, bool bLarge)
 	this->Directory = Directory;
 	this->bLarge = bLarge;
 	this->AddOwn();
-	this->AddSystem();
 	const String Now = Value.IsEmpty() ? String() : Files::Combine(Directory, Value);
 	int iNow = -1;
 	for(uint uIcon = 0; uIcon < this->Icons.Count(); uIcon++)
@@ -72,7 +70,7 @@ String IconForm::NameOf(const String &Path)
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //The list.
 
-//Those that the project has already. The large one of a pair is not in the list.
+//Those that the project has. The large one of a pair is not in the list.
 void IconForm::AddOwn(void)
 {
 	const List<String> Found = Files::InDirectory(this->Directory + "\\" ICONS_DIRECTORY);
@@ -87,38 +85,9 @@ void IconForm::AddOwn(void)
 		(void)pImage->Load(Found[uFile].Text());
 		this->Own.Add(pImage);
 		ICONCHOICE New;
-		New.Name = (bSmall ? NameOf(Found[uFile]) : Files::WithoutExtension(Files::Name(Found[uFile]))) + " (of the project)";
+		New.Name = bSmall ? NameOf(Found[uFile]) : Files::WithoutExtension(Files::Name(Found[uFile]));
 		New.File = Found[uFile];
 		New.pImage = pImage;
-		this->Icons.Add(New);
-	}
-}
-
-static int CompareIcons(const String &First, const String &Second)
-{
-	return CompareNames(First.Text(), Second.Text());
-}
-
-//Not those that the project has already.
-void IconForm::AddSystem(void)
-{
-	const char *sDirectory = ::Icons::Directory();
-	const List<String> Found = sDirectory ? Files::InDirectory(sDirectory) : List<String>();
-	List<String> Names;
-	for(uint uFile = 0; uFile < Found.Count(); uFile++)
-	{
-		if(EndsWith(Found[uFile], SMALL_ENDING) && !Files::Exists(this->Directory + "\\" ICONS_DIRECTORY "\\" + Files::Name(Found[uFile])))
-		{
-			Names.Add(NameOf(Found[uFile]));
-		}
-	}
-	Names.Sort(CompareIcons); //The files had more behind their name: Copy1_16 comes before Copy_16.
-	for(uint uName = 0; uName < Names.Count(); uName++)
-	{
-		ICONCHOICE New;
-		New.Name = Names[uName];
-		New.File = String(sDirectory) + "\\" + Names[uName] + SMALL_ENDING;
-		New.pImage = NULL; //Only read when it is in the list.
 		this->Icons.Add(New);
 	}
 }
@@ -148,7 +117,6 @@ void IconForm::Fill(int iSelect)
 		{
 			continue;
 		}
-		Icon.pImage = Icon.pImage ? Icon.pImage : ::Icons::Get(Icon.Name.Text());
 		const int iItem = this->Choices.Add(Icon.Name.Text(), (void *)(size_t)uIcon);
 		this->Choices.SetItemImage(iItem, Icon.pImage);
 		if((int)uIcon == iSelect)
@@ -194,13 +162,7 @@ bool IconForm::Take(const String &File)
 		return false;
 	}
 	this->Paths.Add(Path);
-	String Large = Pair(File, SMALL_ENDING, LARGE_ENDING);
-	const char *sSystem = ::Icons::Directory();
-	const String Origin = sSystem ? String(sSystem) + "\\" + Files::Name(File) : String();
-	if(!Files::Exists(Large) && Files::Exists(Origin) && FileTools::IsSameFile(File, Origin))
-	{
-		Large = Pair(Origin, SMALL_ENDING, LARGE_ENDING); //The project only has the small one so far, like for a form.
-	}
+	const String Large = Pair(File, SMALL_ENDING, LARGE_ENDING);
 	if(this->bLarge && EndsWith(File, SMALL_ENDING) && Files::Exists(Large))
 	{
 		if(!FileTools::TakeIcon(Large, this->Directory, &Path, &Why))

@@ -5,7 +5,7 @@
 /*
     IconForm: an icon for a form, a control or the application.
     The project gets a copy of its own, in the directory Icons beside the file that uses it: an application does not need the icons of the system.
-        The list has those that are there already, and then those of System\Icons, to copy from.
+        The list has those that are there already. Browse takes any other .png file.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -28,7 +28,6 @@ private:
 	typedef struct _tag_Icon_Choice { String Name; String File; const Image *pImage; } ICONCHOICE;
 
 	void AddOwn(void);
-	void AddSystem(void);
 	void Fill(int iSelect);					//-1 for none of them.
 	int Selected(void);						//In Icons, -1 without one.
 	bool Take(const String &File);
@@ -39,7 +38,7 @@ private:
 
 	String Directory;
 	bool bLarge;
-	List<ICONCHOICE> Icons;					//All of them. Those of the project are the first ones.
+	List<ICONCHOICE> Icons;					//Those of the project.
 	List<Image *> Own;						//The pictures of those of the project.
 	List<String> Paths;
 };

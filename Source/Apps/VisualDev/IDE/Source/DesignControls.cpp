@@ -11,7 +11,6 @@
 #include "Common/String.H"
 #include "Common/sprintf.H"
 #include "Common/Application/API.h"
-#include "Common/Imaging/Icons.h"
 
 #include "DesignControls.h"
 

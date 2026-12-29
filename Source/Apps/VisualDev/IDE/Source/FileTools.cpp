@@ -10,7 +10,6 @@
 #include "Common/STDLib.H"
 #include "Common/String.H"
 #include "Common/Application/API.h"
-#include "Common/Imaging/Icons.h"
 
 #include "Common/BuildTools/Files.h"
 #include "Common/FormFiles/CodeFile.h"
@@ -110,8 +109,7 @@ bool FileTools::TakeIcon(const String &File, const String &Directory, String *pP
 
 bool FileTools::TakeFile(const String &File, const String &Directory, String *pPath, String *pWhy)
 {
-	const char *sIcons = Icons::Directory();
-	if(sIcons && IsBelow(File, sIcons))
+	if(Files::Extension(File).IsSameName(".png"))
 	{
 		return TakeIcon(File, Directory, pPath, pWhy);
 	}

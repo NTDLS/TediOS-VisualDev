@@ -24,7 +24,7 @@ namespace FileTools {
 	//What a project uses, for its file: pPath is from Directory, like "Icons/Save_16.png". An icon that is not below Directory is copied to its Icons:
 	//	the project does not need the original any more.
 	bool TakeIcon(const String &File, const String &Directory, String *pPath, String *pWhy);
-	bool TakeFile(const String &File, const String &Directory, String *pPath, String *pWhy);	//The same. But only an icon of the system is copied.
+	bool TakeFile(const String &File, const String &Directory, String *pPath, String *pWhy);	//The same for a .png file. Others stay where they are.
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

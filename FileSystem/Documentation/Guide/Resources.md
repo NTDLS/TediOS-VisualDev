@@ -69,9 +69,9 @@ again when a picture has changed. It is C++: in a project in C the files in C ca
 A project has its own copy of each icon that it uses, in the directory `Icons` next to `Resources.yaml` and the forms. The build only reads those, so an application does not
 need the icons of TediOS, neither to build it nor to run it. Another picture is only another file with that name.
 
-Visual Dev makes the copies. Its dialog for an icon has those of the project first, with *(of the project)*, and then those of `System\Icons`. An icon of TediOS is copied to `Icons`
-when you choose it. *Browse...* is for any other `.png` file: when it is not below the directory of `Resources.yaml` or the form, it is copied too. *Add image...* and *Add file...* only copy a file when it is an icon of
-TediOS. Others stay where they are, like the pictures that several applications share.
+Visual Dev makes the copies. Its dialog for an icon has those of the project, and *Browse...* takes any other `.png` file, like one of
+`System\Icons`: when it is not below the directory of `Resources.yaml` or the form, it is copied to `Icons`. *Add image...* and *Add file...* do the same
+with a `.png` file. Other files stay where they are.
 
 ## The icon of the application
 
