@@ -132,7 +132,7 @@ private:
 	void CopyPart(FormFile *pOut);
 	bool PasteParts(const FormFile &Pasted);
 	void StartEdit(const DESIGNPART &Part, const String &Text);
-	void EditPart(char cFirst = '\0');
+	void EditPart(uint uFirst = 0);
 	void EditNew(const String &Owner);
 	void StopEdit(void);
 	void OnEdited(Component *pSender);
