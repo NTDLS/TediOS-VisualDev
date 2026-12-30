@@ -1,0 +1,3 @@
+TediOS-Compilers
+TediOS-Games
+TediOS-Clangd\Source\Apps\Clangd\Build.bat

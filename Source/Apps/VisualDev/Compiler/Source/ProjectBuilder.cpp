@@ -20,9 +20,9 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#define SDK_OPTIONS			"Development\\SDK.rsp"
+#define SDK_OPTIONS			DEVELOPMENT_DIRECTORY "\\SDK.rsp"
 #define LIBRARIES_DIRECTORY	"System\\Libraries"
-#define START_OBJECTS		"Development\\Libraries"
+#define START_OBJECTS		DEVELOPMENT_DIRECTORY "\\Libraries"
 
 //For the source of TediOS, besides those of the project: what Source\Common\Toolchain.bat has. Without optimization, the functions that ask for it need
 //	-finline.
@@ -315,8 +315,8 @@ void ProjectBuilder::AddJob(const String &Source, FILEKIND eKind)
 {
 	if(this->Compilers[eKind].IsEmpty())
 	{
-		this->Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? APPS_DIRECTORY "\\G++" APPLICATION_EXTENSION
-			: (eKind == FILEKIND_NASM) ? APPS_DIRECTORY "\\Nasm" APPLICATION_EXTENSION : APPS_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
+		this->Compilers[eKind] = SystemFile((eKind == FILEKIND_CPP) ? VISUALDEV_DIRECTORY "\\G++" APPLICATION_EXTENSION
+			: (eKind == FILEKIND_NASM) ? VISUALDEV_DIRECTORY "\\Nasm" APPLICATION_EXTENSION : VISUALDEV_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
 	}
 	this->bCpp = this->bCpp || eKind == FILEKIND_CPP;
 
@@ -557,7 +557,7 @@ bool ProjectBuilder::RunLinker(void)
 {
 	Job Link;
 	Link.Name = Files::Name(this->Output);
-	Link.Executable = SystemFile(this->bCpp ? APPS_DIRECTORY "\\G++" APPLICATION_EXTENSION : APPS_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
+	Link.Executable = SystemFile(this->bCpp ? VISUALDEV_DIRECTORY "\\G++" APPLICATION_EXTENSION : VISUALDEV_DIRECTORY "\\Gcc" APPLICATION_EXTENSION);
 	Link.Directory = this->Directory;
 	Link.Output = this->Output;
 	Link.Arguments = this->pProject->IsLibrary() ? " -shared -fPIC" : "";

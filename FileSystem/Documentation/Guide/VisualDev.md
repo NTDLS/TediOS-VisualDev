@@ -1,13 +1,14 @@
 # Visual Dev
 
-Visual Dev writes, builds, runs and debugs applications for TediOS, in TediOS. It is in the menu *Tools*, and has two parts:
+Visual Dev writes, builds, runs and debugs applications for TediOS, in TediOS. `VisualDev-Setup.bxe` installs it, with the compilers, clangd and the SDK,
+to `\Apps\VisualDev`. It is then in the menu *Development*, and has two parts. Restart TediOS once, so that the compilers are in `PATH`.
 
 | Part | What it is |
 |---|---|
 | `\Apps\VisualDev\VisualDev.bxe` | The form: the Solution Explorer at the left, the files in tabs, and the Error List and the output at the bottom |
-| `\Apps\VdBuild.bxe` | [`vdbuild`](#vdbuild): builds a project or a solution. Visual Dev starts it, and a batch file can too |
+| `\Apps\VisualDev\VdBuild.bxe` | [`vdbuild`](#vdbuild): builds a project or a solution. Visual Dev starts it, and a batch file can too |
 
-The compilers are [`gcc` and `g++`](../Libraries/GCC.md), and [`nasm`](../Libraries/Nasm.md) for assembly. The headers and libraries are those of [the SDK](SDK.md), in `\Development`, without any settings.
+The compilers are [`gcc` and `g++`](../Libraries/GCC.md), and [`nasm`](../Libraries/Nasm.md) for assembly. The headers and libraries are those of [the SDK](SDK.md), in `\Apps\VisualDev\Development`, without any settings.
 [`clangd`](../Libraries/Clangd.md) knows what can come [next in the code](#completing-code), [what is wrong](#errors-while-typing) in it, and where a name is [defined](#going-to-a-definition).
 Compiling C++ needs memory: give a virtual machine 1 GB or more.
 

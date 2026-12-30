@@ -7,7 +7,7 @@
 
             Search.Start("Printf", FIND_WORD);
             Search.AddFile("C:\\Projects\\Hello\\Main.cpp");
-            Search.AddTree("C:\\Development\\Includes");
+            Search.AddTree("C:\\Apps\\VisualDev\\Development\\Includes");
             while(Search.Step(50, &Out)) ...						//Milliseconds. Adds lines like "C:\...\Main.cpp:12: 	printf(...)"
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

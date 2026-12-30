@@ -151,7 +151,7 @@ bool CodeCompletion::SearchFiles(void)
 	const CodePlace Declared = this->Server.Declaration();
 	const Project *pProject = (this->pSolution && this->pAskedIn) ? this->pSolution->ProjectOf(this->pAskedIn->Path()) : NULL;
 	if(!pProject
-		|| (FindSystemFile("Development", sSystem) && Declared.Path.Start(strlen(sSystem)).IsSameName(sSystem)))
+		|| (FindSystemFile(DEVELOPMENT_DIRECTORY, sSystem) && Declared.Path.Start(strlen(sSystem)).IsSameName(sSystem)))
 	{
 		return false; //The SDK has no sources.
 	}

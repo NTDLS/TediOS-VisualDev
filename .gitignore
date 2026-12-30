@@ -40,4 +40,4 @@ Emulators/VirtualBox/*
 /Source/**/Bin/
 *.vduser
 
-/FileSystem/Development/
+/Development/

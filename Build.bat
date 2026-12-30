@@ -1,6 +1,6 @@
 @ECHO OFF
 REM Builds Visual Dev, with the libraries of TediOS that it needs. The results go to FileSystem. TediOS is where TEDIOS_SYSTEM says, or else in the
-REM directory TediOS-System next to this one: BuildEverything.bat there makes the images.
+REM directory TediOS-System next to this one. It makes Setup\Output\VisualDev-Setup.bxe, which installs Visual Dev: it is not on the images.
 REM   Build.bat          Compiles only what has changed.
 REM   Build.bat debug    The Debug build instead of Release. It goes to Obj\Debug\FileSystem.
 REM   Build.bat clean    Compiles everything in here again. Also after debug: Build.bat debug clean

@@ -380,7 +380,7 @@ bool CodeCompletion::CanAsk(String *pWhy) const
 	}
 	if(!CodeServer::IsInstalled())
 	{
-		*pWhy = "Code can not be completed: clangd is not installed in \\Development\\Compilers\\clang.";
+		*pWhy = "Code can not be completed: clangd is not installed. It comes with the setup of Visual Dev.";
 		return false;
 	}
 	return true;

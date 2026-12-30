@@ -973,7 +973,7 @@ void MainForm::OnFindInFiles(Component *pSender)
 		}
 	}
 	char sHeaders[APPLICATION_MAX_PATH];
-	if(this->FindWhat.bSystem && FindSystemFile("Development\\Includes", sHeaders))
+	if(this->FindWhat.bSystem && FindSystemFile(DEVELOPMENT_DIRECTORY "\\Includes", sHeaders))
 	{
 		this->Search.AddTree(sHeaders);
 	}
@@ -1115,7 +1115,7 @@ void MainForm::OnForward(Component *pSender)
 
 String MainForm::FindHeader(const String &Name, bool bSystem)
 {
-	static const char * const gSystem[] = { "Development\\Includes\\Newlib", "Development\\Includes\\c++", "Development\\Includes" };
+	static const char * const gSystem[] = { DEVELOPMENT_DIRECTORY "\\Includes\\Newlib", DEVELOPMENT_DIRECTORY "\\Includes\\c++", DEVELOPMENT_DIRECTORY "\\Includes" };
 	List<String> Places;
 	if(!bSystem && !this->Current()->Path().IsEmpty())
 	{

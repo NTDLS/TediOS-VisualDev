@@ -1,0 +1,42 @@
+# Visual Dev with the compilers, clangd and the SDK of TediOS. Build.bat makes it, see Needs.txt. The repositories are next to each other.
+name: VisualDev
+version: 1.0
+publisher: NTDLS
+requires: 1.2
+
+files:
+  - from: ..\FileSystem\Apps\VisualDev\VisualDev.bxe
+  - from: ..\FileSystem\Apps\VisualDev\Settings.yaml
+    keep: true
+  - from: ..\FileSystem\Apps\VisualDev\Templates
+    to: Templates
+  - from: ..\FileSystem\Apps\VdBuild.bxe
+  - from: ..\..\TediOS-Compilers\FileSystem\Apps\*.bxe
+  # Their libraries, next to them: that is where the kernel looks first.
+  - from: ..\..\TediOS-Compilers\FileSystem\System\Libraries\*.BXL
+  - from: ..\..\TediOS-Compilers\Development
+    to: Development
+  - from: ..\..\TediOS-Clangd\Development
+    to: Development
+  - from: ..\..\TediOS-System\Development
+    to: Development
+  # The headers of the libraries of the games.
+  - from: ..\..\TediOS-Games\Development
+    to: Development
+  - from: ..\FileSystem\Documentation
+    to: Documentation
+  - from: ..\..\TediOS-Compilers\FileSystem\Documentation
+    to: Documentation
+  - from: ..\..\TediOS-Clangd\FileSystem\Documentation
+    to: Documentation
+
+shortcuts:
+  task_menu:
+    - { name: Visual Dev, application: VisualDev.bxe, menu: Development }
+
+associations:
+  - extensions: [vdsln, vdproj, c, cc, cpp, cxx, h, hh, hpp, inl, asm, s, json, yaml, xml, bat]
+    application: VisualDev.bxe
+
+# For gcc and the other compilers in the shell.
+path: true
