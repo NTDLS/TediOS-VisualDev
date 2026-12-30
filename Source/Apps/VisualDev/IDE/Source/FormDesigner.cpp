@@ -604,7 +604,7 @@ void FormDesigner::AddControl(String Type, const String &Container, const Rect &
 	}
 	if(bPlaced && !Type.Is("ToolBar"))
 	{
-		if(Type.Is("Button") || Type.Is("CheckBox") || Type.Is("RadioButton") || Type.Is("Label"))
+		if(Type.Is("Button") || Type.Is("CheckBox") || Type.Is("RadioButton") || Type.Is("Label") || Type.Is("LinkLabel"))
 		{
 			New.Set("Text", New.Name);
 		}
