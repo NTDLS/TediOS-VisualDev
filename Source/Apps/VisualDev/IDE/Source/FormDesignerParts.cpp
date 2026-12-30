@@ -7,6 +7,7 @@
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "Common/Utf8.H"
 #include "Common/STDLib.H"
 #include "Common/String.H"
 #include "Common/sprintf.H"
@@ -206,8 +207,8 @@ void FormDesigner::StartEdit(const DESIGNPART &Part, const String &Text)
 	this->PartBox.SelectAll();
 }
 
-//Of the selected one. cFirst is what the user has typed already, 0 for the text that it has.
-void FormDesigner::EditPart(char cFirst)
+//Of the selected one. uFirst is the character that the user has typed already, 0 for the text that it has.
+void FormDesigner::EditPart(uint uFirst)
 {
 	FormItem *pPart = this->SelectedPart();
 	DESIGNPART Part;
@@ -215,7 +216,7 @@ void FormDesigner::EditPart(char cFirst)
 	{
 		return;
 	}
-	if(pPart->Type.Is("ToolBarButton") && !cFirst)
+	if(pPart->Type.Is("ToolBarButton") && !uFirst)
 	{
 		if(this->AskButton(pPart))
 		{
@@ -225,10 +226,12 @@ void FormDesigner::EditPart(char cFirst)
 	}
 	if(ControlTypes::FindProperty(FormFile::TypeOf(*pPart), "Text"))
 	{
-		this->StartEdit(Part, cFirst ? String(&cFirst, 1) : pPart->Value("Text"));
-		if(cFirst)
+		char sFirst[UTF8_MAX_BYTES];
+		const uint uBytes = uFirst ? Utf8Encode(uFirst, sFirst) : 0;
+		this->StartEdit(Part, uFirst ? String(sFirst, uBytes) : pPart->Value("Text"));
+		if(uFirst)
 		{
-			this->PartBox.Select(1, 0);
+			this->PartBox.Select(uBytes, 0);
 		}
 	}
 }
@@ -433,14 +436,15 @@ bool FormDesigner::MenuKey(const FormItem *pMenu, const KEYPRESS *pKey)
 		return true;
 	}
 	DESIGNPART Place;
-	const char cTyped = (char)pKey->cCharacter;
-	const bool bTyped = (uchar)cTyped > ' ';
+	char sTyped[UTF8_MAX_BYTES];
+	const bool bTyped = pKey->uCharacter > ' ';
+	const uint uTyped = bTyped ? Utf8Encode(pKey->uCharacter, sTyped) : 0;
 	if((bTyped || pKey->uKey == KEY_ARROWDOWN) && this->Surface.Parts.FindNew(pMenu->Name, &Place))
 	{
-		this->StartEdit(Place, bTyped ? String(&cTyped, 1) : String());
+		this->StartEdit(Place, bTyped ? String(sTyped, uTyped) : String());
 		if(bTyped)
 		{
-			this->PartBox.Select(1, 0);
+			this->PartBox.Select(uTyped, 0);
 		}
 		return true;
 	}
@@ -522,9 +526,9 @@ bool FormDesigner::PartKey(const KEYPRESS *pKey)
 		this->InsertPart(false);
 		return true;
 	}
-	if((uchar)pKey->cCharacter > ' ' && ControlTypes::FindProperty(FormFile::TypeOf(*pPart), "Text"))
+	if(pKey->uCharacter > ' ' && ControlTypes::FindProperty(FormFile::TypeOf(*pPart), "Text"))
 	{
-		this->EditPart(pKey->cCharacter);
+		this->EditPart(pKey->uCharacter);
 		return true;
 	}
 	return false;

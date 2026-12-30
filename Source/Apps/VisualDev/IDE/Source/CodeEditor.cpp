@@ -207,7 +207,7 @@ bool CodeEditor::IsChoiceTyped(void)
 bool CodeEditor::OnKeyDown(const KEYPRESS *pKey)
 {
 	this->SetLink(0, 0);
-	if(pKey->cCharacter == '}' && !(pKey->uModifiers & (KEYMOD_CTRL | KEYMOD_ALT)) && this->TypeClosingBrace())
+	if(pKey->uCharacter == '}' && !(pKey->uModifiers & (KEYMOD_CTRL | KEYMOD_ALT)) && this->TypeClosingBrace())
 	{
 		return true;
 	}

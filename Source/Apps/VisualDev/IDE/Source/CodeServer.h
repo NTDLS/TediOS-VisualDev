@@ -12,7 +12,7 @@
         }
 
     Nothing here waits for an answer: Completed is raised when it is there. It starts clangd when it is needed, and again when it has crashed.
-    A line and a column are from 0, and the column is a byte. That is the same for clangd: it counts in units of UTF-16, and each character of code page 437 is one.
+    A line and a column are from 0, and the column is a byte. That is the same for clangd, which is asked to count in bytes of UTF-8, see CodeClient.
     See Documentation/Libraries/Clangd.md.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
