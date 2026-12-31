@@ -11,7 +11,7 @@
 
 int main(int iArguments, char *sArguments[])
 {
-	const std::string Name = (iArguments > 1) ? sArguments[1] : "TediOS";
+	const std::string Name = (iArguments > 1) ? sArguments[1] : "TightOS";
 	std::cout << "Hello, " << Name << "!" << std::endl;
 	return 0;
 }

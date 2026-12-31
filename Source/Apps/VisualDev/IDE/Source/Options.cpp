@@ -14,7 +14,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#define USUAL_FONT_SIZE		12		//When the font of TediOS is the one of the BIOS, which has only one size.
+#define USUAL_FONT_SIZE		12		//When the font of TightOS is the one of the BIOS, which has only one size.
 #define MIN_TAB_SIZE		1
 #define MAX_TAB_SIZE		16
 #define YAML_INDENT			2

@@ -67,7 +67,7 @@ again when a picture has changed. It is C++: in a project in C the files in C ca
 ## The icons of a project
 
 A project has its own copy of each icon that it uses, in the directory `Icons` next to `Resources.yaml` and the forms. The build only reads those, so an application does not
-need the icons of TediOS, neither to build it nor to run it. Another picture is only another file with that name.
+need the icons of TightOS, neither to build it nor to run it. Another picture is only another file with that name.
 
 Visual Dev makes the copies. Its dialog for an icon has those of the project, and *Browse...* takes any other `.png` file, like one of
 `System\Icons`: when it is not below the directory of `Resources.yaml` or the form, it is copied to `Icons`. *Add image...* and *Add file...* do the same

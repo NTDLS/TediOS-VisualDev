@@ -19,14 +19,14 @@ public:
 	void Load(const AppSettings &Saved);
 	void Save(AppSettings *pSaved) const;
 
-	const Font *CodeFont(void) const;			//NULL for the one of TediOS.
+	const Font *CodeFont(void) const;			//NULL for the one of TightOS.
 	//sLanguage: as for SetLanguage(), NULL for none. Some need tabs, and some can not have any.
 	void Apply(ScintillaEditor *pEditor, const char *sLanguage) const;
 	String Indent(void) const;					//What one level is in code: a tab, or spaces.
 
 	//The editor.
-	String FontName;							//Empty for the one of TediOS.
-	int iFontSize;								//0 for the one of TediOS.
+	String FontName;							//Empty for the one of TightOS.
+	int iFontSize;								//0 for the one of TightOS.
 	bool bBold;
 	bool bOutputFont;							//The output has this font too.
 	int iTabSize;

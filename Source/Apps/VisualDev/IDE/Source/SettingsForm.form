@@ -126,7 +126,7 @@ Controls:
         MaxLength: 2000
       SystemBox:
         Type: CheckBox
-        Text: A part of TediOS, with the headers of its source
+        Text: A part of TightOS, with the headers of its source
         Location: [12, 180]
   CompilerPage:
     Type: Panel
@@ -182,7 +182,7 @@ Controls:
     Controls:
       LibrariesLabel:
         Type: Label
-        Text: "Libraries besides those of TediOS, like MYLIB for MYLIB.BXL:"
+        Text: "Libraries besides those of TightOS, like MYLIB for MYLIB.BXL:"
         Location: [12, 10]
       LibrariesBox:
         Type: TextBox

@@ -46,7 +46,7 @@ bool MainForm::Build(const Project *pOnly, const String &Option, AFTERBUILD eAft
 	char sBuilder[APPLICATION_MAX_PATH];
 	if(!FindSystemFile(BUILDER, sBuilder))
 	{
-		this->ShowError("\\" BUILDER " was not found. It comes with TediOS.");
+		this->ShowError("\\" BUILDER " was not found. It comes with TightOS.");
 		return false;
 	}
 	if(this->Chosen.bShowOutput)
@@ -254,7 +254,7 @@ void MainForm::Run(AFTERBUILD eHow)
 		if(!FindSystemFile(CONSOLE, sConsole))
 		{
 			this->StopDebugger();
-			this->ShowError("\\" CONSOLE " was not found. It comes with TediOS.");
+			this->ShowError("\\" CONSOLE " was not found. It comes with TightOS.");
 			return;
 		}
 		String Command = Quoted(Path);

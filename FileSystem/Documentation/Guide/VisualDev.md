@@ -1,7 +1,7 @@
 # Visual Dev
 
-Visual Dev writes, builds, runs and debugs applications for TediOS, in TediOS. `VisualDev-Setup.bxe` installs it, with the compilers, clangd and the SDK,
-to `\Apps\VisualDev`. It is then in the menu *Development*, and has two parts. Restart TediOS once, so that the compilers are in `PATH`.
+Visual Dev writes, builds, runs and debugs applications for TightOS, in TightOS. `VisualDev-Setup.bxe` installs it, with the compilers, clangd and the SDK,
+to `\Apps\VisualDev`. It is then in the menu *Development*, and has two parts. Restart TightOS once, so that the compilers are in `PATH`.
 
 | Part | What it is |
 |---|---|
@@ -55,8 +55,8 @@ is always built first.
 *File*, *New project...* makes a project, and a solution for it or a place in the one that is open. *Blank solution* makes only a solution.
 *Project*, *Add existing project...* takes one that is there already.
 
-The applications of TediOS and its games have them too: `Source\Apps\Apps.vdsln` and `Source\TestApps\TestApps.vdsln` in `TediOS-System`, and `Source\Apps\Games.vdsln` in `TediOS-Games`.
-Open one of them after you have [the source](Building.md#in-tedios) on the disk. The [same projects](Building.md#the-project-of-an-application) are built on Windows.
+The applications of TightOS and its games have them too: `Source\Apps\Apps.vdsln` and `Source\TestApps\TestApps.vdsln` in `TightOS-System`, and `Source\Apps\Games.vdsln` in `TightOS-Games`.
+Open one of them after you have [the source](Building.md#in-tightos) on the disk. The [same projects](Building.md#the-project-of-an-application) are built on Windows.
 
 ## Keys
 
@@ -122,7 +122,7 @@ Python, Markdown and [many others](../Controls/ScintillaEditor.md#languages-and-
 | Code | [Completing](#completing-code), [errors](#errors-while-typing) and [descriptions](#descriptions-at-the-mouse), and whether the spaces at the end of lines are removed when a file is saved |
 | Environment | Opening the last solution at the start, and when the output and the Error List are displayed |
 
-*System* as the font or the size is that of all of TediOS, from *Display*. Only fonts with a fixed width are in the list. *Defaults* sets everything back.
+*System* as the font or the size is that of all of TightOS, from *Display*. Only fonts with a fixed width are in the list. *Defaults* sets everything back.
 YAML files and forms always get spaces, two for each level, because they can not have tabs. A makefile always gets tabs. Spaces at the end of a line stay in Markdown, where they mean something.
 Some of the options are in the menu *View* too.
 
@@ -179,7 +179,7 @@ F12 goes to the definition of the name at the cursor: a function, a class, a var
 click goes there. On the definition itself, F12 goes to the declaration in the header, and back. Ctrl+F12 always goes to the declaration.
 
 The function can be in any file of the project, also in one that is not open. The first time in another file takes a moment longer: `clangd` reads up to 8 files that have the name in
-them. The functions of TediOS are only declared in the SDK, so F12 goes to their header. When there is more than one place, all of them are in *Find in Files*, and F8 goes to the next one.
+them. The functions of TightOS are only declared in the SDK, so F12 goes to their header. When there is more than one place, all of them are in *Find in Files*, and F8 goes to the next one.
 
 Ctrl+- goes back to where you were, also after F8, a line number or the header of an `#include`. Ctrl+Shift+- goes forward again.
 
@@ -206,7 +206,7 @@ At the right of the output, these are displayed while something is debugged:
 **Choose *Debug* in the toolbar for debugging.** *Release* has no information for the debugger, so breakpoints and steps do not work there. When it has some and is optimized, the steps
 jump, since its code is in another order, and variables that are only in registers often have no value.
 
-The libraries of TediOS have that information in its [Debug build](Building.md#release-and-debug). There, *Step Into* also goes into `Forms`.
+The libraries of TightOS have that information in its [Debug build](Building.md#release-and-debug). There, *Step Into* also goes into `Forms`.
 
 A console application runs in a form of its own, with its input and output. The text of an application with forms is in *Debug*.
 
@@ -283,7 +283,7 @@ The list at the top has the configurations of the project. The first page is for
 | Page | What is in it |
 |---|---|
 | *Configuration* | The output file, how to optimize, the information for the debugger, and more defines and options |
-| *General* | The name, the directory for the objects, the arguments that the application gets, and whether it is a part of TediOS |
+| *General* | The name, the directory for the objects, the arguments that the application gets, and whether it is a part of TightOS |
 | *Compiler* | The directories with headers, the defines, more options, the standard of C++, and the warnings |
 | *Linker* | Libraries of your own, the directories that they are in, and more options |
 | *Files* | What is ignored, what is displayed but not compiled, and the links |
@@ -294,7 +294,7 @@ An output that ends in `.bxl` makes a library, which applications load when they
 - *Libraries* has its name without the end, like `MYLIB` for `MYLIB.BXL`, and *Directories with libraries* the place where it is.
 - The library must be next to the application when it runs, or in `\System\Libraries`.
 
-All [libraries of TediOS](../Libraries/README.md) are there without any setting, except those for games: add `GAME`, `GAME3D` or `CARDS` to *Libraries*. An application only gets those that it uses.
+All [libraries of TightOS](../Libraries/README.md) are there without any setting, except those for games: add `GAME`, `GAME3D` or `CARDS` to *Libraries*. An application only gets those that it uses.
 
 ## The forms
 
@@ -346,7 +346,7 @@ The `.vdproj` file is JSON. Paths are from its directory, with `/`:
 | Name | What it is | Without it |
 |---|---|---|
 | `name` | The name of the project | That of the file |
-| `system` | It is built like TediOS itself: headers are `"Common/Forms/Forms.h"`, from the source, and it has the `ApplicationMain()`, the options and the libraries of [an application of TediOS](Building.md#the-project-of-an-application). The source of `TediOS-System` has to be above it, or next to one of the directories above it | `false` |
+| `system` | It is built like TightOS itself: headers are `"Common/Forms/Forms.h"`, from the source, and it has the `ApplicationMain()`, the options and the libraries of [an application of TightOS](Building.md#the-project-of-an-application). The source of `TightOS-System` has to be above it, or next to one of the directories above it | `false` |
 | `intermediate` | The directory for the objects. Each configuration has its own in it | `Obj` |
 | `arguments` | What the application gets when it is run from here | None |
 | `headers` | Directories in which `#include` looks | None. `Source`, and those of the SDK, are always there |
@@ -409,7 +409,7 @@ vdbuild Tools.vdsln /configuration Release
 vdbuild Tools.vdsln /project Hello /optimize size /define TEST=1
 ```
 
-On Windows, [`BuildProject.bat`](Building.md#the-project-of-an-application) does the same for applications that are built like those of TediOS.
+On Windows, [`BuildProject.bat`](Building.md#the-project-of-an-application) does the same for applications that are built like those of TightOS.
 
 ## Templates
 
@@ -418,17 +418,17 @@ Each directory in `\Apps\VisualDev\Templates` is a kind of project in *New proje
 
 ## In the source
 
-`Source\Apps\VisualDev`, in the [repository](Building.md#the-repositories) `TediOS-VisualDev`:
+`Source\Apps\VisualDev`, in the [repository](Building.md#the-repositories) `TightOS-VisualDev`:
 
 | Directory | What is in it |
 |---|---|
 | `Compiler` | `ProjectBuilder` builds a project, and `SolutionBuilder` several of them in the right order. It uses the library [BuildTools](../Libraries/BuildTools.md), which runs compilers and knows what has changed |
 | `IDE` | `CodeServer` has the questions to `clangd` and their answers, and `CodeCompletion` decides when to ask it and what a choice does. The parameters are in `CodeParameters.cpp`, the errors in `CodeProblems.cpp`, the definitions in `CodeDefinition.cpp`, and the descriptions in `CodeHover.cpp`. Each dialog is a form with its own files, like `FindDialog.form`, and `IconForm` copies the icons to the project. `FormDesigner` displays a form, with `DesignSurface`, where the mouse works, `DesignControls`, which makes the controls, and `PropertyPane`. `MainForm`, in six files, `CodeEditor` (a [ScintillaEditor](../Controls/ScintillaEditor.md)), `OutputPane`, `ErrorList`, `DebugPane`, `ValueList`, `ValueTip` and `SolutionTree`. `Options` has what the user has chosen, and `OptionsForm` displays it |
 
-Libraries of `TediOS-System` do the rest: [CodeTools](../Libraries/CodeTools.md) reads the `.vdsln` and `.vdproj` files and talks to `clangd`, [FormFiles](../Libraries/FormFiles.md) has the forms and `Resources.yaml`, and
+Libraries of `TightOS-System` do the rest: [CodeTools](../Libraries/CodeTools.md) reads the `.vdsln` and `.vdproj` files and talks to `clangd`, [FormFiles](../Libraries/FormFiles.md) has the forms and `Resources.yaml`, and
 [Debugger](../Libraries/Debugger.md) is the debugger.
 
-To try a change without a new image, run `fileserv` on TediOS, which displays its address, and this on Windows:
+To try a change without a new image, run `fileserv` on TightOS, which displays its address, and this on Windows:
 
 ```bat
 BuildAndCopy.bat 192.168.1.50
@@ -436,6 +436,6 @@ BuildAndCopy.bat 192.168.1.50
 
 It builds Visual Dev and copies what has changed. If the libraries there are not those that it was built with, Visual Dev could not start: it says so and
 copies nothing. It keeps templates that are not the same there: `-y` after the address replaces them. A Visual Dev that is open stays the old one until it is started again. The address can also be in
-`TEDIOS_SERVER`, and the password of `fileserv` in `TEDIOS_PASSWORD`.
+`TIGHTOS_SERVER`, and the password of `fileserv` in `TIGHTOS_PASSWORD`.
 
 Its settings and the list of recent solutions are in `\Apps\VisualDev`.

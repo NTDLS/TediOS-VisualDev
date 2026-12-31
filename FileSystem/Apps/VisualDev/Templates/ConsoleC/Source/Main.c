@@ -10,6 +10,6 @@
 
 int main(int iArguments, char *sArguments[])
 {
-	printf("Hello, %s!\n", (iArguments > 1) ? sArguments[1] : "TediOS");
+	printf("Hello, %s!\n", (iArguments > 1) ? sArguments[1] : "TightOS");
 	return 0;
 }

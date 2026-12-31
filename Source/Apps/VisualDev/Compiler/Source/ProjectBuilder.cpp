@@ -24,10 +24,10 @@
 #define LIBRARIES_DIRECTORY	"System\\Libraries"
 #define START_OBJECTS		DEVELOPMENT_DIRECTORY "\\Libraries"
 
-//For the source of TediOS, besides those of the project: what Source\Common\Toolchain.bat has. Without optimization, the functions that ask for it need
+//For the source of TightOS, besides those of the project: what Source\Common\Toolchain.bat has. Without optimization, the functions that ask for it need
 //	-finline.
 #define SYSTEM_OPTIONS		" -finline -Wno-write-strings -Wformat"
-//Without a C library. gcc adds nothing for TediOS then, so what it usually adds is here. Libraries have -fPIC in place of -fpie.
+//Without a C library. gcc adds nothing for TightOS then, so what it usually adds is here. Libraries have -fPIC in place of -fpie.
 #define FREE_OPTIONS		" -fno-exceptions -ffreestanding -fno-builtin -fno-plt -mno-direct-extern-access -fno-asynchronous-unwind-tables"
 
 static Mutex OutputMutex;	//The messages of two do not mix. Also for the counts.
@@ -35,13 +35,13 @@ static Mutex CopyMutex;		//Two projects can need the same library in the same pl
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-//The full path of what comes with TediOS, on the disk that this application is on.
+//The full path of what comes with TightOS, on the disk that this application is on.
 static String SystemFile(const char *sName)
 {
 	char sPath[APPLICATION_MAX_PATH];
 	if(!FindSystemFile(sName, sPath))
 	{
-		FailBuild("%s was not found. It comes with TediOS.", sName);
+		FailBuild("%s was not found. It comes with TightOS.", sName);
 	}
 	return String(sPath);
 }
@@ -89,7 +89,7 @@ static bool UsesStandardLibrary(const Project *pProject)
 	return false;
 }
 
-//The source of TediOS, which a project with "system" includes headers from.
+//The source of TightOS, which a project with "system" includes headers from.
 static bool HasSystemHeaders(const Project *pProject)
 {
 	const List<String> Headers = pProject->AllHeaders();
@@ -280,7 +280,7 @@ String ProjectBuilder::CompilerOptions(FILEKIND eKind) const
 	}
 	if(eKind == FILEKIND_CPP)
 	{
-		//The libraries of TediOS have no information about types, so a class made from Form would not link with it.
+		//The libraries of TightOS have no information about types, so a class made from Form would not link with it.
 		Options += pFrom->Standard.IsEmpty() ? String() : String(" -std=") + pFrom->Standard;
 		Options += " -fno-rtti";
 		//Otherwise the debugger does not know what is in a class of a library, like Form.
@@ -408,7 +408,7 @@ List<Job *> ProjectBuilder::Prepare(ObjectState *pState)
 	if(this->pProject->bSystem && !HasSystemHeaders(this->pProject))
 	{
 		this->Start();
-		this->Print("error: the project is built like a part of TediOS (\"system\"), but there is no directory TediOS-System next to its repository. The variable TEDIOS_SYSTEM can say where it is.");
+		this->Print("error: the project is built like a part of TightOS (\"system\"), but there is no directory TightOS-System next to its repository. The variable TIGHTOS_SYSTEM can say where it is.");
 		return List<Job *>();
 	}
 	const bool bAll = this->AddJobs(true);
@@ -516,7 +516,7 @@ static void AddStamp(String *pState, const String &Path)
 	*pState += Path + sStamp;
 }
 
-//An application only starts with the version of a library that it was linked with, so the libraries of TediOS are a part of it.
+//An application only starts with the version of a library that it was linked with, so the libraries of TightOS are a part of it.
 String ProjectBuilder::LinkState(const Job *pLink) const
 {
 	String State = pLink->CommandLine() + "\r\n";
@@ -598,8 +598,8 @@ bool ProjectBuilder::RunLinker(void)
 		}
 	}
 	Link.Arguments += Quoted(String("@") + SystemFile(SDK_OPTIONS));
-	//Not the libraries of C and C++: "new" is in that of TediOS too.
-	Link.Arguments += bFree ? " -nostdlib -l:TEDIOS.BXL -lgcc" : "";
+	//Not the libraries of C and C++: "new" is in that of TightOS too.
+	Link.Arguments += bFree ? " -nostdlib -l:TIGHTOS.BXL -lgcc" : "";
 	const String More = this->pProject->AllLinkerOptions();
 	Link.Arguments += More.IsEmpty() ? String() : String(" ") + More;
 

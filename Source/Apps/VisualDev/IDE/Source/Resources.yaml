@@ -2,8 +2,8 @@ version:
   number: 1.0.0
   name: "Visual Dev"
   publisher: "NetworkDLS"
-  description: "Writes, builds and runs applications for TediOS."
-  url: "https://github.com/NTDLS/TediOS-VisualDev"
+  description: "Writes, builds and runs applications for TightOS."
+  url: "https://github.com/NTDLS/TightOS-VisualDev"
 icon: [Icons/VisualDev_16.png, Icons/VisualDev_32.png]
 images:
   # What the completion has found.

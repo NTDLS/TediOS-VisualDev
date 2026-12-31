@@ -19,7 +19,7 @@ void MainForm::OnHello(Component *pSender)
 {
 	this->iClicks++;
 	char sText[64];
-	snprintf(sText, sizeof(sText), "Hello from TediOS! %d", this->iClicks);
+	snprintf(sText, sizeof(sText), "Hello from TightOS! %d", this->iClicks);
 	this->HelloLabel.SetText(sText);
 	printf("Clicked %d time(s)\n", this->iClicks); //Visual Dev displays this in Debug.
 }

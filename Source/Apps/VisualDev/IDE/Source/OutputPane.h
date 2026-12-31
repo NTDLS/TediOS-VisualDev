@@ -67,7 +67,7 @@ public:
 	String Line(OUTPUTTAB eTab, int iLine);
 	int LineCount(OUTPUTTAB eTab) { return this->Views[eTab].LineCount(); }
 	void SelectLine(OUTPUTTAB eTab, int iLine);
-	void SetTextFont(const Font *pFont);	//Of all views, NULL for the one of TediOS.
+	void SetTextFont(const Font *pFont);	//Of all views, NULL for the one of TightOS.
 
 	static bool FindPlace(const String &Line, OUTPUTPLACE *pOut);	//False if it has none.
 	static bool ReadError(const String &Line, ERRORENTRY *pOut);	//Of the build, without the project. False if it is no error or warning.
