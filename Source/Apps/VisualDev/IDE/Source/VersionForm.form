@@ -1,0 +1,63 @@
+Type: DialogForm
+Include: DialogForm.h
+Text: Version
+BorderStyle: Fixed
+ClientSize: [420, 216]
+CanMinimize: false
+CanMaximize: false
+ShowInTaskbar: false
+AcceptButton: OkButton
+CancelButton: StopButton
+Controls:
+  NumberLabel:
+    Type: Label
+    Text: "Version:"
+    Location: [12, 17]
+  NumberBox:
+    Type: TextBox
+    Location: [104, 14]
+    Size: [304, 22]
+  NameLabel:
+    Type: Label
+    Text: "Name:"
+    Location: [12, 49]
+  NameBox:
+    Type: TextBox
+    Location: [104, 46]
+    Size: [304, 22]
+  PublisherLabel:
+    Type: Label
+    Text: "Publisher:"
+    Location: [12, 81]
+  PublisherBox:
+    Type: TextBox
+    Location: [104, 78]
+    Size: [304, 22]
+  DescriptionLabel:
+    Type: Label
+    Text: "Description:"
+    Location: [12, 113]
+  DescriptionBox:
+    Type: TextBox
+    Location: [104, 110]
+    Size: [304, 22]
+  UrlLabel:
+    Type: Label
+    Text: "URL:"
+    Location: [12, 145]
+  UrlBox:
+    Type: TextBox
+    Location: [104, 142]
+    Size: [304, 22]
+  OkButton:
+    Type: Button
+    Text: OK
+    Location: [216, 178]
+    Size: [90, 26]
+    Click: OnOk
+  StopButton:
+    Type: Button
+    Text: Cancel
+    Location: [318, 178]
+    Size: [90, 26]
+    DialogResult: Cancel

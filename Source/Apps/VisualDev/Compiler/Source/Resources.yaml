@@ -1,0 +1,7 @@
+# What is compiled into it, see Documentation/Guide/Resources.md.
+version:
+  number: 1.0.0
+  name: "vdbuild"
+  publisher: "NetworkDLS"
+  description: "Builds projects of Visual Dev."
+  url: "https://github.com/NTDLS/TediOS-VisualDev"

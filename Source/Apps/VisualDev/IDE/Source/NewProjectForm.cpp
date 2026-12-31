@@ -15,7 +15,8 @@
 #include "Common/BuildTools/Files.h"
 #include "FileTools.h"
 #include "NewProjectForm.h"
-#include "TOSVersion.H"
+#include "Resources.h"
+#include "AppId.h"
 
 #define TEMPLATES_DIRECTORY	"Templates"
 

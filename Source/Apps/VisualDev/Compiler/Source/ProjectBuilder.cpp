@@ -346,6 +346,7 @@ bool ProjectBuilder::AddMade(const String &Relative, bool bGenerate)
 		ResourceFile Resources;
 		Resources.Start(Path);
 		bOK = !bGenerate || (Resources.Load(Path, &Why, &uLine) && Resources.Generate(Options, &Why, &uLine));
+		this->bVersioned = this->bVersioned || Resources.HasVersion();
 	}
 	else{
 		FormFile Form;
@@ -367,6 +368,7 @@ bool ProjectBuilder::AddMade(const String &Relative, bool bGenerate)
 bool ProjectBuilder::AddJobs(bool bGenerate)
 {
 	bool bAll = true;
+	this->bVersioned = false;
 	const List<String> &Sources = this->pProject->Files();
 	for(uint uFile = 0; uFile < Sources.Count(); uFile++)
 	{
@@ -383,6 +385,13 @@ bool ProjectBuilder::AddJobs(bool bGenerate)
 		{
 			this->AddJob(Source, Project::KindOf(Source));
 		}
+	}
+	//Only known when the Resources.yaml were read, and after a mistake in one it was already said what is wrong.
+	if(bGenerate && bAll && !this->bVersioned)
+	{
+		this->Start();
+		this->Print("error: the project has no version. Add it in Project, Resources.");
+		bAll = false;
 	}
 	return bAll;
 }

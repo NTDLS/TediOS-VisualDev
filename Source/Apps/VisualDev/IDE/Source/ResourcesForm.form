@@ -55,6 +55,13 @@ Controls:
     Size: [110, 26]
     Anchor: [Top, Right]
     Click: OnAddIcon
+  VersionButton:
+    Type: Button
+    Text: "&Version..."
+    Location: [558, 228]
+    Size: [110, 26]
+    Anchor: [Top, Right]
+    Click: OnVersion
   EditButton:
     Type: Button
     Text: "&Edit..."

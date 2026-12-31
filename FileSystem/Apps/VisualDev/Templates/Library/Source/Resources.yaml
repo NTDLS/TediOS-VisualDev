@@ -1,0 +1,7 @@
+# What is compiled into it, see Documentation/Guide/Resources.md.
+version:
+  number: 1.0.0
+  name: "$name$"
+  publisher: ""
+  description: "A library."
+  url: ""

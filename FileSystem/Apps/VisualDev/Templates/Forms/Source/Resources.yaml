@@ -1,2 +1,8 @@
 # What is built into the application. The code has it as Resources::Name, see Documentation/Guide/Resources.md.
+version:
+  number: 1.0.0
+  name: "$name$"
+  publisher: ""
+  description: "An application with forms."
+  url: ""
 icon: [Icons/Application_16.png, Icons/Application_32.png]

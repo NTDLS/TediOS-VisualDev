@@ -18,6 +18,7 @@
 #include "IconForm.h"
 #include "ResourceItemForm.h"
 #include "ResourcesForm.h"
+#include "VersionForm.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -155,6 +156,12 @@ void ResourcesForm::OnAddString(Component *pSender)
 		this->Edited.Items.Add(Form.Item());
 		this->Fill(this->Rows.RowCount());
 	}
+}
+
+void ResourcesForm::OnVersion(Component *pSender)
+{
+	VersionForm Form(&this->Edited);
+	(void)Form.ShowDialog(this);
 }
 
 //One of each size. The files are copied to the project.

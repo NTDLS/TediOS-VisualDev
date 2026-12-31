@@ -3,7 +3,7 @@
 #define _VISUALDEV_RESOURCESFORM_H_
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /*
-    ResourcesForm: Project, Resources. The images, files, strings and icons that are built into the application.
+    ResourcesForm: Project, Resources. The version, images, files, strings and icons that are built into the application.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -26,6 +26,7 @@ private:
 	void OnAddImage(Component *pSender) { this->AddFileOf(RESOURCE_IMAGE); }
 	void OnAddFile(Component *pSender) { this->AddFileOf(RESOURCE_FILE); }
 	void OnAddString(Component *pSender);
+	void OnVersion(Component *pSender);
 	void OnEdit(Component *pSender);
 	void OnRemove(Component *pSender);
 	void OnSelected(Component *pSender);

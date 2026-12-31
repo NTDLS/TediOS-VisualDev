@@ -25,6 +25,7 @@ files:
     to: Development
   - from: ..\..\TediOS-Games\FileSystem\System\Libraries\*.BXL
     to: \System\Libraries
+    replace: newer
   # With the guides of TediOS, so that the links between them work.
   - from: ..\FileSystem\Documentation
     to: Documentation

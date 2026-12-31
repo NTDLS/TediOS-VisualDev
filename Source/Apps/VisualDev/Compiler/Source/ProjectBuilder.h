@@ -69,6 +69,7 @@ private:
 	String LinkStatePath;
 	String Compilers[FILEKIND_HEADER];		//By FILEKIND, looked up when it is needed.
 	bool bCpp;								//At least one file is C++.
+	bool bVersioned;						//A Resources.yaml has a version. Set by AddJobs(true).
 	bool bStarted;
 	bool bWorked;							//Something was compiled or linked.
 	List<Job *> Jobs;
