@@ -20,16 +20,18 @@ files:
     to: Development
   - from: ..\..\TediOS-System\Development
     to: Development
-  # The headers of the libraries of the games.
+  # The headers of the libraries of the games, and the libraries, for what is built with them.
   - from: ..\..\TediOS-Games\Development
     to: Development
+  - from: ..\..\TediOS-Games\FileSystem\System\Libraries\*.BXL
+    to: \System\Libraries
   # With the guides of TediOS, so that the links between them work.
   - from: ..\FileSystem\Documentation
-    to: \Documentation
+    to: Documentation
   - from: ..\..\TediOS-Compilers\FileSystem\Documentation
-    to: \Documentation
+    to: Documentation
   - from: ..\..\TediOS-Clangd\FileSystem\Documentation
-    to: \Documentation
+    to: Documentation
 
 shortcuts:
   task_menu:

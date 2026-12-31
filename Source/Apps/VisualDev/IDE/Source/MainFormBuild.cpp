@@ -247,14 +247,12 @@ void MainForm::Run(AFTERBUILD eHow)
 	}
 	uint uResult;
 	this->RunningName = Name;
-	//It starts in the directory of its project. The dialogs go on in that of the solution.
-	(void)SetCurrentDirectory(pStartup->Directory().Text());
+	const String Directory = pStartup->Directory();	//It starts in that of its project.
 	if(!IsFormApplication(Path.Text()))
 	{
 		char sConsole[APPLICATION_MAX_PATH];
 		if(!FindSystemFile(CONSOLE, sConsole))
 		{
-			(void)SetCurrentDirectory(this->Work.Directory().Text());
 			this->StopDebugger();
 			this->ShowError("\\" CONSOLE " was not found. It comes with TediOS.");
 			return;
@@ -262,17 +260,17 @@ void MainForm::Run(AFTERBUILD eHow)
 		String Command = Quoted(Path);
 		Command += Arguments.IsEmpty() ? String() : String(" ") + Arguments;
 		uint uId = 0;
-		uResult = StartApplication(sConsole, Command.Text(), &uId);
+		uResult = StartApplication(sConsole, Command.Text(), &uId, Directory.Text());
 		this->uConsoleId = (uResult == PROCESS_EXITED) ? uId : 0;
 	}
 	else if(!bDebug)
 	{
 		uint uId;
-		uResult = StartApplication(Path.Text(), Arguments.Text(), &uId);
+		uResult = StartApplication(Path.Text(), Arguments.Text(), &uId, Directory.Text());
 	}
 	else{
 		this->pApplication = new PipedProcess();
-		uResult = this->pApplication->Start(Path.Text(), Arguments.Text());
+		uResult = this->pApplication->Start(Path.Text(), Arguments.Text(), NULL, 0, Directory.Text());
 		if(uResult == PROCESS_EXITED)
 		{
 			this->Output.Append(OUTPUT_DEBUG, (Name + " has started.\n").Text());
@@ -282,7 +280,6 @@ void MainForm::Run(AFTERBUILD eHow)
 			this->pApplication = NULL;
 		}
 	}
-	(void)SetCurrentDirectory(this->Work.Directory().Text());
 	if(uResult != PROCESS_EXITED)
 	{
 		this->StopDebugger();
