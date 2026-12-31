@@ -23,12 +23,13 @@ files:
   # The headers of the libraries of the games.
   - from: ..\..\TediOS-Games\Development
     to: Development
+  # With the guides of TediOS, so that the links between them work.
   - from: ..\FileSystem\Documentation
-    to: Documentation
+    to: \Documentation
   - from: ..\..\TediOS-Compilers\FileSystem\Documentation
-    to: Documentation
+    to: \Documentation
   - from: ..\..\TediOS-Clangd\FileSystem\Documentation
-    to: Documentation
+    to: \Documentation
 
 shortcuts:
   task_menu:
