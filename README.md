@@ -1,6 +1,8 @@
 # TediOS: VisualDev
 
-Visual Dev, the development environment of TediOS: the editor, the project builder and the debugger.
+Visual Dev is the defacto integrated development environment for [TediOS](https://github.com/NTDLS/TediOS-System), which includes the editor,  project builder and the debugger.
+
+## Building
 
 This needs the repository `TediOS-System` next to it, or wherever the environment variable `TEDIOS_SYSTEM` says.
 
