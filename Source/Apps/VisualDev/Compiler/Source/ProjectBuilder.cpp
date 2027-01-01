@@ -365,6 +365,63 @@ bool ProjectBuilder::AddMade(const String &Relative, bool bGenerate)
 	return true;
 }
 
+//A project with "system" includes headers of the libraries of TightOS, which include what is made from their forms, like FileDialogDesign.h of Forms.
+//	That is not in git, and only a build of the libraries makes it, which this is not.
+bool ProjectBuilder::MakeLibraryCode(void)
+{
+	CODEOPTIONS Options;
+	Options.bSystem = true;
+	Options.bLibrary = true;
+	bool bAll = true;
+	const List<String> Headers = this->pProject->AllHeaders();
+	for(uint uHeader = 0; uHeader < Headers.Count(); uHeader++)
+	{
+		const String Common = this->pProject->FullPath(Headers[uHeader]) + "\\Common";
+		if(!Files::Exists(Common + "\\Application\\API.h"))
+		{
+			continue;
+		}
+		const List<String> Libraries = Files::InDirectory(Common, true);
+		for(uint uLibrary = 0; uLibrary < Libraries.Count(); uLibrary++)
+		{
+			const List<String> Paths = Files::InDirectory(Libraries[uLibrary]);
+			String Resources;
+			for(uint uPath = 0; uPath < Paths.Count(); uPath++)
+			{
+				if(ResourceFile::IsResourceFile(Paths[uPath]))
+				{
+					Resources = Paths[uPath];
+				}
+			}
+			String Why;
+			uint uLine = 0;
+			for(uint uPath = 0; uPath < Paths.Count(); uPath++)
+			{
+				bool bOK = true;
+				if(ResourceFile::IsResourceFile(Paths[uPath]))
+				{
+					ResourceFile Made;
+					bOK = Made.Load(Paths[uPath], &Why, &uLine) && Made.Generate(Options, &Why, &uLine);
+				}
+				else if(FormFile::IsFormFile(Paths[uPath]))
+				{
+					FormFile Made;
+					bOK = Made.Load(Paths[uPath], &Why, &uLine) && Made.Generate(Resources, Options, &Why, &uLine);
+				}
+				if(!bOK)
+				{
+					char sPlace[32];
+					snprintf(sPlace, sizeof(sPlace), ":%u: error: ", uLine ? uLine : 1);
+					this->Start();
+					this->Print(Paths[uPath] + sPlace + Why);
+					bAll = false;
+				}
+			}
+		}
+	}
+	return bAll;
+}
+
 bool ProjectBuilder::AddJobs(bool bGenerate)
 {
 	bool bAll = true;
@@ -411,6 +468,10 @@ List<Job *> ProjectBuilder::Prepare(ObjectState *pState)
 		this->Print("error: the project is built like a part of TightOS (\"system\"), but there is no directory TightOS-System next to its repository. The variable TIGHTOS_SYSTEM can say where it is.");
 		return List<Job *>();
 	}
+	if(this->pProject->bSystem && !this->MakeLibraryCode())
+	{
+		return List<Job *>();
+	}
 	const bool bAll = this->AddJobs(true);
 	if(bAll && !this->Jobs.Count())
 	{
@@ -455,6 +516,10 @@ void ProjectBuilder::Compile(Job *pJob)
 
 bool ProjectBuilder::CompileFile(const String &Relative)
 {
+	if(this->pProject->bSystem)
+	{
+		(void)this->MakeLibraryCode();
+	}
 	(void)this->AddJobs(true);
 	this->uErrors = 0; //Those in other files do not matter for this one.
 	this->Start();

@@ -49,6 +49,7 @@ private:
 	bool AddJobs(bool bGenerate);			//One for each file that can be compiled. bGenerate: also makes the source of the resources and forms.
 	void AddJob(const String &Source, FILEKIND eKind);
 	bool AddMade(const String &Relative, bool bGenerate);	//The source that is made from a form or Resources.yaml. False if there is a mistake in it.
+	bool MakeLibraryCode(void);				//The source that is made from the forms and resources of the libraries of TightOS.
 	String ObjectPath(const String &Source) const;
 	String CompilerOptions(FILEKIND eKind) const;
 	bool RunLinker(void);					//False if it has failed.
