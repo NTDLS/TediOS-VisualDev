@@ -36,6 +36,13 @@ The Solution Explorer and the panel at the bottom can be collapsed, to have more
 A build, a search and the other things that show something at the bottom open it. So does the debugger, for its values, and it collapses again when the debugging ends. What is collapsed
 stays so the next time. A splitter changes the size of a pane that is open.
 
+A right click in the panel at the bottom has two items for the tab that is displayed:
+
+| Item of the menu | What it does |
+|---|---|
+| *Copy* | Puts the selected text on the clipboard, or all of the tab without a selection. In the *Error List* these are rows, a line each, as the compiler writes them. Ctrl and Shift select more of them |
+| *Clear* | Empties the tab. Clearing the *Error List* also removes the red and other marks at the left of the lines |
+
 ## Solutions and projects
 
 A **project** makes one application or library. It is a directory with a `.vdproj` file, and [every file in it](#the-solution-explorer) belongs to it. A **solution** is a `.vdsln` file with
@@ -251,6 +258,8 @@ The *Error List* has the errors and warnings, with their project, file and line.
 at the left has only those of the current project or file. After a build with errors it is displayed by itself, unless you turn that off in the [options](#options).
 
 ## The Solution Explorer
+
+Above its search box are two buttons: one selects the file of the current tab in the tree (*Find the current file*), and one closes all projects and directories (*Collapse all*).
 
 It has **all files that are in the directory of a project**, and compiles those that are sources. There is no list of them: a file that you, another application or an assistant over
 [MCP](McpServ.md) puts there is in the project a second later, and one that is deleted is gone. A file that is open and has no changes here is read again. If it has changes, Visual Dev asks.

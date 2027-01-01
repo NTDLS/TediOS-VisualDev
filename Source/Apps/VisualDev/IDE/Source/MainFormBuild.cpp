@@ -499,6 +499,15 @@ void MainForm::MarkErrors(Document *pDocument)
 	}
 }
 
+//Their marks in the lines go with them.
+void MainForm::OnErrorsCleared(Component *pSender)
+{
+	for(uint uDocument = 0; uDocument < this->Documents.Count(); uDocument++)
+	{
+		this->MarkErrors(this->Documents[uDocument]);
+	}
+}
+
 void MainForm::GoToEntry(const ERRORENTRY *pEntry)
 {
 	if(pEntry)

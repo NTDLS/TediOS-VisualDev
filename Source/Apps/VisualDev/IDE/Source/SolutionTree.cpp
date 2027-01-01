@@ -257,6 +257,24 @@ void SolutionTree::AddSolutionFiles(TreeNode *pRoot)
 	}
 }
 
+//Closes what is in a node, the deepest first.
+static void CollapseBelow(TreeNode *pNode)
+{
+	for(TreeNode *pChild = pNode->FirstChild(); pChild; pChild = pChild->Next())
+	{
+		CollapseBelow(pChild);
+		pChild->Collapse();
+	}
+}
+
+void SolutionTree::CollapseAll(void)
+{
+	for(TreeNode *pTop = this->FirstNode(); pTop; pTop = pTop->Next())
+	{
+		CollapseBelow(pTop);
+	}
+}
+
 void SolutionTree::Fill(void)
 {
 	const bool bFirst = !this->FirstNode() && !this->OpenBefore.Count();

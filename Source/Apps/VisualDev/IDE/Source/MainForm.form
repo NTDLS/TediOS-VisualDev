@@ -554,6 +554,20 @@ Controls:
         Hint: Show the Solution Explorer (Ctrl+Alt+L)
         Visible: false
         Click: OnTogglePane
+  # Below the title of the Solution Explorer.
+  PaneTools:
+    Type: ToolBar
+    Location: [0, 0]
+    Size: [200, 24]
+    Buttons:
+      SyncButton:
+        Icon: Icons/SyncExplorer_16.png
+        Hint: Find the current file in the Solution Explorer
+        Click: OnSync
+      CollapseAllButton:
+        Icon: Icons/CollapseAll_16.png
+        Hint: Collapse all
+        Click: OnCollapseAll
   SearchBox:
     Type: TextBox
     Placeholder: Search the Solution Explorer (Ctrl+;)

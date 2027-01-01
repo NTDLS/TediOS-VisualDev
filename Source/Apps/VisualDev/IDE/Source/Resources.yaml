@@ -26,3 +26,6 @@ images:
   # The Error List.
   ErrorRow: Icons/Abort_16.png
   WarningRow: Icons/Warning_16.png
+  # The menu of the panel at the bottom.
+  CopyItem: Icons/Copy_16.png
+  ClearItem: Icons/Clear_16.png

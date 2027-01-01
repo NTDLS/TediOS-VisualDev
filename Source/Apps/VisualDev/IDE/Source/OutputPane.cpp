@@ -13,6 +13,7 @@
 
 #include "OutputPane.h"
 #include "CodeEditor.h"
+#include "Resources.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -111,6 +112,12 @@ bool OutputView::OnKeyDown(const KEYPRESS *pKey)
 OutputPane::OutputPane(void)
 {
 	static const char * const gNames[OUTPUT_COUNT] = { "Output", "Debug", "Find in Files" };
+	this->CopyItem = this->Menu.Add("&Copy", this, &OutputPane::OnCopy);
+	this->CopyItem->SetImage(Resources::CopyItem.GetImage());
+	this->ClearItem = this->Menu.Add("C&lear", this, &OutputPane::OnClear);
+	this->ClearItem->SetImage(Resources::ClearItem.GetImage());
+	this->Menu.Opening.Add(this, &OutputPane::OnMenu);
+	this->Errors.Rows()->SetContextMenu(&this->Menu);
 	this->Tabs.SetTabStop(false);
 	this->Add(&this->Tabs);
 	(void)this->Tabs.Add("Error List");
@@ -120,6 +127,7 @@ OutputPane::OutputPane(void)
 		(void)this->Tabs.Add(gNames[iTab]);
 		this->Views[iTab].SetVisible(false);
 		this->Views[iTab].LineActivated.Add(this, &OutputPane::OnActivated);
+		this->Views[iTab].SetContextMenu(&this->Menu);
 		this->Add(&this->Views[iTab]);
 	}
 	this->Views[OUTPUT_BUILD].SetColors(true);
@@ -153,6 +161,43 @@ void OutputPane::OnTab(Component *pSender)
 		this->Views[iTab].SetVisible(iTab == this->Current());
 	}
 	this->Errors.SetVisible(this->Current() == OUTPUT_ERRORS);
+}
+
+void OutputPane::OnMenu(Component *pSender)
+{
+	const bool bAny = (this->Current() == OUTPUT_ERRORS) ? this->Errors.Entries().Count() > 0 : this->Views[this->Current()].Length() > 0;
+	this->CopyItem->SetEnabled(bAny);
+	this->ClearItem->SetEnabled(bAny);
+}
+
+//The selected text, or all of it without a selection.
+void OutputPane::OnCopy(Component *pSender)
+{
+	if(this->Current() == OUTPUT_ERRORS)
+	{
+		const String Rows = this->Errors.CopyText();
+		(void)Clipboard::SetText(Rows.Text(), Rows.Length());
+		return;
+	}
+	OutputView *pView = &this->Views[this->Current()];
+	long iLength = 0;
+	char *pText = pView->HasSelection() ? pView->SelectedText(&iLength) : pView->Text(&iLength);
+	if(pText)
+	{
+		(void)Clipboard::SetText(pText, (uint)iLength);
+		free(pText);
+	}
+}
+
+void OutputPane::OnClear(Component *pSender)
+{
+	if(this->Current() == OUTPUT_ERRORS)
+	{
+		this->Errors.ClearEntries();
+		this->ErrorsCleared.Raise(this);
+		return;
+	}
+	this->Views[this->Current()].ClearText();
 }
 
 void OutputPane::Show(OUTPUTTAB eTab)

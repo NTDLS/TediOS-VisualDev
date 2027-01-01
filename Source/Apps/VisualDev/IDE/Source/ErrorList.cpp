@@ -47,6 +47,7 @@ ErrorList::ErrorList(void)
 	(void)this->View.AddColumn("File", 150);
 	(void)this->View.AddColumn("Line", 50, true);
 	this->View.SetSort(-1, false);
+	this->View.SetMultiSelect(true);
 	this->View.RowActivated.Add(this, &ErrorList::OnRow);
 	this->View.SortClicked.Add(this, &ErrorList::OnSort);
 	this->Add(&this->Scope);
@@ -187,6 +188,36 @@ const ERRORENTRY *ErrorList::SelectedEntry(void)
 {
 	const uint uTag = this->View.RowTag(this->View.SelectedRow());
 	return (uTag && uTag <= this->All.Count()) ? &this->All[uTag - 1] : NULL;
+}
+
+String ErrorList::CopyText(void)
+{
+	const bool bAll = this->View.SelectedCount() == 0;
+	String Text;
+	for(int iRow = 0; iRow < this->View.RowCount(); iRow++)
+	{
+		const uint uTag = this->View.RowTag(iRow);
+		if((!bAll && !this->View.IsSelected(iRow)) || !uTag || uTag > this->All.Count())
+		{
+			continue;
+		}
+		const ERRORENTRY &Entry = this->All[uTag - 1];
+		if(!Entry.Path.IsEmpty())
+		{
+			char sPlace[32] = "";
+			if(Entry.iLine)
+			{
+				snprintf(sPlace, sizeof(sPlace), ":%d:%d", Entry.iLine, Entry.iColumn);
+			}
+			Text += Entry.Path;
+			Text += sPlace;
+			Text += ": ";
+		}
+		Text += Entry.bError ? "error: " : "warning: ";
+		Text += Entry.Text;
+		Text += "\n";
+	}
+	return Text;
 }
 
 const ERRORENTRY *ErrorList::Step(int iStep)

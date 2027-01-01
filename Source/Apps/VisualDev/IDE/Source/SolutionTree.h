@@ -43,6 +43,7 @@ public:
 	void Fill(void);
 	void SetFilter(const char *sFilter);		//Only files and projects with this in their name. "" for all.
 	bool IsFiltered(void) const { return !this->Filter.IsEmpty(); }
+	void CollapseAll(void);						//All but the solution itself.
 
 	const TreeItem *Selected(void);				//NULL if nothing is.
 	const TreeItem *DropItem(void) { return ItemOf(this->DropNode()); }

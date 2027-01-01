@@ -21,6 +21,7 @@
 
 #define MIN_PANE_WIDTH		100
 #define PANE_TITLE_HEIGHT	24
+#define PANE_TOOLS_HEIGHT	24
 #define PANE_SEARCH_HEIGHT	24
 #define PANE_TOGGLE_WIDTH	30		//Also of the collapsed pane.
 #define CONFIGURATION_WIDTH	110
@@ -122,6 +123,7 @@ MainForm::MainForm(void)
 	this->Output.Errors.EntryActivated.Add(this, &MainForm::OnErrorEntry);
 	this->Output.LineActivated.Add(this, &MainForm::OnOutputLine);
 	this->Output.TabClicked.Add(this, &MainForm::OnOutputTabClicked);
+	this->Output.ErrorsCleared.Add(this, &MainForm::OnErrorsCleared);
 	this->Values.SetTarget(&this->Target);
 	this->Values.FrameChosen.Add(this, &MainForm::OnFrameChosen);
 	this->Tip.ValueChanged.Add(this, &MainForm::OnTipValue);
@@ -246,6 +248,7 @@ void MainForm::PlaceControls(void)
 	const int iValues = bShowValues ? Between(this->iValueWidth, MIN_VALUE_WIDTH, iWidth - MIN_VALUE_WIDTH - SPLITTER_SIZE) : 0;
 
 	this->PaneTitle.SetVisible(this->bPane);
+	this->PaneTools.SetVisible(this->bPane);
 	this->SearchBox.SetVisible(this->bPane);
 	this->Pane.SetVisible(this->bPane);
 	this->Bar.SetVisible(this->bPane);
@@ -259,9 +262,10 @@ void MainForm::PlaceControls(void)
 	this->PaneToggle.SetBounds(this->bPane ? rContent.iX + iPane - PANE_TOGGLE_WIDTH : rContent.iX, iTop, PANE_TOGGLE_WIDTH, PANE_TITLE_HEIGHT);
 	if(this->bPane)
 	{
-		const int iTree = PANE_TITLE_HEIGHT + PANE_SEARCH_HEIGHT;
+		const int iTree = PANE_TITLE_HEIGHT + PANE_TOOLS_HEIGHT + PANE_SEARCH_HEIGHT;
 		this->PaneTitle.SetBounds(rContent.iX + LIST_SPACE, iTop + LIST_SPACE, iPane - LIST_SPACE - PANE_TOGGLE_WIDTH, PANE_TITLE_HEIGHT - LIST_SPACE);
-		this->SearchBox.SetBounds(rContent.iX, iTop + PANE_TITLE_HEIGHT, iPane, PANE_SEARCH_HEIGHT);
+		this->PaneTools.SetBounds(rContent.iX, iTop + PANE_TITLE_HEIGHT, iPane, PANE_TOOLS_HEIGHT);
+		this->SearchBox.SetBounds(rContent.iX, iTop + PANE_TITLE_HEIGHT + PANE_TOOLS_HEIGHT, iPane, PANE_SEARCH_HEIGHT);
 		this->Pane.SetBounds(rContent.iX, iTop + iTree, iPane, iHeight - iTree);
 		this->Bar.SetLimits(MIN_PANE_WIDTH, iMaxPane);
 		this->Bar.SetBounds(rContent.iX + iPane, iTop, SPLITTER_SIZE, iHeight);
@@ -489,6 +493,7 @@ void MainForm::UpdateState(void)
 	}
 
 	this->SaveButton->SetEnabled(pDocument && pDocument->IsModified());
+	this->SyncButton->SetEnabled(pDocument && this->ProjectOf(pDocument->Path()));
 	this->SaveAllButton->SetEnabled(bAnyModified);
 	this->UndoButton->SetEnabled(pDocument && pDocument->Editor.CanUndo());
 	this->RedoButton->SetEnabled(pDocument && pDocument->Editor.CanRedo());

@@ -1167,6 +1167,11 @@ void MainForm::OnSearchKey(Component *pSender)
 	(void)this->SearchBox.Focus();
 }
 
+void MainForm::OnCollapseAll(Component *pSender)
+{
+	this->Pane.CollapseAll();
+}
+
 //The item of the current file.
 void MainForm::OnSync(Component *pSender)
 {

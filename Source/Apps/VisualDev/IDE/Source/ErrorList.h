@@ -44,6 +44,8 @@ public:
 	void SetCurrent(const String &Project, const String &Path);	//Of the tab, for what is only about that.
 
 	const ERRORENTRY *SelectedEntry(void);	//NULL if none is.
+	//The selected rows, or all of those that are displayed without a selection, a line each, as the compiler writes them.
+	String CopyText(void);
 	const ERRORENTRY *Step(int iStep);		//Selects the next (1) or previous (-1) one of those that are displayed. NULL without any.
 	Control *Rows(void) { return &this->View; }	//For the focus.
 

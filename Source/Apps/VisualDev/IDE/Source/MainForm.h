@@ -230,6 +230,8 @@ private:
 	void OnCopyPath(Component *pSender);
 	void OnExplore(Component *pSender);
 	void OnSearch(Component *pSender);
+	void OnCollapseAll(Component *pSender);
+	void OnErrorsCleared(Component *pSender);
 	void OnSearchKey(Component *pSender);
 	void OnSync(Component *pSender);
 	void OnNewFile(Component *pSender);

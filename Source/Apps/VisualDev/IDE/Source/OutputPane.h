@@ -5,9 +5,11 @@
 /*
     OutputPane: the tabs at the bottom, with what the compiler says, what the application prints, and what was found. A line in it can have a place
         in a file, like "Source\Main.cpp:12:5: error: ...": LineActivated is raised when it is double clicked, or for Enter.
+    A right click on a tab's contents has a menu that copies them and one that clears them.
 */
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include "Common/Forms/Menu.h"
 #include "Common/Forms/TabStrip.h"
 #include "Common/Scintilla/ScintillaEditor.h"
 #include "Common/BuildTools/Strings.h"
@@ -78,17 +80,24 @@ public:
 
 	EventHandler LineActivated;		//The cursor of the current view is in the line.
 	EventHandler TabClicked;		//Also on the tab that is selected already.
+	EventHandler ErrorsCleared;		//The user cleared the Error List.
 
 protected:
 	virtual void OnResize(void);
 
 private:
 	void OnTab(Component *pSender);
+	void OnMenu(Component *pSender);	//Enables its items for the current tab.
+	void OnCopy(Component *pSender);
+	void OnClear(Component *pSender);
 	void OnTabClick(Component *pSender) { this->TabClicked.Raise(this); }
 	void OnActivated(Component *pSender) { this->LineActivated.Raise(this); }
 
 	TabStrip Tabs;
 	OutputView Views[OUTPUT_COUNT];
+	ContextMenu Menu;					//Of all tabs.
+	MenuItem *CopyItem;
+	MenuItem *ClearItem;
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
