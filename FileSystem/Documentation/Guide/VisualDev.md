@@ -437,14 +437,4 @@ Each directory in `\Apps\VisualDev\Templates` is a kind of project in *New proje
 Libraries of `TightOS-System` do the rest: [CodeTools](../Libraries/CodeTools.md) reads the `.vdsln` and `.vdproj` files and talks to `clangd`, [FormFiles](../Libraries/FormFiles.md) has the forms and `Resources.yaml`, and
 [Debugger](../Libraries/Debugger.md) is the debugger.
 
-To try a change without a new image, run `fileserv` on TightOS, which displays its address, and this on Windows:
-
-```bat
-BuildAndCopy.bat 192.168.1.50
-```
-
-It builds Visual Dev and copies what has changed. If the libraries there are not those that it was built with, Visual Dev could not start: it says so and
-copies nothing. It keeps templates that are not the same there: `-y` after the address replaces them. A Visual Dev that is open stays the old one until it is started again. The address can also be in
-`TIGHTOS_SERVER`, and the password of `fileserv` in `TIGHTOS_PASSWORD`.
-
 Its settings and the list of recent solutions are in `\Apps\VisualDev`.
