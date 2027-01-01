@@ -202,6 +202,134 @@ static int AddFunction(String *pText, const String &Class, const String &Name, c
 	return iLine;
 }
 
+//Where the inside of the class starts and ends in a text that defines it, not only names it. False if it does not.
+static bool FindClass(const String &Text, const String &Class, uint *pStart, uint *pEnd)
+{
+	const String Word = String("class ") + Class;
+	for(int iClass = FindWord(Text, Word, 0); iClass >= 0; iClass = FindWord(Text, Word, iClass + 1))
+	{
+		const char *sAfter = Text.Text() + iClass + Word.Length();
+		while(*sAfter == ' ' || *sAfter == '\t' || *sAfter == '\r' || *sAfter == '\n')
+		{
+			sAfter++;
+		}
+		const int iOpen = (*sAfter == ':' || *sAfter == '{') ? IndexOf(sAfter, '{') : -1;
+		const int iClose = (iOpen >= 0) ? InStr("\n};", sAfter + iOpen) : -1;
+		if(iClose >= 0)
+		{
+			*pStart = (uint)(sAfter - Text.Text()) + iOpen + 1;
+			*pEnd = (uint)(sAfter - Text.Text()) + iOpen + iClose + 1;
+			return true;
+		}
+	}
+	return false;
+}
+
+static int LineAt(const String &Text, uint uAt)
+{
+	int iLine = 0;
+	for(uint uFrom = 0; uFrom < uAt; uFrom++)
+	{
+		iLine += (Text.Text()[uFrom] == '\n') ? 1 : 0;
+	}
+	return iLine;
+}
+
+//The function with its body in the class, before the private part. Returns the line inside of it, from 0.
+static int AddInline(String *pText, uint uStart, uint uEnd, const String &Name, const String &Indent)
+{
+	const String Break(BreakOf(*pText));
+	const int iPrivate = FindWord(*pText, "private", uStart);
+	uint uAt = (iPrivate >= 0 && (uint)iPrivate < uEnd) ? (uint)iPrivate : uEnd;
+	while(uAt > uStart && pText->Text()[uAt - 1] != '\n')
+	{
+		uAt--;
+	}
+	String Before = pText->Start(uAt);
+	Before += Indent + "virtual void " + Name + "(Component *pSender)" + Break + Indent + "{" + Break;
+	const int iLine = LineAt(Before, Before.Length());
+	*pText = Before + Indent + Indent + Break + Indent + "}" + Break + ((uAt < uEnd) ? Break : String()) + pText->From(uAt);
+	return iLine;
+}
+
+//For a form without a .cpp of its own name: the file of the project that has its class, or that defines the function already. Empty if none.
+String MainForm::SourceOfClass(const Project *pProject, const String &Base, const String &Class, const String &Name)
+{
+	List<String> Paths;
+	Paths.Add(Base + ".h");
+	for(uint uFile = 0; pProject && uFile < pProject->Files().Count(); uFile++)
+	{
+		const String &File = pProject->Files()[uFile];
+		const FILEKIND eKind = Project::KindOf(File);
+		if((eKind == FILEKIND_HEADER || Project::IsCompiled(eKind)) && !pProject->IsMade(File))
+		{
+			Paths.Add(pProject->FullPath(File));
+		}
+	}
+	String Found;
+	for(uint uPath = 0; uPath < Paths.Count(); uPath++)
+	{
+		const int iOpen = this->IndexOfPath(Paths[uPath]);
+		String Text;
+		String Why;
+		if(iOpen >= 0)
+		{
+			Text = TextOf(this->Documents[iOpen]);
+		}
+		else if(!FileTools::ReadText(Paths[uPath], &Text, &Why))
+		{
+			continue;
+		}
+		uint uStart = 0;
+		uint uEnd = 0;
+		if(!Name.IsEmpty() && FindWord(Text, Class + "::" + Name, 0) >= 0)
+		{
+			return Paths[uPath];
+		}
+		if(Found.IsEmpty() && FindClass(Text, Class, &uStart, &uEnd))
+		{
+			Found = Paths[uPath];
+		}
+	}
+	return Found;
+}
+
+//Goes to the function in a file that has the whole class, and writes it there if it is not.
+void MainForm::GoToClassHandler(Document *pSource, const String &Class, const String &Name)
+{
+	String Text = TextOf(pSource);
+	uint uStart = 0;
+	uint uEnd = 0;
+	const int iOutside = FindWord(Text, Class + "::" + Name, 0);
+	int iLine = (iOutside >= 0) ? LineAt(Text, iOutside) : -1;
+	bool bDeclared = false;
+	bool bWritten = false;
+	if(iLine < 0 && FindClass(Text, Class, &uStart, &uEnd))
+	{
+		const int iThere = FindWord(Text, Name, uStart);
+		if(iThere >= 0 && (uint)iThere < uEnd)
+		{
+			const int iBody = IndexOf(Text.Text() + iThere, '{');
+			const int iSemicolon = IndexOf(Text.Text() + iThere, ';');
+			bDeclared = iBody < 0 || (iSemicolon >= 0 && iSemicolon < iBody);
+			iLine = bDeclared ? -1 : LineAt(Text, iThere + iBody) + 1;
+		}
+		if(iLine < 0)
+		{
+			iLine = bDeclared ? AddFunction(&Text, Class, Name, this->Chosen.Indent()) : AddInline(&Text, uStart, uEnd, Name, this->Chosen.Indent());
+			pSource->Editor.ReplaceText(Text);
+			bWritten = true;
+		}
+	}
+	pSource->Editor.GoToLine((iLine >= 0) ? iLine : 0);
+	if(bWritten) //Where the first line of it goes.
+	{
+		pSource->Editor.GoToPlace(iLine, (int)this->Chosen.Indent().Length() * (bDeclared ? 1 : 2));
+	}
+	pSource->Focus();
+	this->UpdateState();
+}
+
 void MainForm::OnHandlerWanted(Component *pSender)
 {
 	Document *pForm = this->Current();
@@ -227,7 +355,16 @@ void MainForm::OnHandlerWanted(Component *pSender)
 		(void)FileTools::ReadText(Form.HeaderPath(), &After, &Why);
 	}
 
-	Document *pSource = this->OpenDocument(Base + ".cpp");
+	//The class is usually in a .h and a .cpp with the name of the form, but it can be anywhere in the project.
+	String Source = Base + ".cpp";
+	String Ignored;
+	const bool bOwn = this->IndexOfPath(Source) >= 0 || FileTools::ReadText(Source, &Ignored, &Why);
+	if(!bOwn && (Source = this->SourceOfClass(pProject, Base, Class, Name)).IsEmpty())
+	{
+		this->ShowError(String("No file of the project has the class ") + Class + ". Add it to " + Files::Name(Base) + ".h, then try again.");
+		return;
+	}
+	Document *pSource = this->OpenDocument(Source);
 	if(!pSource)
 	{
 		return;
@@ -237,6 +374,14 @@ void MainForm::OnHandlerWanted(Component *pSender)
 		this->Completion.Restart();
 	}
 	this->History.Leave(From);
+	if(!bOwn)
+	{
+		if(!Name.IsEmpty())
+		{
+			this->GoToClassHandler(pSource, Class, Name);
+		}
+		return;
+	}
 	if(Name.IsEmpty())
 	{
 		return;

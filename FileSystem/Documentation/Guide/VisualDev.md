@@ -308,7 +308,7 @@ All [libraries of TightOS](../Libraries/README.md) are there without any setting
 ## The forms
 
 What is on a form is in a file like `MainForm.form`, and Visual Dev makes the class `MainFormDesign` from it, from which yours inherits. *Project*, *Add new form...* makes
-a new one. It opens in a [designer](Forms.md#the-designer), where you put the controls, menus and tool bars on it with the mouse, and a double click on one writes the function for its event. See [Forms](Forms.md).
+a new one. It opens in a [designer](Forms.md#the-designer), where you put the controls, menus and tool bars on it with the mouse, and a double click on one writes the function for its event. The function goes in the `.cpp` with the name of the form, or, without one, in the file of the project that has the class, like `Entry.cpp`. A control without a size, like a label without a text, is shown as a small dotted frame that can be clicked. See [Forms](Forms.md).
 
 ## The resources
 

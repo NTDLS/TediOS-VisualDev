@@ -93,6 +93,8 @@ public:
 	uint ItemCount(void) const { return this->Items.Count(); }
 	Rect SelectedArea(void);						//Of the last one that is selected. Empty for the form itself.
 	Rect AreaOf(uint uItem);						//On the surface.
+	//Where the mouse finds it, and its frame is drawn: at least GRAB_SIZE each way, also for a control without a size, like an empty label.
+	Rect GrabAreaOf(uint uItem);
 	Rect ContentArea(void);							//The same, of what the bars leave of the form.
 	Rect Bounds(const String &Name);				//Now, in its parent. The size of the form when it is empty.
 	void SetItemBounds(uint uItem, const Rect &rNew);	//Until Store().

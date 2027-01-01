@@ -236,6 +236,7 @@ void DesignControls::Set(Control *pControl, const FormItem &Item, const PROPERTY
 	SET(CheckBox, AutoSize, bOn)
 	SET(CheckBox, Checked, bOn)
 	SET(ColorPicker, Color, Theme::Color(ColorOf(Value)))
+	SET(ComboBox, Editable, bOn)
 	SET_LINES(ComboBox)
 	SET(ComboBox, SelectedIndex, iFirst)
 	SET(ImageBox, Image, pImage)

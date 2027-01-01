@@ -172,6 +172,8 @@ private:
 	//MainFormDesigner.cpp
 	bool ShowDesign(Document *pDocument, bool bDesign);	//A .form as a form, or as text. False if the text has a mistake, which is then displayed.
 	void OnShowDesign(Component *pSender);
+	String SourceOfClass(const Project *pProject, const String &Base, const String &Class, const String &Name);
+	void GoToClassHandler(Document *pSource, const String &Class, const String &Name);
 	void OnHandlerWanted(Component *pSender);
 
 	//MainFormProject.cpp

@@ -25,6 +25,7 @@
 #define DRAG_START			4			//How far the mouse has to go before something is dragged.
 #define SNAP_DISTANCE		4			//How close to the edge of another control it jumps there.
 #define MIN_SIZE			4
+#define GRAB_SIZE			8			//The smallest that the mouse finds, see GrabAreaOf().
 #define TRAY_WIDTH			120			//Of a control that can not be seen, below the form.
 #define TRAY_HEIGHT			24
 #define TRAY_GAP			8
@@ -341,6 +342,14 @@ int DesignSurface::IndexOf(const String &Name)
 	return -1;
 }
 
+Rect DesignSurface::GrabAreaOf(uint uItem)
+{
+	Rect rArea = this->AreaOf(uItem);
+	rArea.iWidth = Max(rArea.iWidth, GRAB_SIZE);
+	rArea.iHeight = Max(rArea.iHeight, GRAB_SIZE);
+	return rArea;
+}
+
 Rect DesignSurface::AreaOf(uint uItem)
 {
 	Control *pControl = this->Items[uItem].pControl;
@@ -548,7 +557,7 @@ int DesignSurface::ItemAt(int iX, int iY, bool bContainer, bool bNotSelected)
 		bool bInside = (!bContainer || this->Items[iItem].pType->bContainer) && !(bNotSelected && this->IsUnderSelection(iItem));
 		for(int iOuter = iItem; iOuter >= 0 && bInside; iOuter = this->Items[iOuter].iParent)
 		{
-			bInside = this->AreaOf(iOuter).Contains(iX, iY);
+			bInside = this->GrabAreaOf(iOuter).Contains(iX, iY);
 		}
 		if(bInside && (!this->Items[iItem].pControl || this->Canvas.Bounds().Contains(iX, iY)))
 		{
@@ -760,7 +769,7 @@ void DesignSurface::EndBox(bool bAdd)
 	for(uint uItem = 0; uItem < this->Items.Count(); uItem++)
 	{
 		//Not a Panel that it was started on: it is around the box.
-		const Rect rItem = this->AreaOf(uItem);
+		const Rect rItem = this->GrabAreaOf(uItem);
 		const Rect rBoth = rItem.Intersect(this->rBox);
 		if(!rBoth.IsEmpty() && !(this->Items[uItem].pType->bContainer && IsSame(rBoth, this->rBox)) && !(bAdd && this->IsSelected(this->Items[uItem].Name)))
 		{
@@ -1209,14 +1218,15 @@ void DesignSurface::PaintOver(Painter *pPainter)
 	{
 		const DESIGNITEM &Item = this->Items[uItem];
 		const FormItem *pItem = pFile->Find(Item.Name.Text());
-		const Rect rItem = this->AreaOf(uItem);
+		const Rect rItem = this->GrabAreaOf(uItem);
+		const bool bNoSize = this->AreaOf(uItem).IsEmpty();
 		//These can have nothing to see, but they are there.
 		static const char gUnseen[] = "Panel Picture ImageBox Splitter Label";
-		if(Item.pControl && pItem && (InStr(Item.pType->sName, gUnseen) >= 0 || pItem->Value("Visible").Is("false")) && Item.pType->sName[0])
+		if(Item.pControl && pItem && (bNoSize || InStr(Item.pType->sName, gUnseen) >= 0 || pItem->Value("Visible").Is("false")) && Item.pType->sName[0])
 		{
-			if(!pItem->Type.Is("Label") || rItem.iWidth == 0 || pItem->Value("Visible").Is("false"))
+			if(!pItem->Type.Is("Label") || bNoSize || pItem->Value("Visible").Is("false"))
 			{
-				pPainter->DrawFocusRect(rItem.iX, rItem.iY, Max(rItem.iWidth, MIN_SIZE), rItem.iHeight, COLOR_GRAY_TEXT);
+				pPainter->DrawFocusRect(rItem.iX, rItem.iY, rItem.iWidth, rItem.iHeight, COLOR_GRAY_TEXT);
 			}
 		}
 		if(this->bOrdering && !Item.Number.IsEmpty())
