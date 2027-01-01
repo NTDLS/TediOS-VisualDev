@@ -34,6 +34,9 @@ files:
   - from: ..\..\TightOS-Clangd\FileSystem\Documentation
     to: Documentation
 
+# What the last page of the setup offers to start.
+run_after: VisualDev.bxe
+
 shortcuts:
   task_menu:
     - { name: Visual Dev, application: VisualDev.bxe, menu: Development }
