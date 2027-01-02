@@ -1,7 +1,7 @@
 # Visual Dev
 
 Visual Dev writes, builds, runs and debugs applications for TightOS, in TightOS. `VisualDev-Setup.bxe` installs it, with the compilers, clangd and the SDK,
-to `\Apps\VisualDev`. It is then in the menu *Development*, and has two parts. Restart TightOS once, so that the compilers are in `PATH`.
+to `\Apps\VisualDev`. It is then in the menu *Development*, and has two parts. The compilers are in `PATH` right away, except in a shell that was open already.
 
 | Part | What it is |
 |---|---|
