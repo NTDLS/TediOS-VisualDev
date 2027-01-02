@@ -131,12 +131,13 @@ the [controls](../Controls/README.md) say what each one does.
 | A shortcut | `Ctrl+S`, `Ctrl+Shift+F5`, `F2`: any of `Ctrl`, `Alt` and `Shift`, and a letter, a digit, `F1` to `F12`, or a key like `Enter`, `Delete` or `Left`. A key without `Ctrl` or `Alt`, like `H` in a game, does not get to the controls of the form any more |
 | `Anchor` | `[Left, Right]`: any of `Left`, `Top`, `Right` and `Bottom` |
 
-The form itself has `BorderStyle` (`None`, `Fixed`, `Sizable`), `Text`, `ClientSize`, `MinimumSize`, [`Icon`, `Image`, `ShowIcon`](#the-icon-of-a-form), `CanMinimize`, `CanMaximize`, `CanClose`, `CanActivate`, `ShowInTaskbar`, `Layer` (`Normal`, `Bottom`, `Topmost`), `BackColor`, `ForeColor`, `AllowDrop`, `AllowDropFiles`, `AcceptButton`, `CancelButton`, `ContextMenu`, and the events `Closed`, `Activated` and `Deactivated`. `AcceptButton` and `CancelButton` are the name of a button, `ContextMenu` is that of a [`ContextMenu`](#menus-and-bars).
+The form itself has `BorderStyle` (`None`, `Fixed`, `Sizable`), `Text`, `ClientSize`, `MinimumSize`, [`Icon`, `Image`, `ShowIcon`](#the-icon-of-a-form), `CanMinimize`, `CanMaximize`, `CanClose`, `CanActivate`, `ShowInTaskbar`, `Layer` (`Normal`, `Bottom`, `Topmost`), `BackColor`, `ForeColor`, `AllowDrop`, `AllowDropFiles`, `AcceptButton`, `CancelButton`, `ContextMenu`, and the events `Closed`, `Activated`, `Deactivated`, `FilesDropped`, and `TrayClick`, `TrayDoubleClick` and `TrayMenu` of the [icon beside the clock](../Forms/Form.md), which the code puts there with `SetTrayIcon()`. `AcceptButton` and `CancelButton` are the name of a button, `ContextMenu` is that of a [`ContextMenu`](#menus-and-bars).
 
 All controls have `Text`, `Location`, `Size`, `Anchor`, `BackColor`, `ForeColor`, `Enabled`, `Visible`, `TabStop`, `AllowDrop`, `AllowDropFiles`, `ContextMenu`, and the events `Click`, `DoubleClick`, `TextChanged`, `Resize`, `GotFocus`, `LostFocus`, `ItemDrag`, `DragOver`, `DragLeave`, `DragDrop`. These have more:
 
 | Type | Properties | Events |
 |---|---|---|
+| [`AnimationView`](../Controls/AnimationView.md) | `Image` or `Icon` (all frames), `FrameWidth`, `Interval`, `Running` | - |
 | [`Button`](../Controls/Button.md) | `Icon`, `Image`, `DialogResult` (`None`, `Ok`, `Cancel`, `Yes`, `No`) | - |
 | [`CheckBox`](../Controls/CheckBox.md) | `AutoSize`, `Checked` | `CheckedChanged` |
 | [`ColorPicker`](../Controls/ColorPicker.md) | `Color` | `ColorChanged` |
@@ -148,7 +149,7 @@ All controls have `Text`, `Location`, `Size`, `Anchor`, `BackColor`, `ForeColor`
 | [`Label`](../Controls/Label.md) | `AutoSize`, `TextAlign` (`Left`, `Center`, `Right`) | - |
 | [`LineChart`](../Controls/LineChart.md) | `ValueText` | - |
 | [`ListBox`](../Controls/ListBox.md) | `Border`, `AlignUnits`, `MultiSelect`, `Items`, `SelectedIndex` | `SelectedIndexChanged`, `ItemActivated` |
-| [`ListView`](../Controls/ListView.md) | `CheckBoxes`, `MultiSelect`, [`Columns`](#columns) | `SelectedRowChanged`, `RowActivated`, `RowCheckChanged`, `SortClicked`, `ColumnResized` |
+| [`ListView`](../Controls/ListView.md) | `CheckBoxes`, `MultiSelect`, `ScrollAcross`, `ColumnReorder`, `GridLines`, `FullRowSelect`, [`Columns`](#columns) | `SelectedRowChanged`, `RowActivated`, `RowCheckChanged`, `SortClicked`, `ColumnResized`, `ColumnMoved` |
 | [`MainMenu`](../Controls/Menu.md) | [`Items`](#menus-and-bars) | - |
 | [`Panel`](../Controls/Panel.md) | `BorderStyle` (`None`, `Line`, `Group`) | - |
 | [`Picture`](../Controls/Picture.md) | `SizeMode` (`Normal`, `Center`, `Stretch`, `Zoom`, `AutoSize`), `Border`, `Image` | - |
@@ -163,8 +164,9 @@ All controls have `Text`, `Location`, `Size`, `Anchor`, `BackColor`, `ForeColor`
 | [`TextEditor`](../Controls/TextEditor.md) | `LineNumbers`, `ReadOnly` | `CursorMoved`, `Changed` |
 | [`Timer`](../Controls/Timer.md) | `Interval`, `Enabled` | `Tick` |
 | [`ToolBar`](../Controls/ToolBar.md) | [`Buttons`](#menus-and-bars) | `HintChanged` |
+| [`ToolButton`](../Controls/ToolButton.md) | `Image` or `Icon`, `DisabledImage` or `DisabledIcon`, `FaceSize` | - |
 | [`TreeList`](../Controls/TreeList.md) | [`Columns`](#columns) | `SelectedRowChanged`, `RowActivated`, `RowToggled`, `CellEdited`, `ButtonClicked` |
-| [`TreeView`](../Controls/TreeView.md) | `MultiSelect` | `AfterSelect`, `BeforeExpand`, `NodeActivated` |
+| [`TreeView`](../Controls/TreeView.md) | `MultiSelect`, `ShowLines` | `AfterSelect`, `BeforeExpand`, `NodeActivated` |
 
 - `Controls` of a `Panel` are on it, with places that count from its corner. They are members of the form too, so all names on a form are different.
 - Of the `RadioButton`s on the same parent one is checked, so each group needs a `Panel`.

@@ -99,6 +99,7 @@ Control *DesignControls::Create(const FormItem &Item)
 		return NULL;
 	}
 #define CREATE(TControl)	if(Type.Is(#TControl)) { return new TControl(); }
+	CREATE(ToolButton)
 	CREATE(Button)
 	CREATE(CheckBox)
 	CREATE(ColorPicker)
@@ -126,6 +127,12 @@ Control *DesignControls::Create(const FormItem &Item)
 	CREATE(TreeList)
 	CREATE(TreeView)
 #undef CREATE
+	if(Type.Is("AnimationView"))
+	{
+		AnimationView *pView = new AnimationView();
+		pView->SetRunning(false); //The designer displays the first frame.
+		return pView;
+	}
 	if(Type.Is("ScrollBar"))
 	{
 		return new ScrollBar(bVertical);
@@ -232,6 +239,23 @@ void DesignControls::Set(Control *pControl, const FormItem &Item, const PROPERTY
 		((Button *)pControl)->SetImage(pImage);
 		return;
 	}
+	if(Type.Is("ToolButton") && (Name.Is("Icon") || Name.Is("Image")))
+	{
+		((ToolButton *)pControl)->SetImage(pImage);
+		return;
+	}
+	if(Type.Is("ToolButton") && (Name.Is("DisabledIcon") || Name.Is("DisabledImage")))
+	{
+		((ToolButton *)pControl)->SetDisabledImage(pImage);
+		return;
+	}
+	SET(ToolButton, FaceSize, iFirst)
+	if(Type.Is("AnimationView") && (Name.Is("Icon") || Name.Is("Image")))
+	{
+		((AnimationView *)pControl)->SetImage(pImage);
+		return;
+	}
+	SET(AnimationView, FrameWidth, iFirst)
 	SET(Button, Image, pImage)
 	SET(CheckBox, AutoSize, bOn)
 	SET(CheckBox, Checked, bOn)
@@ -253,6 +277,10 @@ void DesignControls::Set(Control *pControl, const FormItem &Item, const PROPERTY
 	SET(ListBox, SelectedIndex, iFirst)
 	SET(ListView, CheckBoxes, bOn)
 	SET(ListView, MultiSelect, bOn)
+	SET(ListView, ScrollAcross, bOn)
+	SET(ListView, ColumnReorder, bOn)
+	SET(ListView, GridLines, bOn)
+	SET(ListView, FullRowSelect, bOn)
 	SET(Panel, BorderStyle, gBorders[uOption])
 	SET(Picture, SizeMode, gModes[uOption])
 	SET(Picture, Border, bOn)
@@ -279,6 +307,7 @@ void DesignControls::Set(Control *pControl, const FormItem &Item, const PROPERTY
 	SET(TextEditor, LineNumbers, bOn)
 	SET(TextEditor, ReadOnly, bOn)
 	SET(TreeView, MultiSelect, bOn)
+	SET(TreeView, ShowLines, bOn)
 #undef SET
 #undef SET_PAIR
 #undef SET_LINES

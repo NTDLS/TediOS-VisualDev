@@ -604,7 +604,7 @@ void FormDesigner::AddControl(String Type, const String &Container, const Rect &
 	}
 	if(bPlaced && !Type.Is("ToolBar"))
 	{
-		if(Type.Is("Button") || Type.Is("CheckBox") || Type.Is("RadioButton") || Type.Is("Label") || Type.Is("LinkLabel"))
+		if(Type.Is("Button") || Type.Is("ToolButton") || Type.Is("CheckBox") || Type.Is("RadioButton") || Type.Is("Label") || Type.Is("LinkLabel"))
 		{
 			New.Set("Text", New.Name);
 		}
@@ -755,6 +755,10 @@ void FormDesigner::SetProperty(const String &Name, const String &Value)
 		if((Name.Is("Icon") || Name.Is("Image")) && !Value.IsEmpty())
 		{
 			Items[uItem]->Set(Name.Is("Icon") ? "Image" : "Icon", String()); //Only one of them.
+		}
+		if((Name.Is("DisabledIcon") || Name.Is("DisabledImage")) && !Value.IsEmpty())
+		{
+			Items[uItem]->Set(Name.Is("DisabledIcon") ? "DisabledImage" : "DisabledIcon", String());
 		}
 		if(Name.Is("Size") && !Value.IsEmpty() && ControlTypes::FindProperty(FormFile::TypeOf(*Items[uItem]), "AutoSize"))
 		{
